@@ -7,7 +7,7 @@ import { byPeriodAsc, pickBasis, segmentRows } from './data.js'
 import { fiscalLabel, formatFigure, formatPct, margin, toNum, unitLabel } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
 
-export default function SegmentTable({ title, segment_periods, currency, unit, sourceNumbers, periods = 3 }) {
+export default function SegmentTable({ title, segment_periods, currency, unit, sourceNumbers, periods = 3, bare }) {
   const all = segmentRows({ segment_periods })
   if (!all.length) return null
   const type = all.some((r) => r.period_type === 'FY') ? 'FY' : all.slice().sort(byPeriodAsc).pop().period_type
@@ -27,7 +27,7 @@ export default function SegmentTable({ title, segment_periods, currency, unit, s
   const hasEbit = latestRows.some((r) => toNum(r.ebit) !== null)
 
   return (
-    <Section id="segments" title={title}>
+    <Section id="segments" title={title} bare={bare}>
       <div className="st-table-wrap">
         <table>
           <caption>

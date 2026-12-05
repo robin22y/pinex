@@ -12,26 +12,13 @@
  * Conventions (studies_v8_charts.sql): amounts are in the row's reporting
  * unit; costs are positive numbers; exceptional_items is signed (loss < 0).
  */
-import { arr, financialSeries, hasText, kpiRows, latestRevisions, monthIndex, shKey, sortedRows } from '../series.js'
+import { arr, financialSeries, hasText, kpiRows, latestRevisions, shKey, sortedRows } from '../series.js'
 import { fiscalLabel, formatMonthYear, kpiUnit, toNum } from '../format.js'
 
-// ── Registry ────────────────────────────────────────────────────────────
-// region = where StudyPage places the chart. Order here = default order.
-export const CHART_DEFS = [
-  { key: 'kpi_strip', region: 'strip', title: 'At a glance' },
-  { key: 'revenue_quarters', region: 'latest', title: 'Quarterly revenue' },
-  { key: 'margins', region: 'latest', title: 'Margins by quarter' },
-  { key: 'where_100', region: 'history', title: 'Where each ₹100 of revenue went' },
-  { key: 'profit_vs_cash', region: 'cash', title: 'Profit and operating cash flow' },
-  { key: 'balance', region: 'cash', title: 'Balance sheet items' },
-  { key: 'interest_share', region: 'cash', title: 'Interest as a share of EBITDA' },
-  { key: 'kpi_trend', region: 'kpis', title: 'Key metrics over time' },
-  { key: 'pipeline', region: 'kpis', title: 'Orders and pipeline' },
-  { key: 'ownership', region: 'ownership', title: 'Who owns the company' },
-  { key: 'timeline', region: 'timeline', title: 'Key moments' },
-]
-export const CHART_KEYS = CHART_DEFS.map((d) => d.key)
-export const chartDef = (key) => CHART_DEFS.find((d) => d.key === key)
+// ── Registry (keys.js) ──────────────────────────────────────────────────
+export { CHART_DEFS, CHART_KEYS, chartDef } from './keys.js'
+import { CHART_DEFS } from './keys.js'
+import { tapeItems } from './dials.js'
 
 const n = toNum
 const uniq = (xs) => [...new Set(xs.filter(Boolean))]
@@ -41,78 +28,6 @@ const lastN = (xs, k) => xs.slice(Math.max(0, xs.length - k))
 function units(study, row) {
   const c = study?.company || {}
   return { currency: row?.currency || c.reporting_currency || null, unit: row?.unit || c.reporting_unit || null }
-}
-
-function backBy(series, row, months) {
-  const target = monthIndex(row.period_end) - months
-  return series.find((r) => monthIndex(r.period_end) === target) || null
-}
-
-// ── 1. KPI strip ────────────────────────────────────────────────────────
-
-/**
- * Latest value of each headline KPI (its latest row is marked is_headline),
- * with the previous period of the same type.
- */
-function headlineKpis(study) {
-  const rows = kpiRows(study).filter((r) => !r.kind || r.kind === 'actual')
-  const byMetric = new Map()
-  for (const r of rows.slice().sort((a, b) => String(a.period_end).localeCompare(String(b.period_end)))) {
-    if (!byMetric.has(r.metric_key)) byMetric.set(r.metric_key, [])
-    byMetric.get(r.metric_key).push(r)
-  }
-  return [...byMetric.values()]
-    .filter((list) => list[list.length - 1].is_headline)
-    .map((list) => {
-      const latest = list[list.length - 1]
-      const prev = list.filter((r) => r.period_type === latest.period_type).slice(-2, -1)[0] || null
-      return { latest, prev, order: Math.min(...list.map((r) => n(r.sort_order) ?? 0)) }
-    })
-    .sort((a, b) => a.order - b.order)
-}
-
-export function kpiStripModel(study) {
-  const q = financialSeries(study?.financial_periods, 'Q')
-  const fy = financialSeries(study?.financial_periods, 'FY')
-  const tiles = []
-
-  const rq = q.filter((r) => n(r.revenue) !== null)
-  if (rq.length) {
-    const r = rq[rq.length - 1]
-    const ago = backBy(q, r, 12)
-    const g = ago && n(ago.revenue) > 0 ? ((n(r.revenue) - n(ago.revenue)) / n(ago.revenue)) * 100 : null
-    tiles.push({ kind: 'amount', label: `Revenue, ${fiscalLabel(r)}`, value: n(r.revenue), ...units(study, r), delta: g === null ? null : { pct: g, text: 'YoY' }, source_id: r.source_id })
-  }
-  const mq = q.filter((r) => n(r.ebitda) !== null && n(r.revenue) > 0)
-  if (mq.length) {
-    const r = mq[mq.length - 1]
-    const m = (n(r.ebitda) / n(r.revenue)) * 100
-    const ago = backBy(q, r, 12)
-    const pm = ago && n(ago.ebitda) !== null && n(ago.revenue) > 0 ? (n(ago.ebitda) / n(ago.revenue)) * 100 : null
-    tiles.push({ kind: 'pct', label: `EBITDA margin, ${fiscalLabel(r)}`, value: m, delta: pm === null ? null : { from: pm, fromLabel: fiscalLabel(ago), up: m > pm }, source_id: r.source_id })
-  }
-  const heads = headlineKpis(study).slice(0, 2)
-  for (const { latest, prev } of heads) {
-    tiles.push({
-      kind: 'kpi',
-      label: `${latest.label}, ${fiscalLabel(latest)}`,
-      value: n(latest.value),
-      unit: latest.unit,
-      delta: prev && n(prev.value) !== null ? { from: n(prev.value), fromLabel: fiscalLabel(prev), up: n(latest.value) > n(prev.value), unit: prev.unit } : null,
-      source_id: latest.source_id,
-    })
-  }
-  if (heads.length < 2) {
-    const cf = fy.filter((r) => n(r.cfo) !== null)
-    if (cf.length) {
-      const r = cf[cf.length - 1]
-      const p = cf.length > 1 ? cf[cf.length - 2] : null
-      tiles.push({ kind: 'amount', label: `Operating cash flow, ${fiscalLabel(r)}`, value: n(r.cfo), ...units(study, r), delta: p ? { from: n(p.cfo), fromLabel: fiscalLabel(p), up: n(r.cfo) > n(p.cfo), amount: true } : null, source_id: r.source_id })
-    }
-  }
-  const shown = tiles.slice(0, 4)
-  if (shown.length < 2) return null
-  return { tiles: shown, sourceIds: uniq(shown.map((t) => t.source_id)) }
 }
 
 // ── 2. Quarterly revenue ────────────────────────────────────────────────
@@ -256,7 +171,7 @@ export function interestShareModel(study) {
 const TYPE_PREF = { FY: 0, Q: 1, H: 2 }
 
 export function kpiTrendModel(study) {
-  const rows = kpiRows(study).filter((r) => !r.kind || r.kind === 'actual')
+  const rows = kpiRows(study).filter((r) => (!r.kind || r.kind === 'actual') && !/_target$/.test(r.metric_key))
   const byMetric = new Map()
   rows.forEach((r, i) => {
     if (!byMetric.has(r.metric_key)) byMetric.set(r.metric_key, { rows: [], order: n(r.sort_order) ?? 0, seen: i })
@@ -379,10 +294,97 @@ export function timelineModel(study) {
   }
 }
 
+// ── 12. Segment mix (100% bars) ─────────────────────────────────────────
+
+/** Share of revenue by segment for the last periods of one type (parts of 100%). */
+export function segmentMixModel(study) {
+  const rows = latestRevisions(arr(study?.segment_periods).filter((r) => r?.period_end && hasText(r?.segment_name)), (r) =>
+    [r.period_end, r.period_type, r.basis, r.segment_name].join('|'),
+  ).filter((r) => n(r.revenue) !== null && n(r.revenue) >= 0)
+  if (!rows.length) return null
+  const counts = {}
+  for (const r of rows) counts[r.period_type] = (counts[r.period_type] || 0) + 1
+  const type = Object.keys(counts).sort((a, b) => (TYPE_PREF[a] ?? 9) - (TYPE_PREF[b] ?? 9) || counts[b] - counts[a])[0]
+  const ofType = rows.filter((r) => r.period_type === type)
+  const basis = ofType.some((r) => r.basis === 'consolidated') ? 'consolidated' : ofType[0].basis
+  const use = ofType.filter((r) => r.basis === basis)
+  const ends = [...new Set(use.map((r) => r.period_end))].sort().slice(-4)
+  // Segment order and colours fixed by size in the latest period; at most 4
+  // named segments + "Other" (5 colours, never cycled).
+  const latest = use.filter((r) => r.period_end === ends[ends.length - 1]).sort((a, b) => n(b.revenue) - n(a.revenue))
+  const all = [...new Set(use.map((r) => r.segment_name.trim()))]
+  const named = all.length <= 5 ? latest.map((r) => r.segment_name.trim()).concat(all.filter((x) => !latest.some((r) => r.segment_name.trim() === x))) : latest.slice(0, 4).map((r) => r.segment_name.trim())
+  const segments = named.slice(0, 5)
+  const hasOther = all.some((x) => !segments.includes(x))
+  const periods = ends
+    .map((end) => {
+      const at = use.filter((r) => r.period_end === end)
+      const total = at.reduce((a, r) => a + n(r.revenue), 0)
+      if (!(total > 0)) return null
+      const parts = segments.map((name) => {
+        const v = at.filter((r) => r.segment_name.trim() === name).reduce((a, r) => a + n(r.revenue), 0)
+        return { name, value: v, pct: (v / total) * 100 }
+      })
+      if (hasOther) {
+        const v = at.filter((r) => !segments.includes(r.segment_name.trim())).reduce((a, r) => a + n(r.revenue), 0)
+        parts.push({ name: 'Other', value: v, pct: (v / total) * 100 })
+      }
+      const row = at[0]
+      return { label: fiscalLabel(row), total, parts, source_id: at.find((r) => r.source_id)?.source_id || null }
+    })
+    .filter(Boolean)
+  if (!periods.length) return null
+  return {
+    names: hasOther ? [...segments, 'Other'] : segments,
+    periods,
+    ...units(study, use[use.length - 1]),
+    sourceIds: uniq(periods.map((p) => p.source_id)),
+  }
+}
+
+// ── 13. Target progress ─────────────────────────────────────────────────
+
+/**
+ * A stated target is a key metric whose metric_key ends in "_target"; its
+ * actual is the metric with the same key without the suffix (same unit).
+ * Progress = latest actual ÷ latest target.
+ */
+export function targetProgressModel(study) {
+  const rows = kpiRows(study)
+  const latestOf = (key) =>
+    rows.filter((r) => r.metric_key === key).sort((a, b) => String(a.period_end).localeCompare(String(b.period_end))).pop() || null
+  const items = []
+  for (const key of uniq(rows.map((r) => r.metric_key)).filter((k) => /_target$/.test(k))) {
+    const target = latestOf(key)
+    const actual = latestOf(key.replace(/_target$/, ''))
+    if (!target || !actual || !(n(target.value) > 0) || n(actual.value) === null) continue
+    if (normUnit(target.unit) !== normUnit(actual.unit)) continue
+    items.push({
+      key: actual.metric_key,
+      label: actual.label || actual.metric_key,
+      actual: n(actual.value),
+      actualLabel: fiscalLabel(actual),
+      target: n(target.value),
+      targetLabel: target.label || key,
+      unit: actual.unit,
+      pct: (n(actual.value) / n(target.value)) * 100,
+      sourceIds: [actual.source_id, target.source_id],
+    })
+  }
+  if (!items.length) return null
+  return { items, currency: study?.company?.reporting_currency || null, sourceIds: uniq(items.flatMap((i) => i.sourceIds)) }
+}
+
 // ── Settings + assembly ─────────────────────────────────────────────────
 
+/** The key-figures tape (chart_key kpi_strip): null when fewer than 2 figures. */
+export function tapeModel(study) {
+  const items = tapeItems(study)
+  return items.length ? { items, sourceIds: [] } : null
+}
+
 const BUILDERS = {
-  kpi_strip: kpiStripModel,
+  kpi_strip: tapeModel,
   revenue_quarters: revenueQuartersModel,
   margins: marginsModel,
   where_100: where100Model,
@@ -393,6 +395,8 @@ const BUILDERS = {
   pipeline: pipelineModel,
   ownership: ownershipModel,
   timeline: timelineModel,
+  segment_mix: segmentMixModel,
+  target_progress: targetProgressModel,
 }
 
 export function buildChart(key, study) {
@@ -412,27 +416,33 @@ export function chartSettings(study) {
 }
 
 /**
- * Every visible chart with data, grouped by region and ordered:
- * { strip: [chart], latest: [...], history, cash, kpis, ownership, timeline }
- * chart = { key, title, dek (string|null), model, setting }
+ * Every visible chart with data, in page order:
+ * { tape: chart | null, panels: [chart] }
+ * chart = { key, code, title (string|null), dek (string|null), model, wide, closed }
  */
 export function studyCharts(study) {
   const settings = chartSettings(study)
-  const out = { strip: [], latest: [], history: [], cash: [], kpis: [], ownership: [], timeline: [] }
+  const out = { tape: null, panels: [] }
   CHART_DEFS.forEach((def, i) => {
     const st = settings.get(def.key)
     if (st?.is_hidden) return
     const model = buildChart(def.key, study)
     if (!model) return
-    out[def.region].push({
+    const chart = {
       key: def.key,
+      code: def.code,
+      table: def.table || null,
+      wide: Boolean(def.wide),
+      closed: Boolean(def.closed),
       title: hasText(st?.title) ? st.title.trim() : null,
       dek: hasText(st?.dek) ? st.dek.trim() : null,
       model,
       order: n(st?.sort_order) || 0,
       index: i,
-    })
+    }
+    if (def.region === 'tape') out.tape = chart
+    else out.panels.push(chart)
   })
-  for (const k of Object.keys(out)) out[k].sort((a, b) => a.order - b.order || a.index - b.index)
+  out.panels.sort((a, b) => a.order - b.order || a.index - b.index)
   return out
 }

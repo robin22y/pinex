@@ -9,11 +9,10 @@ import { shareholdingRows } from './data.js'
 import { formatMonthYear, formatPct, toNum } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
 import { CATEGORY_LABELS } from './labels.js'
-import { ChartsThenNumbers } from './charts/Charts.jsx'
 
 const ORDER = Object.keys(CATEGORY_LABELS)
 
-export default function ShareholdingTable({ title, shareholding, sourceNumbers, charts, ctx, periods = 6 }) {
+export default function ShareholdingTable({ title, shareholding, sourceNumbers, periods = 6, bare }) {
   const rows = shareholdingRows({ shareholding })
   if (!rows.length) return null
   const ends = [...new Set(rows.map((r) => r.period_end))].sort().slice(-Math.max(1, Math.min(periods, 6)))
@@ -31,8 +30,7 @@ export default function ShareholdingTable({ title, shareholding, sourceNumbers, 
   }
 
   return (
-    <Section id="shareholding" title={title}>
-      <ChartsThenNumbers charts={charts} ctx={ctx} summary="See every category over time">
+    <Section id="shareholding" title={title} bare={bare}>
       <div className="st-table-wrap">
         <table>
           <caption>
@@ -87,7 +85,6 @@ export default function ShareholdingTable({ title, shareholding, sourceNumbers, 
           </tbody>
         </table>
       </div>
-      </ChartsThenNumbers>
     </Section>
   )
 }

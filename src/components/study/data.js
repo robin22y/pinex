@@ -34,7 +34,6 @@ export {
   kpiRows,
 } from './series.js'
 import { arr, bySortOrder, financialSeries, hasText, kpiRows, latestRevisions, segKey, shKey, sortedRows } from './series.js'
-import { chartVisible } from './charts/model.js'
 
 // ── Per-section selectors ───────────────────────────────────────────────
 
@@ -135,8 +134,6 @@ export function kpiTable(rows, maxPeriods = Infinity) {
 // ── Section registry (order = page order) ───────────────────────────────
 
 export const SECTIONS = [
-  // The KPI strip under the header: a section of its own, not in the contents.
-  { id: 'at-a-glance',       label: 'At a glance',         has: (s) => chartVisible(s, 'kpi_strip'), toc: false },
   { id: 'story',             label: 'The story',           has: (s) => hasText(s?.company?.story_md) },
   { id: 'founders',          label: 'The people',          has: (s) => founderRows(s).length > 0 },
   { id: 'timeline',          label: 'Timeline',            has: (s) => timelineRows(s).length > 0 },
@@ -145,11 +142,6 @@ export const SECTIONS = [
   { id: 'key-metrics',       label: 'Key metrics',         has: (s) => kpiRows(s).length > 0 },
   { id: 'latest-quarter',    label: 'Latest quarter',      has: (s) => quarterSeries(s).length > 0 },
   { id: 'financial-history', label: 'Financial history',   has: (s) => fySeries(s).length > 0 },
-  {
-    id: 'cash-and-balance',
-    label: 'Cash and balance sheet',
-    has: (s) => ['profit_vs_cash', 'balance', 'interest_share'].some((k) => chartVisible(s, k)),
-  },
   { id: 'segments',          label: 'Segments',            has: (s) => segmentRows(s).length > 0 },
   { id: 'shareholding',      label: 'Shareholding',        has: (s) => shareholdingRows(s).length > 0 },
   { id: 'ownership-changes', label: 'Ownership changes',   has: (s) => ownershipRows(s).length > 0 },
@@ -164,6 +156,19 @@ export const SECTIONS = [
   { id: 'central-question',  label: 'The central question', has: (s) => hasText(s?.company?.central_question) },
   { id: 'sources',           label: 'Sources',             has: (s) => sourceRows(s).length > 0 },
 ]
+
+/** Amber code label per section (terminal theme). */
+export const SECTION_CODES = {
+  'then-now-next': 'TNN',
+  founders: 'PPL',
+  products: 'PRD',
+  market: 'MKT',
+  developments: 'DEV',
+  risks: 'RSK',
+  watching: 'WCH',
+  'central-question': 'Q',
+  sources: 'SRC',
+}
 
 export const sectionLabel = (id) => SECTIONS.find((x) => x.id === id)?.label ?? id
 

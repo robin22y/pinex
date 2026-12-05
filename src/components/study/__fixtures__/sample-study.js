@@ -40,7 +40,7 @@ export const mediaLogo = {
   variants: [{ width: 200, path: 'https://example.com/media/exmat-logo.png', format: 'png' }],
 }
 export const mediaFounder = media('founder-portrait', 400, 400, { focal_y: 0.3 })
-export const mediaProduct = media('heatbind-sample', 1200, 800)
+export const mediaProduct = media('heatbind-sample', 1200, 800, { caption: 'A HeatBind sample panel after a heat test.' })
 export const mediaTimeline = media('pilot-line', 1200, 675)
 // Missing credit — components must refuse to render it.
 export const mediaNoCredit = { ...media('no-credit', 400, 400), credit: '  ' }
@@ -151,6 +151,8 @@ export const sampleStudyInr = {
       'three years and, by the founders\' own account in the [FY24 annual report](https://example.com/ar-fy24.pdf),',
       'nearly exhausted the balance sheet.',
       '',
+      '{{data: REV, cash}}',
+      '',
       '### What it makes today',
       '',
       '- Heat-resistant binders for industrial coatings',
@@ -164,6 +166,8 @@ export const sampleStudyInr = {
       '3. Supply under multi-year contracts',
       '',
       'Raw HTML such as <script>alert(1)</script> must render as text, and a [bad link](javascript:alert(1)) must not become a link.',
+      '',
+      '{{ data: segment_mix, HDS, nope_chart }}',
     ].join('\n'),
     central_question:
       'Can the newer packaging and battery lines grow large enough to make the company less dependent on industrial coatings?',
@@ -272,6 +276,8 @@ export const sampleStudyInr = {
     kpi('2026-09-30', 'Q', 'Q2 FY27', 'net_debt_ebitda', 'Net debt to EBITDA', 0.85, 'x', 3),
     kpi('2026-09-30', 'Q', 'Q2 FY27', 'order_book', 'Order book', 1250, 'INR crore', 4, 1, { kind: 'firm' }),
     kpi('2026-09-30', 'Q', 'Q2 FY27', 'bids_l1', 'Bids where lowest bidder', 640, 'INR crore', 5, 1, { kind: 'not_firm' }),
+    // A stated target paired with its metric (target_progress chart).
+    kpi('2026-09-30', 'Q', 'Q2 FY27', 'capacity_util_target', 'Capacity utilisation target', 85, '%', 6),
   ],
 
   period_notes: [
@@ -354,7 +360,7 @@ export const sampleStudyUsd = {
     headline: 'A maker of calibration equipment for laboratories.',
     summary: 'Devices plus recurring calibration services.',
     story_hook: null,
-    story_md: 'Example Instruments sells **calibration services** alongside its devices. This is a short fictional study.',
+    story_md: 'Example Instruments sells **calibration services** alongside its devices. This is a short fictional study.\n\n{{data: SVC, balance}}',
     updated_at: '2026-11-01T00:00:00Z',
   },
   sources: [
@@ -377,6 +383,12 @@ export const sampleStudyUsd = {
     { id: 'uk-backlog', period_end: '2025-12-31', period_type: 'FY', fiscal_label: 'FY2025', metric_key: 'backlog', label: 'Backlog', value: 512000, unit: 'USD million', sort_order: 2, source_id: 'u-s1', revision: 1, kind: 'firm', is_headline: false },
   ],
   risks: [{ id: 'ur1', title: 'Customer concentration in pharmaceutical laboratories', body: null, severity: 'medium' }],
+  // Editor dials (study_dials): these replace the generated defaults.
+  dials: [
+    { id: 'ud2', sort_order: 2, code: 'DEBT', label: 'Borrowings', value_text: '$355,000 mn', sub_text: 'Dec 2025', ring_value: 0.2946, ring_kind: 'share', color_slot: 2, chart_key: 'balance', note: 'Ring: debt as a share of debt plus equity (29%).', source_id: 'u-s1' },
+    { id: 'ud1', sort_order: 1, code: 'SVC', label: 'Services share', value_text: '43.1%', sub_text: 'FY2025', ring_value: 0.431, ring_kind: 'share', color_slot: 1, chart_key: 'kpi_trend', note: 'Ring: services as a share of revenue.', source_id: 'u-s1' },
+    { id: 'ud3', sort_order: 3, code: 'BKLG', label: 'Backlog', value_text: '512,000', sub_text: 'USD mn', ring_value: null, ring_kind: 'none', color_slot: 3, chart_key: 'pipeline', note: 'No ring: the backlog has no natural whole to compare with.', source_id: null },
+  ],
 }
 
 // ── 3. Revenue + PAT only — charts that need more data must not render ──

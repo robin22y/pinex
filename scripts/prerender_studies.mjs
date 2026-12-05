@@ -98,15 +98,14 @@ function shareImage(media) {
 // ── Fonts: inline Google Fonts CSS + preload the serif ───────────────
 
 const FONT_CSS_URL =
-  'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap'
+  'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap'
 const FONT_LINKS =
   '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
   `<link rel="stylesheet" href="${FONT_CSS_URL}">`
 
-// Preloading the serif is OFF by default: the variable Newsreader file is
-// ~147 KB and, preloaded, it competes with the hero image. Lighthouse mobile
-// on the fixture page: 84 with the preload, 96 without (FCP 3.0 s → 1.6 s).
-// Text paints in the fallback serif either way (font-display: swap).
+// Preloading the body face (IBM Plex Sans 400) is OFF by default: preloaded
+// fonts compete with first paint, and text paints in the fallback either way
+// (font-display: swap). STUDIES_FONT_PRELOAD=1 turns it on.
 const PRELOAD_FONT = process.env.STUDIES_FONT_PRELOAD === '1'
 
 async function loadFonts() {
@@ -117,10 +116,10 @@ async function loadFonts() {
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const css = await res.text()
-    // The upright latin Newsreader face is the one every page needs first.
+    // The latin IBM Plex Sans 400 face is the one every page needs first.
     let preload = null
     for (const m of css.matchAll(/\/\*\s*([\w-]+)\s*\*\/\s*@font-face\s*\{([^}]*)\}/g)) {
-      if (m[1] === 'latin' && /Newsreader/.test(m[2]) && /font-style:\s*normal/.test(m[2])) {
+      if (m[1] === 'latin' && /IBM Plex Sans/.test(m[2]) && /font-weight:\s*400/.test(m[2])) {
         preload = /url\((https:[^)]+\.woff2)\)/.exec(m[2])?.[1] || null
         break
       }
@@ -146,16 +145,18 @@ async function loadFonts() {
 const CHROME_CSS = `
 html{-webkit-text-size-adjust:100%}
 html,body{margin:0}
-body{background:#F2F0E9}
-.px-skip{position:absolute;left:-9999px;top:8px;background:#fff;color:#111;padding:8px 12px;z-index:10;border-radius:4px}
+body{background:#0a0c0d;color:#e8e8e4;color-scheme:dark;overflow-x:clip}
+.px-skip{position:absolute;left:-9999px;top:8px;background:#ffb020;color:#000;padding:8px 12px;z-index:10}
 .px-skip:focus{left:8px}
-.px-bar{background:#0B0F18;color:#E5E9F0;font:500 14px/1 'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
-.px-bar nav{max-width:1040px;margin:0 auto;padding:0 16px;height:48px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.px-bar a{color:#E5E9F0;text-decoration:none;padding:12px 0}
+.px-bar{background:#0a0c0d;color:#e8e8e4;border-bottom:1px solid #262b2f;font:500 14px/1 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+.px-bar nav{max-width:1240px;margin:0 auto;padding:0 14px;height:44px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.px-bar a{color:#e8e8e4;text-decoration:none;padding:12px 0}
+.px-bar a:focus-visible{outline:2px solid #ffb020;outline-offset:2px}
 .px-bar a:hover,.px-bar a:focus-visible{text-decoration:underline}
 .px-mark{font-weight:800;font-size:17px;letter-spacing:-.02em}
-.px-mark span{color:#38BDF8}
-.px-intro{font-family:var(--st-sans);color:var(--st-muted);max-width:640px}
+.px-mark span{color:#ffb020}
+.px-intro{color:var(--st-muted);max-width:640px}
+.px-page{max-width:1240px;margin:0 auto;padding:24px 14px}
 `
 
 function topBar() {
@@ -271,12 +272,13 @@ async function all(table, params = {}) {
 /**
  * Like all(), but a table/view that does not exist yet (its migration has
  * not been run) reads as empty with a warning instead of failing the build.
- * Used for study_kpis_latest (studies_v7_kpis.sql) and study_chart_settings
- * (studies_v8_charts.sql).
+ * Used for study_kpis_latest (studies_v7_kpis.sql), study_chart_settings
+ * (studies_v8_charts.sql) and study_dials (studies_v9_dials.sql).
  */
 const MIGRATION_FOR = {
   study_kpis_latest: ['studies_v7_kpis.sql', 'Key metrics are skipped'],
   study_chart_settings: ['studies_v8_charts.sql', 'Charts use their default titles'],
+  study_dials: ['studies_v9_dials.sql', 'Dials are generated from the data'],
 }
 async function allIfExists(table, params = {}) {
   try {
@@ -320,6 +322,7 @@ async function loadLive(withMediaBase) {
     period_notes: ['study_period_notes'],
     kpi_periods: ['study_kpis_latest', { order: 'study_company_id,period_end,period_type,metric_key' }, allIfExists],
     chart_settings: ['study_chart_settings', { order: 'study_company_id,sort_order,chart_key' }, allIfExists],
+    dials: ['study_dials', { order: 'study_company_id,sort_order,code' }, allIfExists],
   }
   const entries = await Promise.all(Object.entries(tables).map(async ([k, [t, p, load = all]]) => [k, groupBy((await load(t, p)).filter((r) => ids.has(r.study_company_id)), 'study_company_id')]))
   const child = Object.fromEntries(entries)
@@ -357,6 +360,7 @@ async function loadLive(withMediaBase) {
       period_notes: rows('period_notes'),
       kpi_periods: rows('kpi_periods'),
       chart_settings: rows('chart_settings'),
+      dials: rows('dials'),
     }
   })
   const counts = new Map()
@@ -534,8 +538,8 @@ try {
       canonical,
       fontsHead: fonts.head,
       css,
-      // The chart tooltip script, only on pages that have charts.
-      script: /\sdata-t="/.test(html) ? C.CHART_TOOLTIP_JS : null,
+      // Dials, drawers, chips and tooltips (charts/terminal.js).
+      script: /class="(dial|chip|pnl)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null,
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
       jsonld: {
         '@context': 'https://schema.org',
@@ -561,10 +565,10 @@ try {
   }
 
   // ── directory ──
-  const cards = studies
-    .map((s) => s.company)
-    .filter((c) => c.slug)
-    .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))
+  const dirStudies = studies
+    .filter((s) => s.company?.slug)
+    .sort((a, b) => String(b.company.updated_at || '').localeCompare(String(a.company.updated_at || '')))
+  const cards = dirStudies.map((s) => s.company)
   const dirText = site['company.directory'] || {}
   const homeSec = site['home.sections'] || {}
   const dirTitle = dirText.title || 'Company studies'
@@ -573,12 +577,11 @@ try {
     createElement(
       C.StudyLayout,
       { width: 'wide', lang: 'en' },
-      createElement('h1', null, dirTitle),
-      createElement('p', { className: 'px-intro' }, dirIntro),
-      cards.length
-        ? createElement(C.LatestStudies, { title: dirText.list_title || 'All studies', studies: cards, labels })
-        : createElement('p', { className: 'px-intro' }, dirText.empty || 'The first studies are on their way.'),
-      createElement(C.SeriesList, { title: homeSec.popular_series?.title || 'Series', series, labels }),
+      createElement(
+        C.StudyDirectory,
+        { title: dirTitle, intro: dirIntro, listTitle: dirText.list_title || 'All studies', empty: dirText.empty, studies: dirStudies },
+        createElement('div', { className: 'wrap secs' }, createElement(C.SeriesList, { title: homeSec.popular_series?.title || 'Series', series, labels })),
+      ),
     ),
   )
   const dirPage = documentHtml({
@@ -607,9 +610,11 @@ try {
     createElement(
       C.StudyLayout,
       { lang: 'en' },
+      createElement('div', { className: 'px-page' },
       createElement('h1', null, 'Study not found'),
       createElement('p', { className: 'px-intro' }, 'There is no published study at this address. It may have moved or been withdrawn.'),
       createElement('p', { className: 'px-intro' }, createElement('a', { href: '/company' }, 'See all company studies')),
+      ),
     ),
   )
   const nfPage = documentHtml({ title: 'Study not found | PineX', robots: 'noindex', fontsHead: fonts.head, css, body: nfBody })

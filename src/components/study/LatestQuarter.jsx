@@ -20,7 +20,6 @@ import {
   unitLabel,
 } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
-import { ChartsThenNumbers } from './charts/Charts.jsx'
 
 const AMOUNTS = [
   ['revenue', 'Revenue'],
@@ -33,7 +32,21 @@ function findBack(series, latest, months) {
   return series.find((r) => monthIndex(r.period_end) === target) || null
 }
 
-export default function LatestQuarter({ title, financial_periods, period_notes, currency, unit, sourceNumbers, charts, ctx }) {
+/** The "What changed" note for the latest quarter (shown in the REV panel). */
+export function LatestNote({ financial_periods, period_notes }) {
+  const series = financialSeries(financial_periods, 'Q')
+  const latest = series[series.length - 1]
+  const note = latest && arr(period_notes).find((n) => n?.period_end === latest.period_end && hasText(n?.what_changed_md))
+  if (!note) return null
+  return (
+    <div className="st-what-changed">
+      <h4>What changed in {fiscalLabel(latest)}</h4>
+      <Markdown source={note.what_changed_md} keyPrefix="lq" />
+    </div>
+  )
+}
+
+export default function LatestQuarter({ title, financial_periods, period_notes, currency, unit, sourceNumbers, bare }) {
   const series = financialSeries(financial_periods, 'Q')
   if (!series.length) return null
   const latest = series[series.length - 1]
@@ -84,13 +97,12 @@ export default function LatestQuarter({ title, financial_periods, period_notes, 
 
   const label = fiscalLabel(latest)
   return (
-    <Section id="latest-quarter" title={title}>
+    <Section id="latest-quarter" title={title} bare={bare}>
       <p className="st-small">
         {label} · {latest.basis === 'standalone' ? 'Standalone' : 'Consolidated'}
         <SourceRef id={latest.source_id} sourceNumbers={sourceNumbers} />
       </p>
       {rows.length > 0 && (
-        <ChartsThenNumbers charts={charts} ctx={ctx}>
         <div className="st-table-wrap">
           <table>
             <caption>
@@ -119,9 +131,8 @@ export default function LatestQuarter({ title, financial_periods, period_notes, 
             </tbody>
           </table>
         </div>
-        </ChartsThenNumbers>
       )}
-      {note && (
+      {note && !bare && (
         <div className="st-what-changed">
           <h3>What changed</h3>
           <Markdown source={note.what_changed_md} keyPrefix="lq" />

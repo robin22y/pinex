@@ -39,7 +39,7 @@ const BANNED = [/\bbuy\b/i, /\bsell\b/i, /\btarget\s+price\b/i, /\bprice_data\b/
 const FONTS =
   '<link rel="preconnect" href="https://fonts.googleapis.com">' +
   '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-  '<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">'
+  '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">'
 
 function checkMarkup(name, html, opts = {}) {
   const { expectEmpty = false } = opts
@@ -110,12 +110,12 @@ function checkMarkup(name, html, opts = {}) {
   }
 }
 
-function page(title, body, css) {
+function page(title, body, css, script) {
   return (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
     `<title>${title}</title><meta name="robots" content="noindex">${FONTS}` +
-    `<style>html,body{margin:0}body{background:#F2F0E9}${css}</style></head><body>${body}</body></html>`
+    `<style>html,body{margin:0}body{background:#0a0c0d}${css}</style></head><body>${body}${script ? `<script>${script}</script>` : ''}</body></html>`
   )
 }
 
@@ -184,10 +184,11 @@ try {
   const homeEmpty = { hero: {}, heroStudy: null, valueProps: [], sections: H.sections, studies: [], whatsNew: [], series: [] }
 
   // [name, element factory, checkMarkup opts]
-  // INR images: hero, logo, founder, product, timeline = 5 (the no-credit and no-alt media are refused).
+  // INR images: founder, product, timeline = 3 (the terminal page has no hero
+  // or logo; the no-credit and no-alt media are refused).
   // Home images: hero (study fallback), one card (the no-credit card image is refused), one series = 3.
   const cases = [
-    ['inr', () => createElement(StudyPage, studyProps(fx.sampleStudyInr)), { images: 5 }],
+    ['inr', () => createElement(StudyPage, studyProps(fx.sampleStudyInr)), { images: 3 }],
     ['usd', () => createElement(StudyPage, studyProps(fx.sampleStudyUsd)), { images: 0 }],
     ['minimal', () => createElement(StudyPage, studyProps(fx.sampleStudyMinimal)), { images: 0 }],
     ['empty', () => createElement(StudyPage, studyProps(fx.sampleStudyEmpty)), { expectEmpty: true, images: 0 }],
@@ -209,7 +210,19 @@ try {
     checkMarkup(name, html, opts)
     out[name] = html
 
-    const doc = page(`${name} — study preview`, html, css)
+    const doc = page(`${name} — study preview`, html, css, home.TERMINAL_JS)
+    if (Buffer.byteLength(doc) > 150 * 1024) fail(name, `page is ${(Buffer.byteLength(doc) / 1024).toFixed(1)} KB (limit 150 KB)`)
+    // No empty panels, drawers or dials.
+    if (/<div class="bd">\s*<\/div>/.test(html)) fail(name, 'an empty DATA panel')
+    if (/<div class="tx">\s*<h3[^>]*>[\s\S]*?<\/h3>\s*<\/div>/.test(html)) fail(name, 'an empty drawer')
+    // Dials and chips are buttons with aria-expanded and a live aria-controls target.
+    for (const m of html.matchAll(/<button\b[^>]*class="(dial|chip)"[^>]*>/g)) {
+      const b = m[0]
+      if (!/aria-expanded="(true|false)"/.test(b)) fail(name, `${m[1]} without aria-expanded: ${b.slice(0, 90)}`)
+      const ctl = /aria-controls="([^"]+)"/.exec(b)?.[1]
+      if (!ctl || !html.includes(`id="${ctl}"`)) fail(name, `${m[1]} controls a missing id: ${b.slice(0, 90)}`)
+    }
+    if (/\{\{\s*data/i.test(html)) fail(name, 'a {{data: …}} token reached the page')
     const file = resolve(OUT_DIR, `study-preview-${name}.html`)
     writeFileSync(file, doc, 'utf8')
     sizes.push({
@@ -235,52 +248,72 @@ try {
   expect('FY21 is outside the 5-year window', !inr.includes('FY21'))
   expect('inactive watch item hidden', !inr.includes('Old item no longer tracked'))
   expect('unchanged holder hidden', !inr.includes('Steady Example Trust'))
-  expect('ownership heading present', inr.includes('>Ownership changes</h2>'))
+  expect('ownership changes panel present', inr.includes('id="p-chg"') && inr.includes('>Ownership changes</h3>'))
   expect('neutral ownership wording', inr.includes('changed its disclosed holding from 2.10% to 2.90%'))
   expect('byline', inr.includes('PineX Research'))
   expect('pull quote rendered', /<blockquote>/.test(inr))
   expect('indian grouping in tables', inr.includes('1,342.7') === false && inr.includes('1,343'))
-  expect('section title override from site_content', inr.includes('>The story so far</h2>'))
-  expect('label from data', inr.includes('>Company Study</p>'))
+  expect('section title override from site_content', inr.includes('>THE STORY SO FAR · 2 CHAPTERS</b>'))
+  expect('header bar: ticker code chip, exchange, basis, last filing', inr.includes('<span class="code">EXMAT</span>') && inr.includes('>NSE</span>') && inr.includes('Consolidated · ₹ crore') && inr.includes('Q2 FY27 · 6 Nov 2026'))
+  expect('headline is the h1', /<h1>A small coatings supplier/.test(inr))
   expect('read time from labels template', / min read/.test(inr))
-  expect('hero is high priority', /<img[^>]*fetchpriority="high"[^>]*>/i.test(inr) && inr.includes('Fictional illustration: exmat plant'))
-  expect('srcset from variants', inr.includes('exmat-plant-640.avif 640w, https://example.com/media/exmat-plant-1280.avif 1280w'))
-  expect('avif + webp sources, jpeg fallback', /<source type="image\/avif"/.test(inr) && /<source type="image\/webp"/.test(inr) && /exmat-plant-640\.jpg 640w/.test(inr))
-  expect('focal point applied', inr.includes('object-position:50% 35%'))
-  expect('caption rendered', inr.includes('The original plant, as described in the FY24 annual report.'))
+  expect('no hero image: nothing high priority, every image lazy', !/fetchpriority="high"/i.test(inr) && !inr.includes('exmat-plant'))
+  expect('srcset from variants', inr.includes('heatbind-sample-640.avif 640w, https://example.com/media/heatbind-sample-1280.avif 1280w'))
+  expect('avif + webp sources, jpeg fallback', /<source type="image\/avif"/.test(inr) && /<source type="image\/webp"/.test(inr) && /heatbind-sample-640\.jpg 640w/.test(inr))
+  expect('focal point applied', inr.includes('object-position:50% 30%'))
+  expect('caption rendered', inr.includes('A HeatBind sample panel after a heat test.'))
   expect('media without credit refused', !inr.includes('no-credit'))
   expect('media without alt refused', !inr.includes('no-alt'))
   expect('pledged sub-row under promoters', inr.includes('Pledged (% of promoter holding)'))
-  // Key metrics (study_kpi_periods)
-  const km = /<section[^>]*id="key-metrics"[\s\S]*?<\/section>/.exec(inr)?.[0] || ''
-  expect('key metrics section rendered', km.includes('>Key metrics</h2>'))
-  expect('key metrics after market, before latest quarter', inr.indexOf('id="market"') < inr.indexOf('id="key-metrics"') && inr.indexOf('id="key-metrics"') < inr.indexOf('id="latest-quarter"'))
+  // Key metrics table: under "See the numbers" in the first KPI-group panel (ORD).
+  const km = inr.slice(inr.indexOf('id="p-pipeline"'), inr.indexOf('id="p-kpi_trend"'))
+  expect('key metrics table in the ORD panel', km.includes('<summary>See the numbers</summary>') && km.includes('Capacity utilisation'))
+  expect('key metrics table only once', inr.indexOf('Bids where lowest bidder</th>') === inr.lastIndexOf('Bids where lowest bidder</th>'))
   const kmt = km.slice(km.indexOf('<table'))
   expect('key metrics latest period first', kmt.indexOf('Q2 FY27') > -1 && kmt.indexOf('Q2 FY27') < kmt.indexOf('Q1 FY27') && kmt.indexOf('Q1 FY27') < kmt.indexOf('FY26'))
-  expect('key metrics: charts above the table', km.indexOf('data-chart="kpi_trend"') > -1 && km.indexOf('data-chart="kpi_trend"') < km.indexOf('<table'))
+  expect('key metrics: chart above the table', km.indexOf('ch-body') > -1 && km.indexOf('ch-body') < km.indexOf('<table'))
   expect('key metrics uses highest revision', km.includes('71.50%') && !km.includes('70.00%'))
   expect('key metrics % keeps the row precision', km.includes('69.25%') && km.includes('68.40%'))
   expect('key metrics x suffix', km.includes('0.85x') && km.includes('1.00x'))
   expect('key metrics unit by the name, INR symbol', km.includes('(₹ crore)') && km.includes('(tonnes)'))
   expect('key metrics indian grouping', km.includes('1,25,400'))
   expect('key metrics missing value is a dash', /<td>—<\/td>/.test(km))
-  expect('key metrics in TOC', /<nav class="st-toc"[\s\S]*?href="#key-metrics"/.test(inr))
   // Charts (Phase 7)
   const chartsIn = (html) => [...html.matchAll(/data-chart="([a-z_0-9]+)"/g)].map((m) => m[1])
   const inrCharts = chartsIn(inr)
-  for (const k of ['kpi_strip', 'revenue_quarters', 'margins', 'where_100', 'profit_vs_cash', 'balance', 'interest_share', 'kpi_trend', 'pipeline', 'ownership', 'timeline']) {
+  for (const k of ['revenue_quarters', 'margins', 'where_100', 'profit_vs_cash', 'balance', 'interest_share', 'kpi_trend', 'pipeline', 'target_progress', 'segment_mix', 'ownership', 'timeline']) {
     expect(`chart ${k} rendered`, inrCharts.includes(k))
   }
-  expect('KPI strip right under the header, outside the TOC', inr.indexOf('id="at-a-glance"') < inr.indexOf('st-toc') && !/<nav class="st-toc"[\s\S]*?href="#at-a-glance"/.test(inr))
-  expect('KPI strip: revenue YoY, EBITDA margin, headline KPI, CFO', /Revenue, Q2 FY27[\s\S]*?12\.6% YoY/.test(inr) && inr.includes('EBITDA margin, Q2 FY27') && inr.includes('Capacity utilisation, Q2 FY27') && inr.includes('Operating cash flow, FY26'))
-  expect('cash and balance section', inr.includes('>Cash and balance sheet</h2>'))
+  const tape = /<div class="tape"[\s\S]*?<\/div>/.exec(inr)?.[0] || ''
+  expect('tape right under the headline, before the dials', inr.indexOf('class="tape"') > inr.indexOf('<h1') && inr.indexOf('class="tape"') < inr.indexOf('class="dials'))
+  expect('tape: revenue with YoY, EBITDA, PAT, FY revenue, OCF, debt, headline KPI', tape.includes('<b>REV Q2</b>') && tape.includes('+12.6%') && tape.includes('<b>EBITDA Q2</b>') && tape.includes('<b>OCF FY26</b>') && tape.includes('<b>DEBT MAR26</b>') && tape.includes('<b>CAPACITY</b>'))
+  expect('tape: no share-price data', !/price|market cap|valuation/i.test(tape))
   expect('PBT margin from PAT + tax', inr.includes('PBT margin'))
   expect('where each 100 ends at PAT', /Profit<\/span>[\s\S]{0,300}>8\.1</.test(inr))
   expect('one-off items signed', inr.includes('One-off items'))
   expect('pipeline: firm, not firm, revenue for scale', inr.includes('is-firm') && inr.includes('is-not_firm') && inr.includes('FY26 revenue (actual)'))
   expect('promoter detail from ownership changes', inr.includes('R. Example (Managing Director)') && inr.includes('31.20%'))
-  expect('tables kept under "See the numbers"', (inr.match(/<summary>See the numbers<\/summary>/g) || []).length >= 3)
-  expect('full timeline kept (pull quote, image)', inr.includes('Read the full timeline'))
+  expect('tables kept under "See the numbers"', (inr.match(/<summary>See the numbers<\/summary>/g) || []).length >= 4)
+  expect('full timeline (pull quote, image) in the closed HIST panel', /<details class="pnl wide" id="p-timeline" data-chart="timeline">/.test(inr) && /id="p-timeline"[\s\S]*?<blockquote>/.test(inr))
+  expect('chart source captions resolve', /class="ch-src">Sources?: <a href="#src-/.test(inr))
+  // Dials: generated defaults, first open, rings by rule.
+  const dialCodes = [...inr.matchAll(/class="dial" id="dial-([A-Z0-9]+)"/g)].map((m) => m[1])
+  expect(`default dials REV MRGN CFO DEBT INT HDS CU (got ${dialCodes.join(' ')})`, dialCodes.join(' ') === 'REV MRGN CFO DEBT INT HDS CU')
+  expect('first dial open, the rest closed', /id="dial-REV"[^>]*aria-expanded="true"/.test(inr) && (inr.match(/class="dial"[^>]*aria-expanded="true"/g) || []).length === 1)
+  expect('one drawer per dial, only the first shown', (inr.match(/class="drawer"/g) || []).length === dialCodes.length && (inr.match(/class="drawer"[^>]*hidden=""/g) || []).length === dialCodes.length - 1)
+  expect('drawer links to its full panel', inr.includes('<a class="go" href="#p-revenue_quarters">'))
+  expect('drawers readable with JS off', inr.includes('<noscript><style>.drawer[hidden]{display:grid}'))
+  // Story: numbered chapters, chips, unknown values dropped.
+  expect('chapters numbered 01, 02', /<div class="cn m" aria-hidden="true">01<\/div>[\s\S]*?Where it started[\s\S]*?>02<\/div>/.test(inr))
+  const chips = [...inr.matchAll(/<button[^>]*class="chip"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1])
+  expect(`story chips REV CASH SEG HDS (got ${chips.join(' ')})`, chips.join(' ') === 'REV CASH SEG HDS')
+  expect('dial chip opens a dial, panel chip a panel', inr.includes('data-dial="REV"') && inr.includes('data-panel="p-profit_vs_cash"'))
+  expect('unknown link value not on the page', !inr.includes('nope_chart'))
+  const warn = home.unknownStoryLinks(fx.sampleStudyInr)
+  expect(`unknown link reported to the admin (got ${warn.join()})`, warn.join() === 'nope_chart')
+  // Order: dials → story → sections → DATA → sources.
+  const at = (s) => inr.indexOf(s)
+  expect('page order', at('class="dials') < at('id="story"') && at('id="story"') < at('id="then-now-next"') && at('id="central-question"') < at('id="data"') && at('id="data"') < at('id="sources"'))
   expect('chart source captions resolve', /class="ch-src">Sources?: <a href="#src-/.test(inr))
   // A hidden chart and a custom title (study_chart_settings).
   const tuned = renderToStaticMarkup(
@@ -306,9 +339,23 @@ try {
 
   const usd = out.usd || ''
   const usdCharts = chartsIn(usd)
-  for (const k of ['kpi_strip', 'where_100', 'profit_vs_cash', 'balance', 'interest_share', 'kpi_trend', 'pipeline']) {
+  for (const k of ['where_100', 'profit_vs_cash', 'balance', 'interest_share', 'kpi_trend', 'pipeline']) {
     if (!usdCharts.includes(k)) fail('usd', `chart ${k} missing`)
   }
+  if (!/<div class="tape"/.test(usd)) fail('usd', 'key-figures tape missing')
+  // Editor dials replace the defaults, in sort_order; rings follow ring_kind.
+  const usdDials = [...usd.matchAll(/class="dial" id="dial-([A-Z0-9]+)"/g)].map((m) => m[1])
+  if (usdDials.join(' ') !== 'SVC DEBT BKLG') fail('usd', `editor dials expected SVC DEBT BKLG, got ${usdDials.join(' ')}`)
+  const dialSvg = (code) => new RegExp(`id="dial-${code}"[\\s\\S]*?</svg>`).exec(usd)?.[0] || ''
+  if (!/class="rg s1"/.test(dialSvg('SVC'))) fail('usd', 'SVC share ring not in slot 1')
+  if (!/class="rg s2"/.test(dialSvg('DEBT'))) fail('usd', 'DEBT share ring not in slot 2')
+  if (/class="rg/.test(dialSvg('BKLG'))) fail('usd', 'ring_kind none drew a ring')
+  if (!usd.includes('Ring: debt as a share of debt plus equity')) fail('usd', 'dial note missing from its drawer')
+  const negCfo = renderToStaticMarkup(
+    createElement(StudyPage, studyProps({ ...fx.sampleStudyUsd, dials: [{ code: 'CFO', label: 'Cash from operations', value_text: '−12', ring_kind: 'negative', chart_key: 'profit_vs_cash', note: 'A red ring marks a negative figure.' }] })),
+  )
+  if (!/id="dial-CFO"[\s\S]*?class="rg dn"/.test(negCfo)) fail('usd', 'negative ring not drawn in the down colour')
+  if (!/data-panel="p-balance"/.test(usd) || !/data-dial="SVC"/.test(usd)) fail('usd', 'story chips SVC (dial) and balance (panel) missing')
   if (usdCharts.includes('revenue_quarters') || usdCharts.includes('margins')) fail('usd', 'quarterly charts rendered without quarters')
   if (!usd.includes('1,234,568')) fail('usd', 'international grouping not applied (expected 1,234,568)')
   if (!usd.includes('US$ million')) fail('usd', 'unit label "US$ million" missing')

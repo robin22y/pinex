@@ -10,7 +10,7 @@ function amounts(model) {
 }
 
 const DEFAULTS = {
-  kpi_strip: () => ({ title: 'At a glance', dek: 'The latest reported figures, each with its comparison period.' }),
+  kpi_strip: () => ({ title: 'Key figures', dek: 'The latest reported figures, each with its change from a year earlier.' }),
   revenue_quarters: (m) => ({
     title: 'Quarterly revenue',
     dek: `Revenue by quarter, ${amounts(m)}. The latest quarter is in full colour.`,
@@ -51,7 +51,9 @@ const DEFAULTS = {
     }
   },
   ownership: () => ({ title: 'Who owns the company', dek: 'Latest disclosed shareholding, % of total shares.' }),
-  timeline: () => ({ title: 'Key moments', dek: 'The company’s history in brief. The full timeline is below.' }),
+  timeline: () => ({ title: 'Key moments', dek: 'The company’s history in brief.' }),
+  segment_mix: () => ({ title: 'Revenue by segment', dek: 'Each segment’s share of reported revenue, % of the total for the period.' }),
+  target_progress: () => ({ title: 'Progress against stated targets', dek: 'Latest reported figure as a share of the target the company has stated.' }),
 }
 
 /** → { title, dek } defaults for a chart key and its model. */

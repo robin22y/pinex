@@ -1,13 +1,13 @@
 /**
- * Charts tab (Phase 7, Part C) — per-study chart settings (study_chart_settings):
+ * Charts tab (Phase 7, Part C; regions per the terminal page) — per-study chart settings (study_chart_settings):
  * title and dek (the neutral defaults show as placeholders), hide, and order
  * within the chart's place on the page. Each row has a live mini-preview drawn
  * by the same component as the public page, with the unsaved text applied.
  */
 import { useMemo, useState } from 'react'
 import '../../../styles/study.css'
-import { ChartFigure } from '../../study/charts/Charts.jsx'
-import { CHART_DEFS, buildChart } from '../../study/charts/model.js'
+import { ChartFigure, Tape } from '../../study/charts/Charts.jsx'
+import { CHART_DEFS, buildChart, chartDef } from '../../study/charts/model.js'
 import { defaultChartText } from '../../study/charts/text.js'
 import { numberSources, sourceRows } from '../../study/data.js'
 import { saveChartSettings } from './api.js'
@@ -15,17 +15,12 @@ import { useDirtyFlag } from './dirty.js'
 import { Button, ErrorBox, Notice } from './ui.jsx'
 
 const REGION_LABELS = {
-  strip: 'Under the header (At a glance)',
-  latest: 'Latest quarter',
-  history: 'Financial history',
-  cash: 'Cash and balance sheet',
-  kpis: 'Key metrics',
-  ownership: 'Shareholding',
-  timeline: 'Timeline',
+  tape: 'Key-figures tape (under the headline)',
+  panels: 'DATA panels (two-column grid; order applies here)',
 }
 
 const NEEDS = {
-  kpi_strip: 'two of: quarterly revenue, quarterly EBITDA, a headline key metric, annual cash from operations',
+  kpi_strip: 'two of: quarterly revenue, EBITDA or PAT, annual revenue, cash from operations or borrowings, a headline or firm key metric',
   revenue_quarters: 'revenue for at least 2 quarters',
   margins: 'revenue and EBITDA for at least 3 quarters (PAT and tax for the PBT line)',
   where_100: 'a fiscal year with revenue, PAT, materials, employee and other expenses',
@@ -36,6 +31,8 @@ const NEEDS = {
   pipeline: 'key metrics marked firm or not yet firm',
   ownership: 'a shareholding period',
   timeline: 'at least 2 timeline entries (pull quotes do not count)',
+  segment_mix: 'segment revenue for a period with at least 2 segments',
+  target_progress: 'a key metric X and a stated target X_target in the same unit',
 }
 
 /** Saved settings + defaults → { key: { title, dek, is_hidden, sort_order } }, in page order per region. */
@@ -162,7 +159,11 @@ export default function ChartsTab({ studyId, study, setStudy }) {
                   <div className="sa-chart-preview" aria-label={`Preview of ${key}`}>
                     {model ? (
                       <div className="study-surface">
-                        <ChartFigure chart={{ key, model, title: d.title.trim() || null, dek: d.dek.trim() || null }} ctx={ctx} bare={key === 'kpi_strip'} />
+                        {key === 'kpi_strip' ? (
+                          <Tape m={model} />
+                        ) : (
+                          <ChartFigure chart={{ key, code: chartDef(key)?.code, model, title: d.title.trim() || null, dek: d.dek.trim() || null }} ctx={ctx} />
+                        )}
                       </div>
                     ) : (
                       <p className="sa-muted sa-small">Not shown: no data yet. Needs {NEEDS[key]}.</p>

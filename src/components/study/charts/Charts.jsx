@@ -8,7 +8,7 @@
  * vector-effect: non-scaling-stroke inside a stretched SVG.
  *
  * Every value is printed as a label (pages read correctly with JS off);
- * data-t carries the hover text for the tooltip script (tooltip.js).
+ * data-t carries the hover text for the tooltip script (terminal.js).
  * Colours come from CSS classes (--s1, --s2, --neg in study.css).
  */
 import { Fragment } from 'react'
@@ -29,7 +29,6 @@ const r1 = (v) => Math.round(v * 10) / 10
 const MINUS = '−'
 const pctOf = (v, lo, hi) => r1(((v - lo) / (hi - lo || 1)) * 100)
 const signed = (v, d = 1) => `${v > 0 ? '+' : v < 0 ? MINUS : ''}${formatNumber(Math.abs(v), { decimals: d })}`
-const arrow = (up) => (up ? '▲' : '▼')
 
 /** Nice axis bounds for percentages: multiples of 5 (or 10 above 40). */
 function pctBounds(values) {
@@ -69,48 +68,72 @@ function SourceLine({ ids, ctx, computed }) {
   )
 }
 
-const COMPUTED = new Set(['margins', 'where_100', 'interest_share', 'kpi_strip'])
+const COMPUTED = new Set(['margins', 'where_100', 'interest_share', 'kpi_strip', 'segment_mix', 'target_progress'])
 
-/** One chart: heading, dek, the chart, source caption. */
-export function ChartFigure({ chart, ctx, bare = false }) {
+/** The chart itself (no frame). Used by the panels, the drawers (cloned) and the admin previews. */
+export function ChartBody({ chart, ctx }) {
   const Body = BODIES[chart.key]
   if (!Body) return null
-  const def = defaultChartText(chart.key, chart.model)
-  const title = chart.title || def.title
-  const dek = chart.dek ?? def.dek
   return (
-    <figure className={`ch ch-${chart.key.replace(/_/g, '-')}`} data-chart={chart.key}>
-      {!bare && <h3 className="ch-title">{title}</h3>}
-      {dek && <p className="ch-dek">{dek}</p>}
+    <div className="ch-body">
       <Body m={chart.model} ctx={ctx} />
-      <SourceLine ids={chart.model.sourceIds} ctx={ctx} computed={COMPUTED.has(chart.key)} />
-    </figure>
-  )
-}
-
-export function ChartList({ charts, ctx }) {
-  if (!charts?.length) return null
-  return (
-    <div className="ch-list">
-      {charts.map((c) => (
-        <ChartFigure key={c.key} chart={c} ctx={ctx} />
-      ))}
     </div>
   )
 }
 
-/** Charts first, then the existing table collapsed under "See the numbers". */
-export function ChartsThenNumbers({ charts, ctx, children, summary = 'See the numbers' }) {
-  if (!charts?.length) return children
+/** Title and dek for a chart: the editor's text, else the neutral default. */
+function chartText(chart) {
+  const def = defaultChartText(chart.key, chart.model)
+  return { title: chart.title || def.title, dek: chart.dek ?? def.dek }
+}
+
+/**
+ * One DATA panel: <details> whose summary is the amber code + the finding
+ * title + −/+. Open by default (readable with JS off), except `closed`.
+ * numbers: the "See the numbers" table(s); extra: content after the chart.
+ */
+export function Panel({ chart, ctx, numbers, extra }) {
+  const { title, dek } = chartText(chart)
   return (
-    <>
-      <ChartList charts={charts} ctx={ctx} />
-      <details className="ch-numbers">
-        <summary>{summary}</summary>
-        {children}
-      </details>
-    </>
+    <details className={`pnl${chart.wide ? ' wide' : ''}`} id={`p-${chart.key}`} data-chart={chart.key} open={!chart.closed}>
+      <summary>
+        <span className="k">{chart.code}</span>
+        <h3 className="f">{title}</h3>
+        <span className="x" aria-hidden="true" />
+      </summary>
+      <div className="bd">
+        {dek && <p className="ch-dek">{dek}</p>}
+        <ChartBody chart={chart} ctx={ctx} />
+        <SourceLine ids={chart.model.sourceIds} ctx={ctx} computed={COMPUTED.has(chart.key)} />
+        {extra}
+        {numbers && (
+          <details className="ch-numbers">
+            <summary>See the numbers</summary>
+            {numbers}
+          </details>
+        )}
+      </div>
+    </details>
   )
+}
+
+/** A panel with no chart (a table, a list): same frame. */
+export function PlainPanel({ id, code, title, children, wide, closed }) {
+  return (
+    <details className={`pnl${wide ? ' wide' : ''}`} id={id} open={!closed}>
+      <summary>
+        <span className="k">{code}</span>
+        <h3 className="f">{title}</h3>
+        <span className="x" aria-hidden="true" />
+      </summary>
+      <div className="bd">{children}</div>
+    </details>
+  )
+}
+
+/** Admin previews: a single panel, always open. */
+export function ChartFigure({ chart, ctx }) {
+  return <Panel chart={{ ...chart, code: chart.code || chart.key, closed: false }} ctx={ctx} />
 }
 
 function Legend({ items }) {
@@ -126,34 +149,19 @@ function Legend({ items }) {
   )
 }
 
-// ── 1. KPI strip ────────────────────────────────────────────────────────
+// ── 1. Key-figures tape (kpi_strip) ─────────────────────────────────────
 
-function KpiStrip({ m }) {
-  const value = (t) =>
-    t.kind === 'amount' ? formatAmount(t.value, t.currency, t.unit) : t.kind === 'pct' ? formatPct(t.value) : kpiFormat(t.value, t.unit)
-  const delta = (t) => {
-    const d = t.delta
-    if (!d) return null
-    if (d.pct !== undefined) return `${arrow(d.pct >= 0)} ${formatPct(Math.abs(d.pct))} ${d.text}`
-    const from = t.kind === 'amount' ? formatAmount(d.from, t.currency, t.unit) : t.kind === 'pct' ? formatPct(d.from) : kpiFormat(d.from, d.unit)
-    return `${d.from === t.value ? '' : `${arrow(d.up)} `}from ${from} in ${d.fromLabel}`
-  }
+export function Tape({ m }) {
   return (
-    <ul className={`ch-tiles ch-tiles-${m.tiles.length}`}>
-      {m.tiles.map((t) => {
-        const unitLabel = t.kind === 'kpi' ? kpiUnit(t.unit).label : ''
-        return (
-          <li key={t.label} className="ch-tile">
-            <span className="ch-tile-label">{t.label}</span>
-            <span className="ch-tile-value">
-              {value(t)}
-              {unitLabel && <span className="ch-tile-unit"> {unitLabel}</span>}
-            </span>
-            {t.delta && <span className="ch-tile-delta">{delta(t)}</span>}
-          </li>
-        )
-      })}
-    </ul>
+    <div className="tape" role="list" aria-label="Key figures">
+      {m.items.map((t) => (
+        <span key={t.code} role="listitem">
+          <b>{t.code}</b>
+          <span className={t.neg ? 'd' : undefined}>{t.value}</span>
+          {t.change && <span className={t.change.dir === 'up' ? 'u' : t.change.dir === 'dn' ? 'd' : undefined}> {t.change.text}</span>}
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -309,34 +317,47 @@ function ProfitVsCash({ m }) {
   )
 }
 
-// ── 6. Balance sheet (paired horizontal bars) ───────────────────────────
+// ── 6. Balance sheet (dumbbell: prior year end → latest) ───────────────
 
 function Balance({ m }) {
-  const w = (v) => `${Math.max(0.5, pctOf(Math.abs(v), 0, m.max))}%`
+  const lo = Math.min(0, ...m.items.flatMap((i) => [i.prev ?? 0, i.latest ?? 0]))
+  const hi = Math.max(...m.items.flatMap((i) => [i.prev ?? 0, i.latest ?? 0]), 1)
+  const x = (v) => pctOf(v, lo, hi)
   const fmt = (v) => formatFigure(v, m.currency, m.unit)
-  const rows = m.items.map((it) => ({ ...it, label: BALANCE_ITEMS.find(([k]) => k === it.key)?.[1] || it.label }))
   return (
     <>
-      <div className="ch-hbars" role="list">
-        {rows.map((it) => (
-          <div key={it.key} role="listitem" className="ch-hrow">
-            <span className="ch-hrow-lab">{it.label}</span>
-            <span className="ch-hrow-bars">
-              {m.prevLabel && it.prev !== null && (
-                <span className="ch-hbar-line" data-t={`${it.label}, ${m.prevLabel}: ${formatAmount(it.prev, m.currency, m.unit)}`}>
-                  <span className={`ch-hbar ${it.prev < 0 ? 'neg' : 's2'}`} style={{ width: w(it.prev) }} />
-                  <span className="ch-hbar-val">{fmt(it.prev)}</span>
-                </span>
-              )}
-              <span className="ch-hbar-line" data-t={`${it.label}, ${m.latestLabel}: ${formatAmount(it.latest, m.currency, m.unit)}`}>
-                <span className={`ch-hbar ${it.latest < 0 ? 'neg' : 's1'}`} style={{ width: w(it.latest) }} />
-                <span className="ch-hbar-val">{fmt(it.latest)}</span>
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
       <Legend items={[...(m.prevLabel ? [['s2', m.prevLabel]] : []), ['s1', m.latestLabel]]} />
+      <div className="db-rows" role="list">
+        {m.items.map((it) => {
+          const label = BALANCE_ITEMS.find(([k]) => k === it.key)?.[1] || it.label
+          const has = m.prevLabel && it.prev !== null
+          const ch = has && it.prev !== 0 ? ((it.latest - it.prev) / Math.abs(it.prev)) * 100 : null
+          const a = has ? Math.min(x(it.prev), x(it.latest)) : x(it.latest)
+          const b = has ? Math.max(x(it.prev), x(it.latest)) : x(it.latest)
+          return (
+            <div
+              key={it.key}
+              role="listitem"
+              className="db-row"
+              data-t={`${label}: ${has ? `${formatAmount(it.prev, m.currency, m.unit)} → ` : ''}${formatAmount(it.latest, m.currency, m.unit)}`}
+            >
+              <div className="db-h">
+                <span>{label}</span>
+                <span>
+                  {has && <>{fmt(it.prev)} → </>}
+                  <b>{fmt(it.latest)}</b>
+                  {ch !== null && <span className={ch > 0 ? 'u' : ch < 0 ? 'd' : undefined}> {signed(ch, 0)}%</span>}
+                </span>
+              </div>
+              <div className="db" aria-hidden="true">
+                {has && <span className="db-ln" style={{ left: `${a}%`, width: `${r1(b - a)}%` }} />}
+                {has && <span className="db-dt s2" style={{ left: `${x(it.prev)}%` }} />}
+                <span className="db-dt s1" style={{ left: `${x(it.latest)}%` }} />
+              </div>
+            </div>
+          )
+        })}
+      </div>
     </>
   )
 }
@@ -467,32 +488,85 @@ function Pipeline({ m }) {
   )
 }
 
-// ── 10. Ownership (stacked bar + promoter detail) ───────────────────────
+// ── 10. Ownership (donut of parts of 100% + promoter detail) ────────────
+
+const SLOTS = ['c1', 'c2', 'c3', 'c4', 'c5']
+
+/** Donut slices as SVG paths. parts: [{ label, pct, slot }] summing to ≤ 100. */
+function Donut({ parts, center, sub, size = 180 }) {
+  const c = size / 2
+  const R = c - 4
+  const r = R * 0.62
+  const P = (rr, an) => `${r1(c + rr * Math.cos(an))},${r1(c + rr * Math.sin(an))}`
+  const sweeps = parts.map((p) => (Math.min(100, p.pct) / 100) * Math.PI * 2)
+  const starts = sweeps.map((_, i) => -Math.PI / 2 + sweeps.slice(0, i).reduce((x, y) => x + y, 0))
+  const paths = parts.map((p, i) => {
+    const sw = sweeps[i]
+    const a = starts[i]
+    const g = parts.length > 1 ? 0.012 : 0
+    const s1 = a + g
+    const s2 = a + Math.max(sw - g, g + 0.001)
+    const large = s2 - s1 > Math.PI ? 1 : 0
+    if (sw >= Math.PI * 2 - 0.001) {
+      return { ...p, d: `M${P(R, -Math.PI / 2)}A${R},${R} 0 1 1 ${P(R, Math.PI * 1.5 - 0.0001)}L${P(r, Math.PI * 1.5 - 0.0001)}A${r},${r} 0 1 0 ${P(r, -Math.PI / 2)}Z` }
+    }
+    return { ...p, d: `M${P(R, s1)}A${R},${R} 0 ${large} 1 ${P(R, s2)}L${P(r, s2)}A${r},${r} 0 ${large} 0 ${P(r, s1)}Z` }
+  })
+  return (
+    <svg className="donut" viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={parts.map((p) => `${p.label} ${formatPct(p.pct)}`).join(', ')}>
+      {paths.map((p) => (
+        <path key={p.label} className={`fill-${p.slot}`} d={p.d} data-t={`${p.label}: ${formatPct(p.pct)}`} />
+      ))}
+      {center && (
+        <text x={c} y={c} textAnchor="middle" className="donut-c">
+          {center}
+        </text>
+      )}
+      {sub && (
+        <text x={c} y={r1(c + size / 9)} textAnchor="middle" className="donut-s">
+          {sub}
+        </text>
+      )}
+    </svg>
+  )
+}
 
 function Ownership({ m }) {
+  // At most 5 slices (5 series colours, never cycled); the rest fold into "Other".
+  const segs = m.segments.slice()
+  let parts = segs.slice(0, 5)
+  if (segs.length > 5) {
+    const rest = segs.slice(4)
+    parts = [...segs.slice(0, 4), { key: 'other_fold', label: 'Other', pct: rest.reduce((a, s) => a + s.pct, 0) }]
+  }
+  parts = parts.map((p, i) => ({ ...p, slot: SLOTS[i] }))
+  const promoter = m.segments.find((s) => s.key === 'promoter_insider')
   const maxP = Math.max(...m.promoters.map((p) => p.pct), 1)
   return (
     <>
       <p className="ch-asof">As of {formatMonthYear(m.asOf)}</p>
-      <div className="ch-stack" aria-hidden="true">
-        {m.segments.map((s) => (
-          <span key={s.key} className={`ch-seg ${s.tone}`} style={{ width: `${r1(s.pct)}%` }} data-t={`${s.label}: ${formatPct(s.pct)}`} />
-        ))}
+      <div className="own">
+        <Donut parts={parts} center={promoter ? formatPct(promoter.pct) : null} sub={promoter ? 'promoters' : null} />
+        <ul className="ol">
+          {parts.map((p) => (
+            <li key={p.key}>
+              <i className={`fill-bg-${p.slot}`} aria-hidden="true" />
+              <span>
+                {p.label}
+                {p.key === 'promoter_insider' && m.pledged !== null && <span className="ch-muted"> · {formatPct(m.pledged)} of it pledged</span>}
+              </span>
+              <b>{formatPct(p.pct)}</b>
+            </li>
+          ))}
+          {m.ofWhich.map((o) => (
+            <li key={o.key} className="ch-muted">
+              <i aria-hidden="true" />
+              <span>{o.label}</span>
+              <span>{formatPct(o.pct)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="ch-stack-legend">
-        {m.segments.map((s) => (
-          <li key={s.key}>
-            <span className={`ch-key ${s.tone}`} aria-hidden="true" />
-            {s.label} <b>{formatPct(s.pct)}</b>
-            {s.key === 'promoter_insider' && m.pledged !== null && <span className="ch-muted"> · {formatPct(m.pledged)} of it pledged</span>}
-          </li>
-        ))}
-        {m.ofWhich.map((o) => (
-          <li key={o.key} className="ch-muted">
-            {o.label} {formatPct(o.pct)}
-          </li>
-        ))}
-      </ul>
       {m.promoters.length > 0 && (
         <div className="ch-promoters">
           <h4 className="ch-sub">Promoter holders</h4>
@@ -515,6 +589,79 @@ function Ownership({ m }) {
   )
 }
 
+// ── 12. Segment mix (100% stacked bars, one per period) ─────────────────
+
+function SegmentMix({ m }) {
+  const slot = (name) => SLOTS[m.names.indexOf(name)] || 'c5'
+  return (
+    <>
+      <ul className="ch-legend">
+        {m.names.map((nm) => (
+          <li key={nm}>
+            <span className={`ch-key fill-bg-${slot(nm)}`} aria-hidden="true" />
+            {nm}
+          </li>
+        ))}
+      </ul>
+      <div className="mix-rows" role="list">
+        {m.periods.map((p) => (
+          <div key={p.label} role="listitem" className="mix-row">
+            <span className="mix-lab">{p.label}</span>
+            <span className="mix-bar">
+              {p.parts
+                .filter((x) => x.pct > 0)
+                .map((x) => (
+                  <span
+                    key={x.name}
+                    className={`mix-seg fill-bg-${slot(x.name)}`}
+                    style={{ width: `${r1(x.pct)}%` }}
+                    data-t={`${p.label} · ${x.name}: ${formatPct(x.pct)} (${formatFigure(x.value, m.currency, m.unit)})`}
+                  />
+                ))}
+            </span>
+            <span className="mix-vals">
+              {p.parts
+                .filter((x) => x.pct > 0)
+                .map((x) => `${x.name} ${formatPct(x.pct, 0)}`)
+                .join(' · ')}
+            </span>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
+// ── 13. Target progress (meters) ────────────────────────────────────────
+
+function TargetProgress({ m }) {
+  return (
+    <div className="ch-meters" role="list">
+      {m.items.map((t) => (
+        <div
+          key={t.key}
+          role="listitem"
+          className="ch-meter"
+          data-t={`${t.label}: ${kpiFormat(t.actual, t.unit, m.currency)} of ${kpiFormat(t.target, t.unit, m.currency)}`}
+        >
+          <span className="ch-meter-lab">{t.label}</span>
+          <span className="ch-meter-track">
+            <span className="ch-meter-fill s3" style={{ width: `${Math.max(0.5, Math.min(100, r1(t.pct)))}%` }} />
+          </span>
+          <span className="ch-meter-val">
+            {formatPct(t.pct, 0)}
+            <span className="ch-meter-sub">
+              {' '}
+              {kpiFormat(t.actual, t.unit, m.currency)} ({t.actualLabel}) of {t.targetLabel.toLowerCase()} {kpiFormat(t.target, t.unit, m.currency)}
+              {kpiUnit(t.unit).label ? ` ${kpiUnit(t.unit).label}` : ''}
+            </span>
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // ── 11. Timeline (dots) ─────────────────────────────────────────────────
 
 function TimelineDots({ m }) {
@@ -532,7 +679,7 @@ function TimelineDots({ m }) {
 }
 
 const BODIES = {
-  kpi_strip: KpiStrip,
+  kpi_strip: Tape,
   revenue_quarters: RevenueQuarters,
   margins: Margins,
   where_100: Where100,
@@ -543,4 +690,6 @@ const BODIES = {
   pipeline: Pipeline,
   ownership: Ownership,
   timeline: TimelineDots,
+  segment_mix: SegmentMix,
+  target_progress: TargetProgress,
 }

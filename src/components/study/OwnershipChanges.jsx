@@ -15,11 +15,11 @@ const GROUPS = [
   ['exit', 'No longer disclosed'],
 ]
 
-export default function OwnershipChanges({ title, ownership_changes, sourceNumbers }) {
+export default function OwnershipChanges({ title, ownership_changes, sourceNumbers, bare }) {
   const rows = sortedRows(ownership_changes).filter((o) => hasText(o?.holder_name) && ownershipDirection(o))
   if (!rows.length) return null
   return (
-    <Section id="ownership-changes" title={title}>
+    <Section id="ownership-changes" title={title} bare={bare}>
       <p className="st-note">
         Changes in holdings disclosed in shareholding filings. Disclosure thresholds vary by market, so a holding
         that drops below the threshold is shown as no longer disclosed.
