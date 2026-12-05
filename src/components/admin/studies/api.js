@@ -34,7 +34,10 @@ export const PERIOD_TABLES = {
 }
 // Period tables added by a later migration: when missing, load as empty and
 // set study.<key>_missing instead of reporting an error.
-const OPTIONAL_PERIOD_TABLES = { kpi_periods: 'studies_v7_kpis.sql' }
+const OPTIONAL_PERIOD_TABLES = { kpi_periods: 'studies_v7_kpis.sql', chart_settings: 'studies_v8_charts.sql' }
+// Per-study chart titles / deks / hidden flags (studies_v8_charts.sql).
+// Loaded with the period tables; not copied by Duplicate.
+export const CHART_SETTINGS_TABLE = 'study_chart_settings'
 
 // ── Errors ──────────────────────────────────────────────────────────────
 
@@ -262,7 +265,7 @@ export async function loadStudy(id, { withPeriods = false } = {}) {
   const company = await wrap('Loading study', supabase.from('study_companies').select('*').eq('id', id).maybeSingle())
   if (company.error) return { data: null, error: company.error }
   if (!company.data) return { data: null, error: 'Study not found. It may have been deleted.' }
-  const tables = { ...CONTENT_TABLES, ...(withPeriods ? PERIOD_TABLES : {}) }
+  const tables = { ...CONTENT_TABLES, ...(withPeriods ? { ...PERIOD_TABLES, chart_settings: CHART_SETTINGS_TABLE } : {}) }
   const missing = {}
   const entries = await Promise.all(
     Object.entries(tables).map(async ([key, table]) => {
@@ -451,6 +454,27 @@ export function savePeriodUpdate(studyId, payload) {
 }
 
 /** Append one revision row (append-only tables: never UPDATE). */
+/**
+ * Upsert study_chart_settings rows (one per chart_key) for a study.
+ * rows: [{ chart_key, title, dek, is_hidden, sort_order }] → saved rows.
+ */
+export function saveChartSettings(studyId, rows) {
+  const payload = rows.map((r) => ({
+    study_company_id: studyId,
+    chart_key: r.chart_key,
+    title: clean(r.title),
+    dek: clean(r.dek),
+    is_hidden: Boolean(r.is_hidden),
+    sort_order: Number(r.sort_order) || 0,
+  }))
+  return wrap('Saving chart settings', supabase.from(CHART_SETTINGS_TABLE).upsert(payload, { onConflict: 'study_company_id,chart_key' }).select('*'))
+}
+
+/** Mark (or unmark) key-metric rows as headline figures (is_headline is editable in place). */
+export function setKpiHeadline(ids, on) {
+  return wrap('Saving headline flag', supabase.from('study_kpi_periods').update({ is_headline: Boolean(on) }).in('id', ids).select('*'))
+}
+
 export function insertRevision(table, row) {
   return wrap('Saving correction', supabase.from(table).insert(row).select('*').single())
 }

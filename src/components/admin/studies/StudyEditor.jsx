@@ -22,6 +22,7 @@ import { DirtyContext, LEAVE_MESSAGE, useLeaveGuard } from './dirty.js'
 import ChildListEditor from './ChildListEditor.jsx'
 import OverviewTab from './OverviewTab.jsx'
 import SeriesTab from './SeriesTab.jsx'
+import ChartsTab from './ChartsTab.jsx'
 import StoryTab from './StoryTab.jsx'
 import { FinancialsTab, KeyMetricsTab, LatestQuarterTab, SegmentsTab, ShareholdingTab } from './PeriodTabs.jsx'
 import { Button, ContentWarnings, ErrorBox, Modal, Notice, Spinner, StatusPill } from './ui.jsx'
@@ -404,6 +405,7 @@ export default function StudyEditor({ id }) {
             />
           )}
           {tab === 'series' && <SeriesTab studyId={id} />}
+          {tab === 'charts' && <ChartsTab key={id} studyId={id} study={study} setStudy={setStudy} />}
           {current.period && (() => {
             const props = {
               studyId: id,

@@ -5,11 +5,13 @@
  * blank = empty). Each block accepts a tab-separated paste from Excel /
  * Google Sheets anywhere inside it.
  */
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { DASH, formatFigure, formatPct, formatPp, formatSignedPct, toNum, unitLabel } from '../../study/format.js'
 import { CATEGORY_LABELS } from '../../study/labels.js'
 import {
   FIN_FIELDS,
+  FIN_GROUPS,
+  KPI_KINDS,
   SH_CATEGORIES,
   formatKpi,
   liveStats,
@@ -100,19 +102,22 @@ export function FinancialInputs({ values, setValues, currency, unit, prevQ, year
   return (
     <PasteZone
       onSheet={onSheet}
-      hint={`All amounts in ${u || 'the reporting unit'} (EPS per share). Paste label + value columns, or one column in this order: ${FIN_FIELDS.map((f) => f.label).join(', ')}.`}
+      hint={`All amounts in ${u || 'the reporting unit'} (EPS per share). Costs as positive numbers; exceptional items with their sign (a loss is negative). Paste label + value columns (e.g. straight from the results statement), or one column in this order: ${FIN_FIELDS.map((f) => f.label).join(', ')}.`}
     >
       {note && <Notice kind="info" onDismiss={() => setNote(null)}>{note}</Notice>}
       <div className="sa-metrics">
-        {FIN_FIELDS.map((f) => {
+        {FIN_FIELDS.map((f, idx) => {
           const v = fin[f.key]
+          const heading = f.group && f.group !== FIN_FIELDS[idx - 1]?.group ? FIN_GROUPS[f.group] : null
           const qoq = st.qoq(f.key)
           const big = prevQ && v !== null && toNum(prevQ[f.key]) && Math.abs(((v - toNum(prevQ[f.key])) / Math.abs(toNum(prevQ[f.key]))) * 100) > 50
           return (
-            <div key={f.key} className="sa-metric">
+            <Fragment key={f.key}>
+            {heading && <h4 className="sa-metric-group">{heading}</h4>}
+            <div className="sa-metric">
               <label className="sa-metric-label">
                 {f.label}
-                <span className="sa-muted"> · {f.perShare ? `${u.split(' ')[0] || ''} per share` : u}</span>
+                <span className="sa-muted"> · {f.perShare ? `${u.split(' ')[0] || ''} per share` : u}{f.signed ? ' · signed' : ''}</span>
               </label>
               <NumberInput label={f.label} value={values[f.key]} onChange={(x) => setValues((p) => ({ ...p, [f.key]: x }))} unit={f.perShare ? '' : unit} />
               {(prevQ || yearAgo) && (
@@ -130,6 +135,7 @@ export function FinancialInputs({ values, setValues, currency, unit, prevQ, year
               )}
               {isInvalid(values[f.key]) && <p className="sa-field-error">Not a number.</p>}
             </div>
+            </Fragment>
           )
         })}
       </div>
@@ -343,6 +349,22 @@ export function KpiInputs({ rows, setRows, indian = true }) {
           <Button size="sm" variant="ghost" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label={`Remove ${r.label || 'metric'}`}>
             Remove
           </Button>
+          <div className="sa-kpi-flags">
+            <label className="sa-inline-field">
+              <span className="sa-muted">Kind</span>
+              <select className="sa-input sa-input-inline" aria-label={`${r.label || 'Metric'} kind`} value={r.kind || 'actual'} onChange={(e) => set(i, { kind: e.target.value })}>
+                {KPI_KINDS.map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="sa-checkline">
+              <input type="checkbox" checked={Boolean(r.is_headline)} onChange={(e) => set(i, { is_headline: e.target.checked })} />
+              Headline figure (At a glance)
+            </label>
+          </div>
           <p className="sa-compare">
             {r.isNew ? (
               <>
@@ -363,7 +385,7 @@ export function KpiInputs({ rows, setRows, indian = true }) {
           </p>
         </fieldset>
       ))}
-      <Button size="sm" onClick={() => setRows((rs) => [...rs, { metric_key: '', label: '', value: '', unit: '', isNew: true }])}>
+      <Button size="sm" onClick={() => setRows((rs) => [...rs, { metric_key: '', label: '', value: '', unit: '', kind: 'actual', is_headline: false, isNew: true }])}>
         + Add metric
       </Button>
     </PasteZone>

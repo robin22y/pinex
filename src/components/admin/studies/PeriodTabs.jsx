@@ -14,10 +14,11 @@ import '../../../styles/study.css'
 import { finKey, financialSeries, kpiKey, kpiTable, latestRevisions, numberSources, pickBasis, segKey, shKey } from '../../study/data.js'
 import { fiscalLabel, formatDate, formatFigure, formatPct, unitLabel, usesIndianGrouping } from '../../study/format.js'
 import { CATEGORY_LABELS } from '../../study/labels.js'
-import { insertRevision, loadPeriodTable, savePeriodUpdate } from './api.js'
+import { insertRevision, loadPeriodTable, savePeriodUpdate, setKpiHeadline } from './api.js'
 import { useDirtyFlag } from './dirty.js'
 import {
   FIN_FIELDS,
+  KPI_KINDS,
   SH_CATEGORIES,
   comparable,
   financialWarnings,
@@ -308,6 +309,29 @@ export function KeyMetricsTab({ studyId, study, setPeriodRows, onSourceAdded }) 
   const t = useMemo(() => kpiTable(latest), [latest])
   const indian = usesIndianGrouping(c.reporting_currency)
   const unitOf = new Map(t.metrics.map((m) => [m.key, m.unit]))
+  // Newest row per metric (its kind and headline flag describe the metric).
+  const newest = useMemo(() => {
+    const m = new Map()
+    const rows = latestRevisions(all, kpiKey).sort((a, b) => String(b.period_end).localeCompare(String(a.period_end)))
+    for (const r of rows) if (!m.has(r.metric_key)) m.set(r.metric_key, r)
+    return m
+  }, [all])
+  const kindLabel = Object.fromEntries(KPI_KINDS)
+  const [headlineError, setHeadlineError] = useState(null)
+  const [headlineBusy, setHeadlineBusy] = useState(null)
+
+  async function toggleHeadline(metric, on) {
+    // Flag every current row of the metric, so the newest period always carries it.
+    const ids = latestRevisions(all, kpiKey).filter((r) => r.metric_key === metric && r.id).map((r) => r.id)
+    if (!ids.length) return
+    setHeadlineBusy(metric)
+    const r = await setKpiHeadline(ids, on)
+    setHeadlineBusy(null)
+    if (r.error) return setHeadlineError(r.error)
+    const byId = new Map((r.data || []).map((x) => [x.id, x]))
+    setPeriodRows('kpi_periods', all.map((x) => byId.get(x.id) || x))
+  }
+  const headlines = [...newest.values()].filter((r) => (r.kind || 'actual') === 'actual' && r.is_headline)
   const k = (metric, pk) => {
     const [pe, pt] = pk.split('|')
     return kpiKey({ period_end: pe, period_type: pt, metric_key: metric })
@@ -339,6 +363,8 @@ export function KeyMetricsTab({ studyId, study, setPeriodRows, onSourceAdded }) 
           label: m?.label || metric,
           value,
           unit: m?.unit ?? null,
+          kind: newest.get(metric)?.kind || 'actual',
+          is_headline: Boolean(newest.get(metric)?.is_headline),
           source_id: period.source_id,
           revision: 1,
         }
@@ -378,7 +404,10 @@ export function KeyMetricsTab({ studyId, study, setPeriodRows, onSourceAdded }) 
       <PeriodGrid
         caption="Key metrics"
         columns={t.periods.map((p) => ({ key: p.key, label: fiscalLabel(p), sub: `${formatDate(p.period_end)}${type === 'all' ? ` · ${p.period_type}` : ''}` }))}
-        rows={t.metrics.map((m) => ({ key: m.key, label: m.label, sub: [m.key, m.unit].filter(Boolean).join(' · ') }))}
+        rows={t.metrics.map((m) => {
+          const kind = newest.get(m.key)?.kind || 'actual'
+          return { key: m.key, label: m.label, sub: [m.key, m.unit, kind !== 'actual' ? kindLabel[kind] : null].filter(Boolean).join(' · ') }
+        })}
         getCell={(metric, pk) => {
           const history = revisionsOf(all, kpiKey, k(metric, pk))
           const row = history[0]
@@ -392,6 +421,28 @@ export function KeyMetricsTab({ studyId, study, setPeriodRows, onSourceAdded }) 
         onCorrect={onCorrect}
         emptyText={type === 'all' ? 'No key metrics yet. Add a period, use Quarterly update, or load a CSV with scripts/seed_kpis_from_csv.mjs.' : `No ${TYPE_NAMES[type]} key metrics yet.`}
       />
+      {newest.size > 0 && (
+        <div className="sa-panel">
+          <h3 className="sa-h2">Headline figures</h3>
+          <p className="sa-help">
+            Shown in the “At a glance” strip under the study header, with the previous period. The strip has room for two;
+            {headlines.length > 2 ? ` ${headlines.length} are ticked, so only the first two in metric order show.` : ' the first two in metric order show.'}{' '}
+            Firm and not-yet-firm figures go in the pipeline chart instead.
+          </p>
+          <ErrorBox error={headlineError} onDismiss={() => setHeadlineError(null)} />
+          {t.metrics.map((m) => {
+            const r = newest.get(m.key)
+            if (!r || (r.kind || 'actual') !== 'actual') return null
+            return (
+              <label key={m.key} className="sa-checkline">
+                <input type="checkbox" checked={Boolean(r.is_headline)} disabled={headlineBusy === m.key} onChange={(e) => toggleHeadline(m.key, e.target.checked)} />
+                {m.label}
+                {headlineBusy === m.key && <span className="sa-muted"> saving…</span>}
+              </label>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

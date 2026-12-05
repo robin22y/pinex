@@ -20,7 +20,25 @@ export const FIN_FIELDS = [
   { key: 'capex', label: 'Capex', aliases: ['capital expenditure', 'purchase of fixed assets', 'purchase of ppe'] },
   { key: 'total_debt', label: 'Total debt', aliases: ['debt', 'borrowings', 'total borrowings', 'gross debt'] },
   { key: 'cash', label: 'Cash', aliases: ['cash and equivalents', 'cash and cash equivalents', 'cash & bank', 'cash and bank'] },
+  // v8 (charts). Costs as positive numbers; exceptional items signed (a loss is negative).
+  // strict: matched only by key, label or an alias, never by a label that merely
+  // contains the field label ("Profit before tax" must not fill Tax).
+  { key: 'materials_cost', group: 'costs', strict: true, label: 'Materials cost', aliases: ['cost of materials consumed', 'cost of materials', 'raw material cost', 'raw materials consumed', 'materials consumed', 'cost of goods sold', 'cogs', 'purchase of stock in trade'] },
+  { key: 'employee_cost', group: 'costs', strict: true, label: 'Employee cost', aliases: ['employee benefits expense', 'employee benefit expense', 'employee expenses', 'staff costs', 'personnel expenses', 'employee costs'] },
+  { key: 'other_expenses', group: 'costs', strict: true, label: 'Other expenses', aliases: ['other expenses', 'other expense', 'other operating expenses'] },
+  { key: 'finance_cost', group: 'costs', strict: true, label: 'Finance cost', aliases: ['finance costs', 'finance cost', 'interest expense', 'interest and finance charges', 'finance charges', 'interest cost'], exact: ['interest'] },
+  { key: 'depreciation', group: 'costs', strict: true, label: 'Depreciation', aliases: ['depreciation and amortisation', 'depreciation and amortization', 'depreciation and amortisation expense', 'depreciation and amortization expense', 'd&a'] },
+  { key: 'tax', group: 'costs', strict: true, label: 'Tax', aliases: ['tax expense', 'total tax expense', 'income tax expense', 'tax expenses', 'total tax'] },
+  { key: 'exceptional_items', group: 'costs', strict: true, signed: true, label: 'Exceptional items', aliases: ['exceptional items', 'exceptional item', 'exceptional gain loss', 'one off items'] },
+  { key: 'inventory', group: 'balance', strict: true, label: 'Inventory', aliases: ['inventories', 'stock in trade'] },
+  { key: 'receivables', group: 'balance', strict: true, label: 'Receivables', aliases: ['trade receivables', 'sundry debtors', 'debtors', 'accounts receivable'] },
+  { key: 'payables', group: 'balance', strict: true, label: 'Payables', aliases: ['trade payables', 'sundry creditors', 'creditors', 'accounts payable'] },
+  { key: 'equity', group: 'balance', strict: true, label: 'Equity', aliases: ['total equity', 'shareholders funds', 'shareholders equity', 'net worth', 'equity attributable to owners'] },
 ]
+export const FIN_GROUPS = {
+  costs: 'Costs (for the charts)',
+  balance: 'Balance sheet, period end (for the charts)',
+}
 export const FIN_KEYS = FIN_FIELDS.map((f) => f.key)
 
 export const SH_CATEGORIES = Object.keys(CATEGORY_LABELS)
@@ -69,8 +87,8 @@ function matchField(label, fields) {
   const l = norm(label)
   if (!l) return null
   for (const f of fields) if (norm(f.key) === l || norm(f.label) === l) return f
-  for (const f of fields) if (f.aliases?.some((a) => norm(a) === l)) return f
-  for (const f of fields) if (f.aliases?.some((a) => l.includes(norm(a))) || l.includes(norm(f.label))) return f
+  for (const f of fields) if (f.aliases?.some((a) => norm(a) === l) || f.exact?.some((a) => norm(a) === l)) return f
+  for (const f of fields) if (f.aliases?.some((a) => l.includes(norm(a))) || (!f.strict && l.includes(norm(f.label)))) return f
   return null
 }
 
@@ -165,7 +183,15 @@ export function previousKpis(rows, end) {
   }
   return [...order.keys()].map((k) => {
     const r = newest.get(k)
-    return { metric_key: k, label: r.label || k, unit: r.unit ?? '', prev: r.value ?? null, prevLabel: r.fiscal_label || r.period_end }
+    return {
+      metric_key: k,
+      label: r.label || k,
+      unit: r.unit ?? '',
+      kind: r.kind || 'actual',
+      is_headline: Boolean(r.is_headline),
+      prev: r.value ?? null,
+      prevLabel: r.fiscal_label || r.period_end,
+    }
   })
 }
 
@@ -216,7 +242,7 @@ export function parseKpiPaste(text, rows) {
     const k = key || metricKeyFrom(label)
     let i = next.findIndex((r) => r.metric_key === k || norm(r.label) === norm(label))
     if (i < 0) {
-      next.push({ metric_key: k, label, value: '', unit: '', isNew: true })
+      next.push({ metric_key: k, label, value: '', unit: '', kind: 'actual', is_headline: false, isNew: true })
       i = next.length - 1
       added++
     }
@@ -234,6 +260,13 @@ export function formatKpi(value, unit, indian = true) {
   return `${formatNumber(value, { indian, decimals: givenDecimals(value) })}${u.suffix}${u.label ? ` ${u.label}` : ''}`
 }
 
+/** study_kpi_periods.kind (studies_v8_charts.sql): what the figure is. */
+export const KPI_KINDS = [
+  ['actual', 'Reported figure'],
+  ['firm', 'Firm order / contract'],
+  ['not_firm', 'Not yet firm (pipeline, L1, MoU)'],
+]
+
 /** Validate KPI rows → { kpis: payload rows, problems: [text] } (rows without a value are skipped). */
 export function kpiPayload(rows) {
   const problems = []
@@ -248,7 +281,8 @@ export function kpiPayload(rows) {
     if (!String(r.label || '').trim()) return problems.push(`Metric ${key} needs a label.`)
     if (seen.has(key)) return problems.push(`Metric ${key} appears twice.`)
     seen.add(key)
-    kpis.push({ metric_key: key, label: r.label.trim(), value: v, unit: String(r.unit ?? '').trim() || null, sort_order: i + 1 })
+    const kind = KPI_KINDS.some(([k]) => k === r.kind) ? r.kind : 'actual'
+    kpis.push({ metric_key: key, label: r.label.trim(), value: v, unit: String(r.unit ?? '').trim() || null, sort_order: i + 1, kind, is_headline: Boolean(r.is_headline) })
   })
   return { kpis, problems }
 }
