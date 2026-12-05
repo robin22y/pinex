@@ -58,10 +58,10 @@ export const APP_NAV_TABS = [
 
   // Group 4 — LEARN & PROFILE
   { icon: 'ti-book',        label: 'Learn',     path: '/learn',            group: 'profile',  subtitle: 'How cycle analysis works' },
-  // Company Studies — long-form study companion to Robin's
-  // podcast/YouTube series. Sits under Learn; the route renders the
-  // CompanyStudies grid which links into /learn/company/:symbol.
-  { icon: 'ti-building',    label: 'Company Studies', path: '/learn/companies', group: 'profile', subtitle: 'Deep dives — what each company does' },
+  // Company Studies — static pages at /company (prerendered, served by
+  // Netlify outside React), so `external: true`: consumers must do a
+  // full document load, never navigate().
+  { icon: 'ti-building',    label: 'Company Studies', path: '/company', group: 'profile', subtitle: 'Deep dives — what each company does', external: true },
 
   // Group 5 — DECISION TRACKING
   { icon: 'ti-notebook',    label: 'Journal',   path: '/journal',          group: 'tracking', subtitle: 'Track your investment decisions' },
@@ -108,12 +108,8 @@ export function isAppNavActive(pathname, path, search = '') {
   if (path === '/quickscanner') return false
   if (path === '/dashboard') return pathname === '/dashboard' || pathname.startsWith('/dashboard/')
   if (path === '/profile') return pathname === '/profile' || pathname === '/account'
-  // /learn/companies + /learn/company/:symbol BOTH activate the
-  // Company Studies item; we therefore treat /learn (the parent
-  // 'How cycle analysis works' tab) as active only when the URL is
-  // exactly /learn or a /learn/* path that is NOT a company-study
-  // surface — otherwise the parent + child both highlight at once.
-  if (path === '/learn/companies') return pathname === '/learn/companies' || pathname.startsWith('/learn/company/')
+  // Never active from inside the SPA: /company is static, served outside React.
+  if (path === '/company') return false
   if (path === '/learn') return pathname === '/learn' || (pathname.startsWith('/learn/') && !pathname.startsWith('/learn/companies') && !pathname.startsWith('/learn/company/'))
   if (path === '/journal') return pathname === '/journal' || pathname.startsWith('/journal/')
   return pathname === path || pathname.startsWith(`${path}/`)

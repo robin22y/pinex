@@ -102,6 +102,20 @@
   to = "/quickscanner.html"
   status = 200
 
+# ── Old Company Studies URLs → static studies ──────────────────────
+# The React pages at /learn/companies and /learn/company/:symbol are
+# retired; everything goes to the static index at /company. MUST stay
+# above the /company/* 404 rule and the /* SPA catch-all.
+[[redirects]]
+  from = "/learn/companies"
+  to = "/company"
+  status = 301
+
+[[redirects]]
+  from = "/learn/company/*"
+  to = "/company"
+  status = 301
+
 # ── Company Studies (static pages, Phase 5) ─────────────────────────
 # scripts/prerender_studies.mjs writes dist/company/<slug>/index.html,
 # dist/company/index.html and dist/company/404.html during the build.

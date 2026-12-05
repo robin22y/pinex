@@ -15,7 +15,7 @@
  *   chrome and the chip row are no longer mounted here. Nothing was
  *   deleted — every component still exists and every route still
  *   resolves. Market health lives on /pulse and Company Studies on
- *   /learn/companies, both linked from block 5.
+ *   /company (static pages), both linked from block 5.
  *
  * DATA — reuses the queries /pulse already runs, per spec. No new maths.
  *   market_internals   stage1_count..stage4_count + date   (Pulse.jsx:204)
@@ -209,7 +209,7 @@ export default function Home() {
         <ResearchTools />
 
         <nav style={S.links} aria-label="Other sections">
-          <Link to="/learn/companies" style={S.link}>Company Studies</Link>
+          <a href="/company" style={S.link}>Company Studies</a>
           <span style={S.dot} aria-hidden="true">·</span>
           <Link to="/pulse" style={S.link}>Market Health</Link>
           <span style={S.dot} aria-hidden="true">·</span>

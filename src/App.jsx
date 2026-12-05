@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import {
   createBrowserRouter,
   Navigate,
@@ -68,8 +68,17 @@ const SearchPage = lazy(() => import('./pages/SearchPage'))
 // This keeps the initial bundle small and defers Recharts (377 KB) until needed.
 const About        = lazy(() => import('./pages/About'))
 const Disclaimer   = lazy(() => import('./pages/Disclaimer'))
-const CompanyStudy   = lazy(() => import('./pages/CompanyStudy'))
-const CompanyStudies = lazy(() => import('./pages/CompanyStudies'))
+// Old Company Studies routes (/learn/companies, /learn/company/:symbol).
+// The studies are now static pages at /company, served by Netlify and
+// outside React, so in-app navigation to an old URL must leave the SPA
+// with a full page load (Netlify's 301s only apply to real requests).
+// The old page files (pages/CompanyStudy*.jsx) are kept for now.
+function GoToStaticStudies() {
+  useEffect(() => {
+    window.location.replace('/company')
+  }, [])
+  return null
+}
 const Screener     = lazy(() => import('./pages/Screener'))
 const Lab          = lazy(() => import('./pages/Lab'))
 const Explore      = lazy(() => import('./pages/Explore'))
@@ -419,13 +428,10 @@ const router = createBrowserRouter([
       { path: '/terms', element: <Terms /> },
       { path: '/privacy', element: <Privacy /> },
       { path: '/disclaimer', element: <Disclaimer /> },
-      // Company Studies (Robin's long-form podcast companion series).
-      // /learn/companies is the public index, /learn/company/:symbol
-      // is the per-company page. RLS on company_studies gates the
-      // visible rows to is_published=true for everyone except the
-      // admin email — no router-level gate needed.
-      { path: '/learn/companies',         element: <CompanyStudies /> },
-      { path: '/learn/company/:symbol',   element: <CompanyStudy   /> },
+      // Company Studies moved to the static pages at /company (see
+      // GoToStaticStudies above and the 301s in netlify.toml).
+      { path: '/learn/companies',         element: <GoToStaticStudies /> },
+      { path: '/learn/company/:symbol',   element: <GoToStaticStudies /> },
       { path: '/methodology', element: <Methodology /> },
       // /pricing is intentionally a "coming soon" page — no prices are
       // displayed. Every Pro-gate / "Unlock Pro" CTA in the app links

@@ -134,7 +134,9 @@ export default defineConfig(({ mode }) => {
           // globIgnores below keeps the file out of the PRECACHE; that is
           // a different mechanism and does not stop the navigation route
           // from claiming the URL. Both are needed.
-          navigateFallbackDenylist: [/^\/quickscanner/, /^\/company(\/|$)/],
+          // /learn/compan… are the old Company Studies URLs: Netlify 301s
+          // them to /company, so the SW must let them reach the network.
+          navigateFallbackDenylist: [/^\/quickscanner/, /^\/company(\/|$)/, /^\/learn\/compan/],
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           globIgnores: [
             '**/vendor-charts*',
