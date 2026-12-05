@@ -244,6 +244,7 @@
 .study-surface thead th:not(:first-child) { text-align: right; }
 .study-surface tbody th { font-weight: 500; color: var(--st-text); position: sticky; left: 0; background: var(--st-surface); }
 .study-surface tr.st-sub th { padding-left: 24px; color: var(--st-muted); font-weight: 400; }
+.study-surface tbody th .st-unit { color: var(--st-muted); font-weight: 400; white-space: nowrap; }
 .study-surface td.st-trend { width: 72px; }
 .study-surface .st-note { font-family: var(--st-sans); font-size: 13px; color: var(--st-muted); margin: 0 0 12px; }
 

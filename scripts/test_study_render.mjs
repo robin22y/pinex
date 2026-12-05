@@ -250,6 +250,18 @@ try {
   expect('media without credit refused', !inr.includes('no-credit'))
   expect('media without alt refused', !inr.includes('no-alt'))
   expect('pledged sub-row under promoters', inr.includes('Pledged (% of promoter holding)'))
+  // Key metrics (study_kpi_periods)
+  const km = /<section[^>]*id="key-metrics"[\s\S]*?<\/section>/.exec(inr)?.[0] || ''
+  expect('key metrics section rendered', km.includes('>Key metrics</h2>'))
+  expect('key metrics after latest quarter, before financial history', inr.indexOf('id="latest-quarter"') < inr.indexOf('id="key-metrics"') && inr.indexOf('id="key-metrics"') < inr.indexOf('id="financial-history"'))
+  expect('key metrics latest period first', km.indexOf('Q2 FY27') > -1 && km.indexOf('Q2 FY27') < km.indexOf('Q1 FY27') && km.indexOf('Q1 FY27') < km.indexOf('FY26'))
+  expect('key metrics uses highest revision', km.includes('71.50%') && !km.includes('70.00%'))
+  expect('key metrics % keeps the row precision', km.includes('69.25%') && km.includes('68.40%'))
+  expect('key metrics x suffix', km.includes('0.85x') && km.includes('1.00x'))
+  expect('key metrics unit by the name, INR symbol', km.includes('(₹ crore)') && km.includes('(tonnes)'))
+  expect('key metrics indian grouping', km.includes('1,25,400'))
+  expect('key metrics missing value is a dash', /<td>—<\/td>/.test(km))
+  expect('key metrics in TOC', /<nav class="st-toc"[\s\S]*?href="#key-metrics"/.test(inr))
   const usd = out.usd || ''
   if (!usd.includes('1,234,568')) fail('usd', 'international grouping not applied (expected 1,234,568)')
   if (!usd.includes('US$ million')) fail('usd', 'unit label "US$ million" missing')

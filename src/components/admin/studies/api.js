@@ -30,7 +30,11 @@ export const PERIOD_TABLES = {
   shareholding: 'study_shareholding',
   ownership_changes: 'study_ownership_changes',
   period_notes: 'study_period_notes',
+  kpi_periods: 'study_kpi_periods',
 }
+// Period tables added by a later migration: when missing, load as empty and
+// set study.<key>_missing instead of reporting an error.
+const OPTIONAL_PERIOD_TABLES = { kpi_periods: 'studies_v7_kpis.sql' }
 
 // ── Errors ──────────────────────────────────────────────────────────────
 
@@ -55,6 +59,10 @@ const CONSTRAINT_TEXT = {
   study_series_slug_key: 'That series slug is already used.',
   study_financial_periods_key: 'That revision of this period already exists — reload and try again.',
   study_segment_periods_key: 'That revision of this segment already exists — reload and try again.',
+  study_kpi_periods_key: 'That revision of this key metric already exists — reload and try again.',
+  study_kpi_periods_metric_key_check: 'Metric key must be lower-case letters, digits and underscores (e.g. gnpa, cost_of_borrowing).',
+  study_kpi_periods_label_check: 'Each key metric needs a label.',
+  study_kpi_periods_unit_check: 'Unit must be 32 characters or fewer.',
   study_shareholding_key: 'That revision of this shareholding row already exists — reload and try again.',
   study_ownership_changes_period_check: '"To" date must be after the "from" date.',
   study_shareholding_pct_check: 'Shareholding % must be between 0 and 100.',
@@ -255,15 +263,20 @@ export async function loadStudy(id, { withPeriods = false } = {}) {
   if (company.error) return { data: null, error: company.error }
   if (!company.data) return { data: null, error: 'Study not found. It may have been deleted.' }
   const tables = { ...CONTENT_TABLES, ...(withPeriods ? PERIOD_TABLES : {}) }
+  const missing = {}
   const entries = await Promise.all(
     Object.entries(tables).map(async ([key, table]) => {
       const order = key in PERIOD_TABLES && key !== 'ownership_changes' ? 'period_end' : 'sort_order'
       const r = await wrap(`Loading ${key.replace('_', ' ')}`, supabase.from(table).select('*').eq('study_company_id', id).order(order))
+      if (r.error && OPTIONAL_PERIOD_TABLES[key] && /A table is missing/.test(r.error)) {
+        missing[`${key}_missing`] = OPTIONAL_PERIOD_TABLES[key]
+        return [key, []]
+      }
       if (r.error) errors.push(r.error)
       return [key, r.data || []]
     }),
   )
-  return { data: { company: company.data, ...Object.fromEntries(entries) }, error: errors.length ? errors.join('\n') : null }
+  return { data: { company: company.data, ...Object.fromEntries(entries), ...missing }, error: errors.length ? errors.join('\n') : null }
 }
 
 /** Attach study_media objects (with public URLs) to a loaded study, for StudyPage. */

@@ -268,6 +268,23 @@ async function all(table, params = {}) {
   }
 }
 
+/**
+ * Like all(), but a table/view that does not exist yet (its migration has
+ * not been run) reads as empty with a warning instead of failing the build.
+ * Used for study_kpis_latest (studies_v7_kpis.sql).
+ */
+async function allIfExists(table, params = {}) {
+  try {
+    return await all(table, params)
+  } catch (e) {
+    if (/HTTP 404|PGRST205|42P01|does not exist|Could not find the table/i.test(e?.message || '')) {
+      warn(`${table} is not in the database yet (run scripts/sql/studies_v7_kpis.sql). Key metrics are skipped.`)
+      return []
+    }
+    throw e
+  }
+}
+
 const groupBy = (rows, key) => {
   const m = new Map()
   for (const r of rows) {
@@ -295,8 +312,9 @@ async function loadLive(withMediaBase) {
     shareholding: ['study_shareholding_latest', { order: 'study_company_id,period_end' }],
     ownership_changes: ['study_ownership_changes'],
     period_notes: ['study_period_notes'],
+    kpi_periods: ['study_kpis_latest', { order: 'study_company_id,period_end,period_type,metric_key' }, allIfExists],
   }
-  const entries = await Promise.all(Object.entries(tables).map(async ([k, [t, p]]) => [k, groupBy((await all(t, p)).filter((r) => ids.has(r.study_company_id)), 'study_company_id')]))
+  const entries = await Promise.all(Object.entries(tables).map(async ([k, [t, p, load = all]]) => [k, groupBy((await load(t, p)).filter((r) => ids.has(r.study_company_id)), 'study_company_id')]))
   const child = Object.fromEntries(entries)
 
   const [mediaRows, seriesRows, links, siteRows] = await Promise.all([
@@ -330,6 +348,7 @@ async function loadLive(withMediaBase) {
       shareholding: rows('shareholding'),
       ownership_changes: rows('ownership_changes'),
       period_notes: rows('period_notes'),
+      kpi_periods: rows('kpi_periods'),
     }
   })
   const counts = new Map()

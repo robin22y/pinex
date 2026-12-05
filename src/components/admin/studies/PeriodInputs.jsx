@@ -11,9 +11,12 @@ import { CATEGORY_LABELS } from '../../study/labels.js'
 import {
   FIN_FIELDS,
   SH_CATEGORIES,
+  formatKpi,
   liveStats,
   looksLikeSheet,
   matchShareCategory,
+  metricKeyFrom,
+  parseKpiPaste,
   parseFieldPaste,
   parseNumberCell,
   parseRowsPaste,
@@ -293,6 +296,76 @@ export function ShareholdingInputs({ values, setValues, categories, setCategorie
           </select>
         </label>
       )}
+    </PasteZone>
+  )
+}
+
+// ── Key metrics ─────────────────────────────────────────────────────────
+
+/**
+ * rows: [{ metric_key, label, value, unit, prev?, prevLabel?, isNew? }] raw strings.
+ * New rows get metric_key from the label until the key is typed by hand.
+ */
+export function KpiInputs({ rows, setRows, indian = true }) {
+  const [note, setNote] = useState(null)
+  const set = (i, patch) =>
+    setRows((rs) =>
+      rs.map((r, j) => {
+        if (j !== i) return r
+        const next = { ...r, ...patch }
+        if ('label' in patch && r.isNew && !r.keyTouched) next.metric_key = metricKeyFrom(patch.label)
+        return next
+      }),
+    )
+
+  function onSheet(text) {
+    const r = parseKpiPaste(text, rows)
+    setRows(r.rows)
+    setNote(
+      `Filled ${r.filled} metric${r.filled === 1 ? '' : 's'} from the paste${r.added ? `, ${r.added} of them new` : ''}.` +
+        (r.invalid.length ? ` Not numbers: ${r.invalid.join(', ')}.` : ''),
+    )
+  }
+
+  return (
+    <PasteZone
+      onSheet={onSheet}
+      hint="Paste rows of: metric, value, unit (e.g. GNPA · 0.66 · %) — or one column of values in the order shown. Units as the company reports them: %, x, INR million, count."
+    >
+      {note && <Notice kind="info" onDismiss={() => setNote(null)}>{note}</Notice>}
+      {rows.length === 0 && <p className="sa-muted sa-small">No key metrics yet. Add one, or paste rows.</p>}
+      {rows.map((r, i) => (
+        <fieldset key={i} className="sa-kpirow">
+          <legend className="sa-sr">Metric {i + 1}</legend>
+          <input className="sa-input" placeholder="Metric (e.g. GNPA)" aria-label={`Metric ${i + 1} name`} value={r.label} onChange={(e) => set(i, { label: e.target.value })} />
+          <NumberInput label={`${r.label || 'Metric'} value`} placeholder="Value" value={r.value} onChange={(v) => set(i, { value: v })} />
+          <input className="sa-input" placeholder="Unit" aria-label={`${r.label || 'Metric'} unit`} value={r.unit ?? ''} onChange={(e) => set(i, { unit: e.target.value })} />
+          <Button size="sm" variant="ghost" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label={`Remove ${r.label || 'metric'}`}>
+            Remove
+          </Button>
+          <p className="sa-compare">
+            {r.isNew ? (
+              <>
+                New metric · key{' '}
+                <input
+                  className="sa-input sa-input-inline"
+                  aria-label={`${r.label || 'Metric'} key`}
+                  value={r.metric_key}
+                  onChange={(e) => set(i, { metric_key: e.target.value.toLowerCase(), keyTouched: true })}
+                />
+              </>
+            ) : (
+              <>
+                <code>{r.metric_key}</code>
+                {r.prev != null ? ` · last: ${formatKpi(r.prev, r.unit, indian)}${r.prevLabel ? ` (${r.prevLabel})` : ''}` : ''}
+              </>
+            )}
+          </p>
+        </fieldset>
+      ))}
+      <Button size="sm" onClick={() => setRows((rs) => [...rs, { metric_key: '', label: '', value: '', unit: '', isNew: true }])}>
+        + Add metric
+      </Button>
     </PasteZone>
   )
 }

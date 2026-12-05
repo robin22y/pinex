@@ -67,6 +67,21 @@ const fy = (year, v, extra = {}) => ({
   ...extra,
 })
 
+const kpi = (end, type, label, key, name, value, unit, sort, revision = 1) => ({
+  id: `kpi-${end}-${type}-${key}-${revision}`,
+  study_company_id: C1,
+  period_end: end,
+  period_type: type,
+  fiscal_label: label,
+  metric_key: key,
+  label: name,
+  value,
+  unit,
+  sort_order: sort,
+  source_id: src(2),
+  revision,
+})
+
 const q = (end, label, v) => ({
   id: `q-${end}`,
   study_company_id: C1,
@@ -220,6 +235,20 @@ export const sampleStudyInr = {
     q('2026-03-31', 'Q4 FY26', { revenue: 361.0, ebitda: 57.9, pat: 31.4, eps: 6.28 }),
     q('2026-06-30', 'Q1 FY27', { revenue: 352.5, ebitda: 54.6, pat: 29.0, eps: 5.8 }),
     q('2026-09-30', 'Q2 FY27', { revenue: 371.8, ebitda: 61.3, pat: 33.9, eps: 6.78 }),
+  ],
+
+  // Key metrics (study_kpi_periods). Capacity utilisation Q2 FY27 has rev 2
+  // (71.5 replaces 70.0); order volume has no Q1 FY27 figure (shows "—").
+  kpi_periods: [
+    kpi('2026-03-31', 'FY', 'FY26', 'capacity_util', 'Capacity utilisation', 68.4, '%', 1),
+    kpi('2026-06-30', 'Q', 'Q1 FY27', 'capacity_util', 'Capacity utilisation', 69.25, '%', 1),
+    kpi('2026-09-30', 'Q', 'Q2 FY27', 'capacity_util', 'Capacity utilisation', 70.0, '%', 1),
+    kpi('2026-09-30', 'Q', 'Q2 FY27', 'capacity_util', 'Capacity utilisation', 71.5, '%', 1, 2),
+    kpi('2026-03-31', 'FY', 'FY26', 'volume', 'Volume shipped', 125400, 'tonnes', 2),
+    kpi('2026-09-30', 'Q', 'Q2 FY27', 'volume', 'Volume shipped', 33950, 'tonnes', 2),
+    kpi('2026-03-31', 'FY', 'FY26', 'net_debt_ebitda', 'Net debt to EBITDA', 1.0, 'x', 3),
+    kpi('2026-09-30', 'Q', 'Q2 FY27', 'net_debt_ebitda', 'Net debt to EBITDA', 0.85, 'x', 3),
+    kpi('2026-09-30', 'Q', 'Q2 FY27', 'order_book', 'Order book', 1250, 'INR crore', 4),
   ],
 
   period_notes: [

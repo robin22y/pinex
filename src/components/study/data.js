@@ -8,7 +8,7 @@
  *     company,              // study_companies row
  *     sources, founders, timeline, products, tam, developments, risks,
  *     watch_items, financial_periods, segment_periods, shareholding,
- *     ownership_changes, period_notes
+ *     ownership_changes, period_notes, kpi_periods
  *   }
  * Period arrays may contain several revisions per key; only the highest
  * revision is used (same rule as the *_latest views).
@@ -38,6 +38,7 @@ export function latestRevisions(rows, keyFn) {
 export const finKey = (r) => [r.period_end, r.period_type, r.basis].join('|')
 export const segKey = (r) => [r.period_end, r.period_type, r.basis, r.segment_name].join('|')
 export const shKey = (r) => [r.period_end, r.category].join('|')
+export const kpiKey = (r) => [r.period_end, r.period_type, r.metric_key].join('|')
 
 /** Consolidated when available, else standalone. */
 export function pickBasis(rows) {
@@ -113,6 +114,60 @@ export function shareholdingRows(s) {
   ).filter((r) => toNum(r.pct) !== null)
 }
 
+// Key metrics (study_kpi_periods, long format). Annual before half-year
+// before quarter when two periods end on the same day.
+const TYPE_RANK = { FY: 0, H: 1, Q: 2 }
+
+export function kpiRows(s) {
+  return latestRevisions(
+    arr(s?.kpi_periods).filter((r) => r?.period_end && hasText(r?.metric_key)),
+    kpiKey,
+  ).filter((r) => toNum(r.value) !== null)
+}
+
+/**
+ * Metrics × periods for the Key metrics table.
+ * → { metrics: [{ key, label, unit }], periods: [{ key, period_end, period_type,
+ *     fiscal_label, source_id }] (latest first), get(metricKey, periodKey) → row }
+ * Metric order: lowest sort_order, then first seen. Label and unit come from
+ * the metric's latest period.
+ */
+export function kpiTable(rows, maxPeriods = Infinity) {
+  const pk = (r) => `${r.period_end}|${r.period_type}`
+  const byPeriod = new Map()
+  for (const r of rows) if (!byPeriod.has(pk(r))) byPeriod.set(pk(r), r)
+  const periods = [...byPeriod.values()]
+    .sort((a, b) => String(b.period_end).localeCompare(String(a.period_end)) || (TYPE_RANK[a.period_type] ?? 9) - (TYPE_RANK[b.period_type] ?? 9))
+    .slice(0, maxPeriods)
+    .map((r) => ({
+      key: pk(r),
+      period_end: r.period_end,
+      period_type: r.period_type,
+      fiscal_label: rows.find((x) => pk(x) === pk(r) && hasText(x.fiscal_label))?.fiscal_label ?? null,
+      source_id: rows.find((x) => pk(x) === pk(r) && x.source_id)?.source_id ?? null,
+    }))
+  const shown = new Set(periods.map((p) => p.key))
+  const cells = new Map()
+  const metrics = new Map()
+  const rank = new Map(periods.map((p, i) => [p.key, i]))
+  rows.forEach((r, i) => {
+    if (!shown.has(pk(r))) return
+    cells.set(`${r.metric_key}|${pk(r)}`, r)
+    const m = metrics.get(r.metric_key)
+    const order = toNum(r.sort_order) ?? 0
+    if (!m) metrics.set(r.metric_key, { key: r.metric_key, label: r.label || r.metric_key, unit: r.unit ?? null, order, seen: i, at: rank.get(pk(r)) })
+    else {
+      m.order = Math.min(m.order, order)
+      if (rank.get(pk(r)) < m.at) Object.assign(m, { label: r.label || m.label, unit: r.unit ?? m.unit, at: rank.get(pk(r)) })
+    }
+  })
+  return {
+    metrics: [...metrics.values()].sort((a, b) => a.order - b.order || a.seen - b.seen).map(({ key, label, unit }) => ({ key, label, unit })),
+    periods,
+    get: (metricKey, periodKey) => cells.get(`${metricKey}|${periodKey}`) || null,
+  }
+}
+
 // ── Section registry (order = page order) ───────────────────────────────
 
 export const SECTIONS = [
@@ -122,6 +177,7 @@ export const SECTIONS = [
   { id: 'products',          label: 'Products',            has: (s) => productRows(s).length > 0 },
   { id: 'market',            label: 'Market',              has: (s) => tamRows(s).length > 0 },
   { id: 'latest-quarter',    label: 'Latest quarter',      has: (s) => quarterSeries(s).length > 0 },
+  { id: 'key-metrics',       label: 'Key metrics',         has: (s) => kpiRows(s).length > 0 },
   { id: 'financial-history', label: 'Financial history',   has: (s) => fySeries(s).length > 0 },
   { id: 'segments',          label: 'Segments',            has: (s) => segmentRows(s).length > 0 },
   { id: 'shareholding',      label: 'Shareholding',        has: (s) => shareholdingRows(s).length > 0 },

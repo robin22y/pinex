@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { finKey, latestRevisions, pickBasis, segKey, shKey } from '../../study/data.js'
-import { formatDate, formatPct, unitLabel } from '../../study/format.js'
+import { formatDate, formatPct, unitLabel, usesIndianGrouping } from '../../study/format.js'
 import { DEVELOPMENT_LABELS, HOLDER_TYPE_LABELS } from '../../study/labels.js'
 import { Markdown } from '../../study/markdown.jsx'
 import '../../../styles/study.css'
@@ -24,6 +24,8 @@ import {
   financialWarnings,
   parseNumberCell,
   parseRowsPaste,
+  kpiPayload,
+  previousKpis,
   quarterLabel,
   looksLikeSheet,
   shareholdingTotal,
@@ -31,7 +33,7 @@ import {
   shiftMonths,
   suggestNextQuarter,
 } from './periods.js'
-import { FinancialInputs, NumberInput, SegmentInputs, ShareholdingInputs } from './PeriodInputs.jsx'
+import { FinancialInputs, KpiInputs, NumberInput, SegmentInputs, ShareholdingInputs } from './PeriodInputs.jsx'
 import { Button, ContentWarnings, ErrorBox, Field, Notice, PlainInput, Spinner } from './ui.jsx'
 
 const num = (raw) => {
@@ -87,6 +89,7 @@ function initialForm(study) {
     source_id: '',
     newSource: { kind: 'quarterly_result', title: sug.fiscal_label ? `${sug.fiscal_label} results` : '', url: '', document_date: '' },
     fin: {},
+    kpis: previousKpis(study.kpi_periods, sug.period_end).map((m) => ({ ...m, value: '' })),
     segments: [...segs.keys()].map((name) => ({ name, revenue: '', ebit: '' })),
     shEnd: sug.period_end,
     sh: {},
@@ -222,6 +225,8 @@ export default function QuarterlyWizard({ id }) {
   const hasFin = Object.values(fin).some((v) => v !== null)
   const shVals = Object.fromEntries(form.shCats.map((k) => [k, num(form.sh[k])]))
   const shTotal = shareholdingTotal(shVals)
+  const kpi = kpiPayload(form.kpis)
+  const kpiOn = !study.kpi_periods_missing
   const warnings = [
     ...financialWarnings(hasFin ? fin : {}, d.prevQ, { exists: d.exists && hasFin, label: form.fiscal_label || formatDate(form.period_end) }),
   ]
@@ -246,6 +251,7 @@ export default function QuarterlyWizard({ id }) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(form.period_end || '')) problems.push('Period end date is required.')
     if (form.srcMode === 'existing' ? !form.source_id : !form.newSource.title.trim()) problems.push('Pick the results filing, or give the new source a title.')
     if (invalid.length) problems.push(`Not numbers: ${invalid.join(', ')}.`)
+    if (kpiOn) problems.push(...kpi.problems.map((p) => `Key metrics · ${p}`))
     const ownRows = form.own.filter((o) => o.holder_name.trim())
     if (ownRows.some((o) => !o.period_from || o.period_from >= (form.shEnd || form.period_end))) problems.push('Each ownership change needs a "from" date before the shareholding date.')
     if (problems.length) {
@@ -262,6 +268,7 @@ export default function QuarterlyWizard({ id }) {
         ? { source_id: form.source_id }
         : { new_source: Object.fromEntries(Object.entries(form.newSource).map(([k, v]) => [k, typeof v === 'string' ? v.trim() || null : v])) }),
       ...(hasFin ? { financials: fin } : {}),
+      ...(kpiOn && kpi.kpis.length ? { kpis: kpi.kpis } : {}),
       segments: form.segments.filter((s) => s.name.trim()).map((s) => ({ segment_name: s.name.trim(), revenue: num(s.revenue), ebit: num(s.ebit) })),
       shareholding_period_end: form.shEnd || form.period_end,
       shareholding: form.shCats
@@ -287,13 +294,15 @@ export default function QuarterlyWizard({ id }) {
       setError(`${r.error}\nNothing was saved — the whole update is rolled back together.`)
       return
     }
-    setResult({ ...r.data, label: form.fiscal_label || formatDate(form.period_end), wording })
+    const kpisIgnored = kpiOn && kpi.kpis.length > 0 && r.data?.kpis === undefined
+    setResult({ ...r.data, label: form.fiscal_label || formatDate(form.period_end), wording, kpisIgnored })
     window.scrollTo({ top: 0 })
   }
 
   if (result) {
     const parts = [
       result.financials && `financials${result.revisions?.financials > 1 ? ` (revision ${result.revisions.financials})` : ''}`,
+      result.kpis && `${result.kpis} key metric${result.kpis === 1 ? '' : 's'}${result.revisions?.kpis > 1 ? ' (some as revisions)' : ''}`,
       result.segments && `${result.segments} segment row${result.segments === 1 ? '' : 's'}`,
       result.shareholding && `${result.shareholding} shareholding row${result.shareholding === 1 ? '' : 's'}`,
       result.ownership && `${result.ownership} ownership change${result.ownership === 1 ? '' : 's'}`,
@@ -311,6 +320,9 @@ export default function QuarterlyWizard({ id }) {
             {c.name}: saved {parts.length ? parts.join(', ') : 'nothing new'}
             {result.reviewed ? '; marked as reviewed' : ''}.
           </p>
+          {result.kpisIgnored && (
+            <Notice kind="warn">Key metrics were NOT saved: the database save function is older than studies_v7_kpis.sql. Run that file, then add them on the Key metrics tab.</Notice>
+          )}
           <ContentWarnings hits={result.wording} />
           <div className="sa-row">
             <Link className="sa-btn sa-btn-primary" to={`/admin/studies/${id}/preview`}>
@@ -413,11 +425,23 @@ export default function QuarterlyWizard({ id }) {
         />
       </Section>
 
-      <Section title="c. Segments" summary={form.segments.length ? `${form.segments.length} segments (names from last period)` : 'none'}>
+      <Section
+        title="c. Key metrics"
+        summary={!kpiOn ? 'needs studies_v7_kpis.sql' : form.kpis.length ? `${kpi.kpis.length} of ${form.kpis.length} filled (list from last period)` : 'none yet'}
+        defaultOpen={kpiOn && form.kpis.length > 0}
+      >
+        {kpiOn ? (
+          <KpiInputs rows={form.kpis} setRows={setIn('kpis')} indian={usesIndianGrouping(c.reporting_currency)} />
+        ) : (
+          <Notice kind="warn">The key-metrics table is not in the database yet. Run scripts/sql/{study.kpi_periods_missing} first; this section is skipped until then.</Notice>
+        )}
+      </Section>
+
+      <Section title="d. Segments" summary={form.segments.length ? `${form.segments.length} segments (names from last period)` : 'none'}>
         <SegmentInputs rows={form.segments} setRows={setIn('segments')} currency={c.reporting_currency} unit={c.reporting_unit} prev={d.prevSeg} />
       </Section>
 
-      <Section title="d. Shareholding" summary={shTotal === null ? 'not entered' : `total ${shTotal.toFixed(2)}%`}>
+      <Section title="e. Shareholding" summary={shTotal === null ? 'not entered' : `total ${shTotal.toFixed(2)}%`}>
         <Field label="As of (period end)">
           <input className="sa-input" type="date" value={form.shEnd} onChange={(e) => set({ shEnd: e.target.value })} />
         </Field>
@@ -433,7 +457,7 @@ export default function QuarterlyWizard({ id }) {
         />
       </Section>
 
-      <Section title="e. Ownership changes" summary="Increases and decreases" defaultOpen={false}>
+      <Section title="f. Ownership changes" summary="Increases and decreases" defaultOpen={false}>
         <div className="sa-pastezone" onPaste={onOwnPaste}>
           <p className="sa-help">
             One row per holder whose stake changed. Start % fills from that holder's last recorded % (from {d.prevSh.end ? formatDate(defaultFrom) : 'the previous period'}). Paste rows of: holder, end % — or holder, start %, end %.
@@ -475,7 +499,7 @@ export default function QuarterlyWizard({ id }) {
         </div>
       </Section>
 
-      <Section title="f. What changed" summary="Shown under the latest quarter">
+      <Section title="g. What changed" summary="Shown under the latest quarter">
         <div className="sa-story">
           <Field label="What changed (Markdown)" wide>
             <textarea className="sa-input" rows={8} value={form.note} onChange={(e) => set({ note: e.target.value })} />
@@ -489,7 +513,7 @@ export default function QuarterlyWizard({ id }) {
         </div>
       </Section>
 
-      <Section title="g. Developments" summary={form.devs.length ? `${form.devs.length} to add` : 'quick add'} defaultOpen={false}>
+      <Section title="h. Developments" summary={form.devs.length ? `${form.devs.length} to add` : 'quick add'} defaultOpen={false}>
         {form.devs.map((x, i) => (
           <fieldset key={i} className="sa-devrow">
             <legend className="sa-sr">Development {i + 1}</legend>
@@ -515,7 +539,7 @@ export default function QuarterlyWizard({ id }) {
       <div className="sa-panel sa-wiz-save">
         <label className="sa-checkline">
           <input type="checkbox" className="sa-check" checked={form.markReviewed} onChange={(e) => set({ markReviewed: e.target.checked })} />
-          <span>h. Mark reviewed (sets reviewed_at to now)</span>
+          <span>i. Mark reviewed (sets reviewed_at to now)</span>
         </label>
         {warnings.length > 0 && (
           <div className="sa-alert sa-alert-warn" role="status">

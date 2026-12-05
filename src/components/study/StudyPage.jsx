@@ -8,7 +8,8 @@
  * Props
  *   study   { company, sources, founders, timeline, products, tam,
  *             developments, risks, watch_items, financial_periods,
- *             segment_periods, shareholding, ownership_changes, period_notes }
+ *             segment_periods, shareholding, ownership_changes, period_notes,
+ *             kpi_periods }
  *   labels         site_content 'site.labels' value ({ updated, min_read, … })
  *   sectionTitles  site_content 'study.sections' value ({ <section id>: title,
  *                  contents }); missing keys fall back to DEFAULT_SECTION_TITLES
@@ -29,6 +30,7 @@ import Timeline from './Timeline.jsx'
 import ProductsList from './Products.jsx'
 import TamBlock from './TamBlock.jsx'
 import LatestQuarter from './LatestQuarter.jsx'
+import KeyMetrics from './KeyMetrics.jsx'
 import FinancialHistory from './FinancialHistory.jsx'
 import SegmentTable from './SegmentTable.jsx'
 import ShareholdingTable from './ShareholdingTable.jsx'
@@ -71,6 +73,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
         unit={unit}
         sourceNumbers={refs}
       />
+      <KeyMetrics title={T['key-metrics']} kpi_periods={s.kpi_periods} currency={currency} sourceNumbers={refs} />
       <FinancialHistory title={T['financial-history']} financial_periods={s.financial_periods} currency={currency} unit={unit} sourceNumbers={refs} />
       <SegmentTable title={T['segments']} segment_periods={s.segment_periods} currency={currency} unit={unit} sourceNumbers={refs} />
       <ShareholdingTable title={T['shareholding']} shareholding={s.shareholding} sourceNumbers={refs} />

@@ -3,9 +3,9 @@
  * spreadsheet paste parsing, fiscal-quarter suggestion, revision history,
  * and the non-blocking sanity checks.
  */
-import { finKey, latestRevisions, segKey, shKey } from '../../study/data.js'
+import { finKey, kpiKey, latestRevisions, segKey, shKey } from '../../study/data.js'
 import { CATEGORY_LABELS } from '../../study/labels.js'
-import { growth, margin, toNum } from '../../study/format.js'
+import { DASH, formatNumber, givenDecimals, growth, kpiUnit, margin, toNum } from '../../study/format.js'
 
 // ── Metrics ─────────────────────────────────────────────────────────────
 
@@ -132,6 +132,127 @@ export function parseRowsPaste(text) {
     .filter((r) => r.name && !/^(segment|holder|name|category)s?$/i.test(r.name))
 }
 
+// ── Key metrics ─────────────────────────────────────────────────────────
+
+/** 'Cost of borrowing' → 'cost_of_borrowing' (study_kpi_periods.metric_key). */
+export function metricKeyFrom(label) {
+  return String(label || '')
+    .toLowerCase()
+    .replace(/%/g, ' pct ')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 64)
+}
+export const isMetricKey = (k) => /^[a-z0-9_]{1,64}$/.test(String(k || ''))
+
+/**
+ * The metric list of the latest period before `end` (any type), ordered,
+ * with that period's values: [{ metric_key, label, unit, prev, prevLabel }].
+ * With no `end`, the latest period on file.
+ */
+export function previousKpis(rows, end) {
+  const latest = latestRevisions((rows || []).filter((r) => r?.metric_key && (!end || r.period_end < end)), kpiKey)
+  const last = latest.map((r) => r.period_end).sort().pop()
+  if (!last) return []
+  // Every metric ever tracked, so a metric missing from the last period is still offered.
+  const order = new Map()
+  for (const r of latest.slice().sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || String(b.period_end).localeCompare(String(a.period_end)))) {
+    if (!order.has(r.metric_key)) order.set(r.metric_key, r)
+  }
+  const newest = new Map()
+  for (const r of latest.slice().sort((a, b) => String(b.period_end).localeCompare(String(a.period_end)))) {
+    if (!newest.has(r.metric_key)) newest.set(r.metric_key, r)
+  }
+  return [...order.keys()].map((k) => {
+    const r = newest.get(k)
+    return { metric_key: k, label: r.label || k, unit: r.unit ?? '', prev: r.value ?? null, prevLabel: r.fiscal_label || r.period_end }
+  })
+}
+
+/**
+ * Paste for the key-metric rows. Accepted rows (tab-separated):
+ *   label · value [· unit]            matched to a row by label or key
+ *   key · label · value [· unit]      (when the 2nd cell is not a number)
+ *   a single column of numbers        values in row order
+ * rows: current [{ metric_key, label, value, unit }] (raw strings)
+ * → { rows: next rows, filled, added, invalid: [text] }
+ */
+export function parseKpiPaste(text, rows) {
+  const lines = String(text || '').replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '')
+  const cells = lines.map((l) => l.split('\t').map((c) => c.trim()))
+  const next = rows.map((r) => ({ ...r }))
+  const invalid = []
+  let filled = 0
+  let added = 0
+  if (cells.every((c) => c.length === 1 || c.slice(1).every((x) => x === ''))) {
+    cells.forEach((c, i) => {
+      if (i >= next.length) return
+      const v = parseNumberCell(c[0])
+      if (v === undefined) invalid.push(c[0])
+      else {
+        next[i].value = v === null ? '' : String(v)
+        filled++
+      }
+    })
+    return { rows: next, filled, added, invalid }
+  }
+  for (const c of cells) {
+    if (/^(metric|metric_key|key|label)$/i.test(c[0])) continue // header row
+    let key = null
+    let label = c[0]
+    let rest = c.slice(1)
+    if (c.length >= 3 && parseNumberCell(c[1]) === undefined && parseNumberCell(c[2]) !== undefined && isMetricKey(c[0])) {
+      key = c[0]
+      label = c[1]
+      rest = c.slice(2)
+    }
+    const valueText = rest[0] ?? ''
+    const unit = rest[1] ?? null
+    const v = parseNumberCell(valueText)
+    if (v === undefined) {
+      invalid.push(`${label}: ${valueText}`)
+      continue
+    }
+    const k = key || metricKeyFrom(label)
+    let i = next.findIndex((r) => r.metric_key === k || norm(r.label) === norm(label))
+    if (i < 0) {
+      next.push({ metric_key: k, label, value: '', unit: '', isNew: true })
+      i = next.length - 1
+      added++
+    }
+    next[i].value = v === null ? '' : String(v)
+    if (unit !== null && unit !== '') next[i].unit = unit
+    filled++
+  }
+  return { rows: next, filled, added, invalid }
+}
+
+/** "6.8%", "2.43x", "72,659 ₹ million" — for the "last period" hint. */
+export function formatKpi(value, unit, indian = true) {
+  if (toNum(value) === null) return DASH
+  const u = kpiUnit(unit)
+  return `${formatNumber(value, { indian, decimals: givenDecimals(value) })}${u.suffix}${u.label ? ` ${u.label}` : ''}`
+}
+
+/** Validate KPI rows → { kpis: payload rows, problems: [text] } (rows without a value are skipped). */
+export function kpiPayload(rows) {
+  const problems = []
+  const kpis = []
+  const seen = new Set()
+  rows.forEach((r, i) => {
+    const v = parseNumberCell(r.value)
+    if (v === undefined) return problems.push(`${r.label || `Metric ${i + 1}`}: “${r.value}” is not a number.`)
+    if (v === null) return
+    const key = String(r.metric_key || '').trim()
+    if (!/^[a-z0-9_]{1,64}$/.test(key)) return problems.push(`${r.label || `Metric ${i + 1}`}: key “${key}” must be lower-case letters, digits and _.`)
+    if (!String(r.label || '').trim()) return problems.push(`Metric ${key} needs a label.`)
+    if (seen.has(key)) return problems.push(`Metric ${key} appears twice.`)
+    seen.add(key)
+    kpis.push({ metric_key: key, label: r.label.trim(), value: v, unit: String(r.unit ?? '').trim() || null, sort_order: i + 1 })
+  })
+  return { kpis, problems }
+}
+
 export function matchShareCategory(label) {
   return matchField(label, SH_FIELDS)?.key ?? null
 }
@@ -200,7 +321,7 @@ export function suggestNextQuarter(financialRows, fy, today = new Date()) {
 
 // ── Revisions ───────────────────────────────────────────────────────────
 
-export const KEY_FNS = { financial: finKey, segment: segKey, shareholding: shKey }
+export const KEY_FNS = { financial: finKey, segment: segKey, shareholding: shKey, kpi: kpiKey }
 
 /** Map(key → latest row). */
 export function latestMap(rows, keyFn) {

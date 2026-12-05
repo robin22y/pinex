@@ -111,6 +111,32 @@ export function formatAmount(value, currency, unit, opts = {}) {
   return `${sign}${currencySymbol(currency)}${abs}${unit ? ` ${unit}` : ''}`
 }
 
+/**
+ * How a key-metric unit is shown (study_kpi_periods.unit is free text).
+ *   '%' → after the value ("6.8%") · 'x' → after the value ("2.43x")
+ *   'bps' → after the value ("25 bps") · 'count' / empty → nothing
+ *   'INR million' → once, by the metric name ("₹ million") · anything else → by the name
+ * → { suffix, label }
+ */
+export function kpiUnit(unit) {
+  const u = String(unit ?? '').trim()
+  if (!u || /^(count|number|no\.?|#)$/i.test(u)) return { suffix: '', label: '' }
+  if (u === '%') return { suffix: '%', label: '' }
+  if (/^(x|×|times)$/i.test(u)) return { suffix: 'x', label: '' }
+  if (/^bps$/i.test(u)) return { suffix: ' bps', label: '' }
+  const cur = /^([A-Z]{3})\s+(.+)$/.exec(u)
+  if (cur) return { suffix: '', label: `${currencySymbol(cur[1]).trim()} ${cur[2]}` }
+  return { suffix: '', label: u }
+}
+
+/** Decimal places a value was given with (0.66 → 2, 13.4 → 1, 72659 → 0), capped. */
+export function givenDecimals(value, cap = 2) {
+  const n = toNum(value)
+  if (n === null) return 0
+  const m = /\.(\d+)$/.exec(String(value).trim()) || /\.(\d+)$/.exec(String(n))
+  return Math.min(cap, m ? m[1].replace(/0+$/, '').length : 0)
+}
+
 /** "12.3%" */
 export function formatPct(value, decimals = 1) {
   const n = toNum(value)

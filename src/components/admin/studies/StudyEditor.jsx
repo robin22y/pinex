@@ -23,7 +23,7 @@ import ChildListEditor from './ChildListEditor.jsx'
 import OverviewTab from './OverviewTab.jsx'
 import SeriesTab from './SeriesTab.jsx'
 import StoryTab from './StoryTab.jsx'
-import { FinancialsTab, LatestQuarterTab, SegmentsTab, ShareholdingTab } from './PeriodTabs.jsx'
+import { FinancialsTab, KeyMetricsTab, LatestQuarterTab, SegmentsTab, ShareholdingTab } from './PeriodTabs.jsx'
 import { Button, ContentWarnings, ErrorBox, Modal, Notice, Spinner, StatusPill } from './ui.jsx'
 
 const NUMBER_FIELDS = new Set(['fiscal_year_end_month', 'read_time_minutes'])
@@ -416,6 +416,7 @@ export default function StudyEditor({ id }) {
             }
             if (current.period === 'latest') return <LatestQuarterTab {...props} />
             if (current.period === 'financials') return <FinancialsTab {...props} />
+            if (current.period === 'kpis') return <KeyMetricsTab {...props} />
             if (current.period === 'segments') return <SegmentsTab {...props} />
             return <ShareholdingTab {...props} />
           })()}

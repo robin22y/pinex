@@ -204,6 +204,7 @@ export const TABS = [
   { id: 'series', label: 'Series' },
   { id: 'latest-quarter', label: 'Latest quarter', period: 'latest' },
   { id: 'financials', label: 'Financials', period: 'financials' },
+  { id: 'key-metrics', label: 'Key metrics', period: 'kpis' },
   { id: 'segments', label: 'Segments', period: 'segments' },
   { id: 'shareholding', label: 'Shareholding', period: 'shareholding' },
   { id: 'ownership', label: 'Ownership changes', child: 'ownership_changes' },

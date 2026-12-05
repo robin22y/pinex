@@ -1,6 +1,6 @@
 /**
- * Period tabs (Phase 4b): Latest quarter · Financials · Segments ·
- * Shareholding. Grids show the latest revision of each cell (same rule as
+ * Period tabs (Phase 4b): Latest quarter · Financials · Key metrics ·
+ * Segments · Shareholding. Grids show the latest revision of each cell (same rule as
  * the *_latest views); corrections append a new revision.
  *
  * Single-row writes (a cell correction, a Financials "Add period") are one
@@ -11,8 +11,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import LatestQuarter from '../../study/LatestQuarter.jsx'
 import '../../../styles/study.css'
-import { finKey, financialSeries, latestRevisions, numberSources, pickBasis, segKey, shKey } from '../../study/data.js'
-import { fiscalLabel, formatDate, formatFigure, formatPct, unitLabel } from '../../study/format.js'
+import { finKey, financialSeries, kpiKey, kpiTable, latestRevisions, numberSources, pickBasis, segKey, shKey } from '../../study/data.js'
+import { fiscalLabel, formatDate, formatFigure, formatPct, unitLabel, usesIndianGrouping } from '../../study/format.js'
 import { CATEGORY_LABELS } from '../../study/labels.js'
 import { insertRevision, loadPeriodTable, savePeriodUpdate } from './api.js'
 import { useDirtyFlag } from './dirty.js'
@@ -21,15 +21,18 @@ import {
   SH_CATEGORIES,
   comparable,
   financialWarnings,
+  formatKpi,
+  kpiPayload,
   nextRevision,
   parseNumberCell,
+  previousKpis,
   quarterLabel,
   revisionsOf,
   shareholdingTotal,
   shareholdingWarning,
 } from './periods.js'
 import PeriodGrid from './PeriodGrid.jsx'
-import { FinancialInputs, SegmentInputs, ShareholdingInputs } from './PeriodInputs.jsx'
+import { FinancialInputs, KpiInputs, SegmentInputs, ShareholdingInputs } from './PeriodInputs.jsx'
 import SourcePicker from './SourcePicker.jsx'
 import { Button, ErrorBox, Field, Notice } from './ui.jsx'
 
@@ -48,11 +51,12 @@ function revisionOf(row, patch, revision) {
   return next
 }
 
-function Filters({ type, setType, basis, setBasis, extra }) {
+function Filters({ type, setType, basis, setBasis, extra, withAll = false }) {
   return (
     <div className="sa-row sa-filters">
       <div className="sa-subtabs" role="group" aria-label="Period type">
         {[
+          ...(withAll ? [['all', 'All']] : []),
           ['Q', 'Quarters'],
           ['H', 'Half-years'],
           ['FY', 'Years'],
@@ -62,10 +66,12 @@ function Filters({ type, setType, basis, setBasis, extra }) {
           </button>
         ))}
       </div>
-      <select className="sa-input sa-select" aria-label="Basis" value={basis} onChange={(e) => setBasis(e.target.value)}>
-        <option value="consolidated">Consolidated</option>
-        <option value="standalone">Standalone</option>
-      </select>
+      {setBasis && (
+        <select className="sa-input sa-select" aria-label="Basis" value={basis} onChange={(e) => setBasis(e.target.value)}>
+          <option value="consolidated">Consolidated</option>
+          <option value="standalone">Standalone</option>
+        </select>
+      )}
       {extra}
     </div>
   )
@@ -283,6 +289,197 @@ function AddFinancialPeriod({ studyId, study, type, basis: basis0, onDone, onSou
       <div className="sa-row">
         <Button variant="primary" onClick={save} disabled={busy}>
           {busy ? 'Saving…' : exists ? 'Save as new revision' : 'Save period'}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+// ── Key metrics ─────────────────────────────────────────────────────────
+
+const TYPE_NAMES = { Q: 'quarter', H: 'half-year', FY: 'year' }
+
+export function KeyMetricsTab({ studyId, study, setPeriodRows, onSourceAdded }) {
+  const c = study.company
+  const all = useMemo(() => study.kpi_periods || [], [study.kpi_periods])
+  const [type, setType] = useState('all')
+  const [adding, setAdding] = useState(false)
+  const latest = useMemo(() => latestRevisions(all.filter((r) => type === 'all' || r.period_type === type), kpiKey), [all, type])
+  const t = useMemo(() => kpiTable(latest), [latest])
+  const indian = usesIndianGrouping(c.reporting_currency)
+  const unitOf = new Map(t.metrics.map((m) => [m.key, m.unit]))
+  const k = (metric, pk) => {
+    const [pe, pt] = pk.split('|')
+    return kpiKey({ period_end: pe, period_type: pt, metric_key: metric })
+  }
+
+  if (study.kpi_periods_missing) {
+    return (
+      <div className="sa-tabpanel">
+        <h2 className="sa-h2">Key metrics</h2>
+        <Notice kind="warn">The key-metrics table is not in the database yet. Run scripts/sql/{study.kpi_periods_missing} in the Supabase SQL editor, then reload.</Notice>
+      </div>
+    )
+  }
+
+  async function onCorrect(metric, pk, value) {
+    const key = k(metric, pk)
+    const base = latestRevisions(all, kpiKey).find((r) => kpiKey(r) === key)
+    const period = t.periods.find((p) => p.key === pk)
+    const m = t.metrics.find((x) => x.key === metric)
+    const row = base
+      ? revisionOf(base, { value }, nextRevision(all, kpiKey, key))
+      : {
+          study_company_id: studyId,
+          sort_order: t.metrics.findIndex((x) => x.key === metric) + 1,
+          period_end: period.period_end,
+          period_type: period.period_type,
+          fiscal_label: period.fiscal_label,
+          metric_key: metric,
+          label: m?.label || metric,
+          value,
+          unit: m?.unit ?? null,
+          source_id: period.source_id,
+          revision: 1,
+        }
+    const r = await insertRevision('study_kpi_periods', row)
+    if (r.error) return r.error
+    setPeriodRows('kpi_periods', [...all, r.data])
+    return null
+  }
+
+  return (
+    <div className="sa-tabpanel">
+      <div className="sa-row sa-row-between">
+        <h2 className="sa-h2">Key metrics</h2>
+        <div className="sa-row">
+          <Link className="sa-btn sa-btn-default" to={`/admin/studies/${studyId}/quarterly`}>
+            Quarterly update
+          </Link>
+          <Button variant="primary" onClick={() => setAdding((a) => !a)}>
+            {adding ? 'Close' : '+ Add period'}
+          </Button>
+        </div>
+      </div>
+      <Filters type={type} setType={setType} withAll />
+      <p className="sa-help">Sector figures the financials table has no column for (AUM, NIM, GNPA for a lender). Latest period first. Tap a figure to correct it — corrections add a revision.</p>
+      {adding && (
+        <AddKpiPeriod
+          studyId={studyId}
+          study={study}
+          type={type === 'all' ? 'Q' : type}
+          onSourceAdded={onSourceAdded}
+          onDone={(rows) => {
+            setPeriodRows('kpi_periods', rows)
+            setAdding(false)
+          }}
+        />
+      )}
+      <PeriodGrid
+        caption="Key metrics"
+        columns={t.periods.map((p) => ({ key: p.key, label: fiscalLabel(p), sub: `${formatDate(p.period_end)}${type === 'all' ? ` · ${p.period_type}` : ''}` }))}
+        rows={t.metrics.map((m) => ({ key: m.key, label: m.label, sub: [m.key, m.unit].filter(Boolean).join(' · ') }))}
+        getCell={(metric, pk) => {
+          const history = revisionsOf(all, kpiKey, k(metric, pk))
+          const row = history[0]
+          return {
+            value: row?.value ?? null,
+            revision: row ? (row.revision ?? 1) : 0,
+            history: history.map((h) => ({ revision: h.revision ?? 1, value: h.value, created_at: h.created_at })),
+          }
+        }}
+        format={(v, metric) => formatKpi(v, unitOf.get(metric), indian)}
+        onCorrect={onCorrect}
+        emptyText={type === 'all' ? 'No key metrics yet. Add a period, use Quarterly update, or load a CSV with scripts/seed_kpis_from_csv.mjs.' : `No ${TYPE_NAMES[type]} key metrics yet.`}
+      />
+    </div>
+  )
+}
+
+function AddKpiPeriod({ studyId, study, type: type0, onDone, onSourceAdded }) {
+  const c = study.company
+  const fy = c.fiscal_year_end_month || 12
+  const [type, setType] = useState(type0)
+  const [end, setEnd] = useState('')
+  const [label, setLabel] = useState('')
+  const [labelTouched, setLabelTouched] = useState(false)
+  const [source, setSource] = useState(null)
+  const [rows, setRows] = useState(() => previousKpis(study.kpi_periods).map((m) => ({ ...m, value: '' })))
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useDirtyFlag('add-kpis', Boolean(end) || rows.some((r) => String(r.value).trim()))
+  const exists = Boolean(end) && (study.kpi_periods || []).some((r) => r.period_end === end && r.period_type === type)
+
+  async function save() {
+    if (!end) return setError('Period end is required.')
+    const { kpis, problems } = kpiPayload(rows)
+    if (problems.length) return setError(problems.join('\n'))
+    if (!kpis.length) return setError('Enter at least one value.')
+    setBusy(true)
+    const r = await savePeriodUpdate(studyId, { period_end: end, period_type: type, fiscal_label: label.trim() || null, source_id: source, kpis })
+    if (r.error) {
+      setBusy(false)
+      return setError(`${r.error}\nNothing was saved.`)
+    }
+    if (r.data?.kpis === undefined) {
+      setBusy(false)
+      return setError('The save function in the database is older than studies_v7_kpis.sql, so it ignored the key metrics. Run that file in Supabase, then save again.')
+    }
+    const fresh = await loadPeriodTable('study_kpi_periods', studyId)
+    setBusy(false)
+    if (fresh.error) return setError(`Saved, but reloading failed: ${fresh.error}`)
+    onDone(fresh.data)
+  }
+
+  return (
+    <div className="sa-panel">
+      <h3 className="sa-h2">Add key metrics for a period</h3>
+      <div className="sa-grid3">
+        <Field label="Period end" required>
+          <input
+            className="sa-input"
+            type="date"
+            value={end}
+            onChange={(e) => {
+              setEnd(e.target.value)
+              if (!labelTouched) setLabel(defaultLabel(e.target.value, type, fy))
+            }}
+          />
+        </Field>
+        <Field label="Period type">
+          <select
+            className="sa-input"
+            value={type}
+            onChange={(e) => {
+              setType(e.target.value)
+              if (!labelTouched) setLabel(defaultLabel(end, e.target.value, fy))
+            }}
+          >
+            <option value="Q">Quarter</option>
+            <option value="H">Half-year</option>
+            <option value="FY">Year</option>
+          </select>
+        </Field>
+        <Field label="Label">
+          <input
+            className="sa-input"
+            value={label}
+            onChange={(e) => {
+              setLabel(e.target.value)
+              setLabelTouched(true)
+            }}
+          />
+        </Field>
+      </div>
+      <Field label="Source">
+        <SourcePicker value={source} onChange={setSource} sources={study.sources} studyId={studyId} onSourceAdded={onSourceAdded} />
+      </Field>
+      {exists && <Notice kind="warn">This period already has key metrics. Saving adds new revisions for the metrics you fill in; earlier values stay in history.</Notice>}
+      <KpiInputs rows={rows} setRows={setRows} indian={usesIndianGrouping(c.reporting_currency)} />
+      <ErrorBox error={error} onDismiss={() => setError(null)} />
+      <div className="sa-row">
+        <Button variant="primary" onClick={save} disabled={busy}>
+          {busy ? 'Saving…' : 'Save period'}
         </Button>
       </div>
     </div>
