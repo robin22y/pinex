@@ -168,7 +168,7 @@ function topBar() {
   )
 }
 
-function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body }) {
+function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body, script }) {
   const meta = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -211,7 +211,7 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
     meta.filter(Boolean).join('') +
     fontsHead +
     `<style>${CHROME_CSS}${css}</style>` +
-    `</head><body>${topBar()}<main id="main">${body}</main></body></html>`
+    `</head><body>${topBar()}<main id="main">${body}</main>${script ? `<script>${script}</script>` : ''}</body></html>`
   )
 }
 
@@ -271,14 +271,20 @@ async function all(table, params = {}) {
 /**
  * Like all(), but a table/view that does not exist yet (its migration has
  * not been run) reads as empty with a warning instead of failing the build.
- * Used for study_kpis_latest (studies_v7_kpis.sql).
+ * Used for study_kpis_latest (studies_v7_kpis.sql) and study_chart_settings
+ * (studies_v8_charts.sql).
  */
+const MIGRATION_FOR = {
+  study_kpis_latest: ['studies_v7_kpis.sql', 'Key metrics are skipped'],
+  study_chart_settings: ['studies_v8_charts.sql', 'Charts use their default titles'],
+}
 async function allIfExists(table, params = {}) {
   try {
     return await all(table, params)
   } catch (e) {
     if (/HTTP 404|PGRST205|42P01|does not exist|Could not find the table/i.test(e?.message || '')) {
-      warn(`${table} is not in the database yet (run scripts/sql/studies_v7_kpis.sql). Key metrics are skipped.`)
+      const [file, effect] = MIGRATION_FOR[table] || ['the latest studies_v*.sql', 'It is skipped']
+      warn(`${table} is not in the database yet (run scripts/sql/${file}). ${effect}.`)
       return []
     }
     throw e
@@ -313,6 +319,7 @@ async function loadLive(withMediaBase) {
     ownership_changes: ['study_ownership_changes'],
     period_notes: ['study_period_notes'],
     kpi_periods: ['study_kpis_latest', { order: 'study_company_id,period_end,period_type,metric_key' }, allIfExists],
+    chart_settings: ['study_chart_settings', { order: 'study_company_id,sort_order,chart_key' }, allIfExists],
   }
   const entries = await Promise.all(Object.entries(tables).map(async ([k, [t, p, load = all]]) => [k, groupBy((await load(t, p)).filter((r) => ids.has(r.study_company_id)), 'study_company_id')]))
   const child = Object.fromEntries(entries)
@@ -349,6 +356,7 @@ async function loadLive(withMediaBase) {
       ownership_changes: rows('ownership_changes'),
       period_notes: rows('period_notes'),
       kpi_periods: rows('kpi_periods'),
+      chart_settings: rows('chart_settings'),
     }
   })
   const counts = new Map()
@@ -397,7 +405,7 @@ async function loadFixtures(server) {
       timeline: await withImgs(s.timeline),
     }
   }
-  const studies = [await localiseStudy(fx.sampleStudyInr), await localiseStudy(fx.sampleStudyUsd)]
+  const studies = [await localiseStudy(fx.sampleStudyInr), await localiseStudy(fx.sampleStudyUsd), await localiseStudy(fx.sampleStudyMinimal)]
   studies[0].company.card_image = await localise(fx.mediaProduct)
   const series = await Promise.all(
     fx.sampleHome.series.filter((s) => s.is_active !== false).map(async (s) => ({ ...s, image: await localise(s.image) })),
@@ -526,6 +534,8 @@ try {
       canonical,
       fontsHead: fonts.head,
       css,
+      // The chart tooltip script, only on pages that have charts.
+      script: /\sdata-t="/.test(html) ? C.CHART_TOOLTIP_JS : null,
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
       jsonld: {
         '@context': 'https://schema.org',

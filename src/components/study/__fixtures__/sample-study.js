@@ -67,7 +67,7 @@ const fy = (year, v, extra = {}) => ({
   ...extra,
 })
 
-const kpi = (end, type, label, key, name, value, unit, sort, revision = 1) => ({
+const kpi = (end, type, label, key, name, value, unit, sort, revision = 1, extra = {}) => ({
   id: `kpi-${end}-${type}-${key}-${revision}`,
   study_company_id: C1,
   period_end: end,
@@ -80,6 +80,9 @@ const kpi = (end, type, label, key, name, value, unit, sort, revision = 1) => ({
   sort_order: sort,
   source_id: src(2),
   revision,
+  kind: 'actual',
+  is_headline: false,
+  ...extra,
 })
 
 const q = (end, label, v) => ({
@@ -223,32 +226,52 @@ export const sampleStudyInr = {
     fy(2022, { revenue: 812.4, ebitda: 121.9, pat: 70.2, eps: 14.04, other_income: 6.1, total_debt: 210, cash: 34.5, cfo: 88.7, capex: 41.2 }),
     fy(2023, { revenue: 968.0, ebitda: 139.5, pat: 79.8, eps: 15.96, other_income: 7.4, total_debt: 248, cash: 29.1, cfo: 71.3, capex: 96.4 }),
     fy(2024, { revenue: 1043.6, ebitda: 131.2, pat: 66.3, eps: 13.26, other_income: 5.2, total_debt: 305, cash: 22.8, cfo: 102.6, capex: 118.9 }),
-    fy(2025, { revenue: 1188.9, ebitda: 171.4, pat: 92.5, eps: 18.5, other_income: 8.8, total_debt: 290, cash: 41.6, cfo: 140.2, capex: 75.0 }),
+    // FY25/FY26 carry the v8 cost and balance-sheet lines (costs positive,
+    // exceptional_items signed). They add up: EBITDA + other income − interest
+    // − depreciation + one-offs − tax = PAT.
+    fy(2025, {
+      revenue: 1188.9, ebitda: 171.4, pat: 92.5, eps: 18.5, other_income: 8.8, total_debt: 290, cash: 41.6, cfo: 140.2, capex: 75.0,
+      materials_cost: 650.3, employee_cost: 160.2, other_expenses: 207.0, finance_cost: 27.9, depreciation: 36.6, tax: 23.2, exceptional_items: null,
+      inventory: 168.2, receivables: 241.5, payables: 139.8, equity: 612.4,
+    }),
     // FY26: revision 1 superseded by revision 2 (restated PAT) — only rev 2 may show.
     fy(2026, { revenue: 1342.7, ebitda: 205.1, pat: 101.0, eps: 20.2, other_income: 9.9, total_debt: 262, cash: 58.3, cfo: 166.8, capex: 88.1 }),
-    fy(2026, { revenue: 1342.7, ebitda: 205.1, pat: 108.6, eps: 21.72, other_income: 9.9, total_debt: 262, cash: 58.3, cfo: 166.8, capex: 88.1 }, { revision: 2 }),
+    fy(2026, {
+      revenue: 1342.7, ebitda: 205.1, pat: 108.6, eps: 21.72, other_income: 9.9, total_debt: 262, cash: 58.3, cfo: 166.8, capex: 88.1,
+      materials_cost: 720.4, employee_cost: 182.5, other_expenses: 234.7, finance_cost: 24.6, depreciation: 41.2, tax: 37.6, exceptional_items: -3.0,
+      inventory: 181.9, receivables: 268.0, payables: 152.3, equity: 703.0,
+    }, { revision: 2 }),
     // A year outside the 5-year window — must not appear.
     fy(2021, { revenue: 700.1, ebitda: 98.0, pat: 55.0, eps: 11.0, cfo: 60.0, total_debt: 190 }),
     // A standalone row — must be ignored because consolidated exists.
     { ...fy(2026, { revenue: 1200, ebitda: 180, pat: 90 }), id: 'fy-2026-sa', basis: 'standalone' },
-    q('2025-09-30', 'Q2 FY26', { revenue: 330.2, ebitda: 49.8, pat: 26.1, eps: 5.22 }),
-    q('2026-03-31', 'Q4 FY26', { revenue: 361.0, ebitda: 57.9, pat: 31.4, eps: 6.28 }),
-    q('2026-06-30', 'Q1 FY27', { revenue: 352.5, ebitda: 54.6, pat: 29.0, eps: 5.8 }),
-    q('2026-09-30', 'Q2 FY27', { revenue: 371.8, ebitda: 61.3, pat: 33.9, eps: 6.78 }),
+    q('2025-03-31', 'Q4 FY25', { revenue: 318.4, ebitda: 46.1, pat: 24.0, eps: 4.8, tax: 8.1, finance_cost: 7.2 }),
+    q('2025-06-30', 'Q1 FY26', { revenue: 322.7, ebitda: 46.9, pat: 24.6, eps: 4.92, tax: 8.3, finance_cost: 6.9 }),
+    q('2025-09-30', 'Q2 FY26', { revenue: 330.2, ebitda: 49.8, pat: 26.1, eps: 5.22, tax: 8.8, finance_cost: 6.5 }),
+    q('2025-12-31', 'Q3 FY26', { revenue: 328.7, ebitda: 48.2, pat: 25.6, eps: 5.12, tax: 8.6, finance_cost: 6.2 }),
+    q('2026-03-31', 'Q4 FY26', { revenue: 361.0, ebitda: 57.9, pat: 31.4, eps: 6.28, tax: 10.6, finance_cost: 5.8 }),
+    q('2026-06-30', 'Q1 FY27', { revenue: 352.5, ebitda: 54.6, pat: 29.0, eps: 5.8, tax: 9.8, finance_cost: 5.6 }),
+    q('2026-09-30', 'Q2 FY27', { revenue: 371.8, ebitda: 61.3, pat: 33.9, eps: 6.78, tax: 11.4, finance_cost: 5.3 }),
   ],
 
   // Key metrics (study_kpi_periods). Capacity utilisation Q2 FY27 has rev 2
   // (71.5 replaces 70.0); order volume has no Q1 FY27 figure (shows "—").
   kpi_periods: [
     kpi('2026-03-31', 'FY', 'FY26', 'capacity_util', 'Capacity utilisation', 68.4, '%', 1),
+    kpi('2025-12-31', 'Q', 'Q3 FY26', 'capacity_util', 'Capacity utilisation', 66.1, '%', 1),
+    kpi('2026-03-31', 'Q', 'Q4 FY26', 'capacity_util', 'Capacity utilisation', 67.8, '%', 1),
     kpi('2026-06-30', 'Q', 'Q1 FY27', 'capacity_util', 'Capacity utilisation', 69.25, '%', 1),
     kpi('2026-09-30', 'Q', 'Q2 FY27', 'capacity_util', 'Capacity utilisation', 70.0, '%', 1),
-    kpi('2026-09-30', 'Q', 'Q2 FY27', 'capacity_util', 'Capacity utilisation', 71.5, '%', 1, 2),
+    // Headline (KPI strip): the flag sits on the latest row.
+    kpi('2026-09-30', 'Q', 'Q2 FY27', 'capacity_util', 'Capacity utilisation', 71.5, '%', 1, 2, { is_headline: true }),
     kpi('2026-03-31', 'FY', 'FY26', 'volume', 'Volume shipped', 125400, 'tonnes', 2),
+    kpi('2025-12-31', 'Q', 'Q3 FY26', 'volume', 'Volume shipped', 30120, 'tonnes', 2),
+    kpi('2026-03-31', 'Q', 'Q4 FY26', 'volume', 'Volume shipped', 32800, 'tonnes', 2),
     kpi('2026-09-30', 'Q', 'Q2 FY27', 'volume', 'Volume shipped', 33950, 'tonnes', 2),
     kpi('2026-03-31', 'FY', 'FY26', 'net_debt_ebitda', 'Net debt to EBITDA', 1.0, 'x', 3),
     kpi('2026-09-30', 'Q', 'Q2 FY27', 'net_debt_ebitda', 'Net debt to EBITDA', 0.85, 'x', 3),
-    kpi('2026-09-30', 'Q', 'Q2 FY27', 'order_book', 'Order book', 1250, 'INR crore', 4),
+    kpi('2026-09-30', 'Q', 'Q2 FY27', 'order_book', 'Order book', 1250, 'INR crore', 4, 1, { kind: 'firm' }),
+    kpi('2026-09-30', 'Q', 'Q2 FY27', 'bids_l1', 'Bids where lowest bidder', 640, 'INR crore', 5, 1, { kind: 'not_firm' }),
   ],
 
   period_notes: [
@@ -280,6 +303,10 @@ export const sampleStudyInr = {
     { id: 'o2', sort_order: 2, period_from: '2026-06-30', period_to: '2026-09-30', holder_name: 'Northern Sample Capital', holder_type: 'fii', pct_from: 1.9, pct_to: 1.4, change_pct: -0.5, direction: 'decrease', profile: null, source_id: src(5) },
     { id: 'o3', sort_order: 3, period_from: '2026-06-30', period_to: '2026-09-30', holder_name: 'Example Life Insurance', holder_type: 'insurance', pct_from: null, pct_to: 1.05, change_pct: 1.05, direction: 'new', profile: null, source_id: src(5) },
     { id: 'o4', sort_order: 4, period_from: '2026-06-30', period_to: '2026-09-30', holder_name: 'Placeholder Opportunities Fund', holder_type: 'fii', pct_from: 1.12, pct_to: 0, change_pct: -1.12, direction: 'exit', profile: 'Now below the 1% disclosure threshold.', source_id: src(5) },
+    // Promoter holders: unchanged, so not in the changes list, but they feed
+    // the promoter detail under the ownership chart.
+    { id: 'o6', sort_order: 6, period_from: '2026-06-30', period_to: '2026-09-30', holder_name: 'R. Example (Managing Director)', holder_type: 'promoter', pct_from: 31.2, pct_to: 31.2, change_pct: 0, direction: null, source_id: src(5) },
+    { id: 'o7', sort_order: 7, period_from: '2026-06-30', period_to: '2026-09-30', holder_name: 'Example Family Trust', holder_type: 'promoter', pct_from: 22.7, pct_to: 22.7, change_pct: 0, direction: null, source_id: src(5) },
     // Unchanged holder — must not render.
     { id: 'o5', sort_order: 5, period_from: '2026-06-30', period_to: '2026-09-30', holder_name: 'Steady Example Trust', holder_type: 'other', pct_from: 1.5, pct_to: 1.5, change_pct: 0, direction: null, source_id: src(5) },
   ],
@@ -335,13 +362,54 @@ export const sampleStudyUsd = {
   ],
   financial_periods: [
     { id: 'u1', period_end: '2023-12-31', period_type: 'FY', fiscal_label: 'FY2023', basis: 'consolidated', revenue: 1234567.8, ebitda: 210450.25, pat: 98000, eps: 3.21, cfo: 150000, total_debt: 400000, source_id: 'u-s1', revision: 1 },
-    { id: 'u2', period_end: '2024-12-31', period_type: 'FY', fiscal_label: 'FY2024', basis: 'consolidated', revenue: 1310004.2, ebitda: 225300, pat: -12500.5, eps: -0.41, cfo: null, total_debt: 380000, source_id: 'u-s1', revision: 1 },
-    { id: 'u3', period_end: '2025-12-31', period_type: 'FY', fiscal_label: 'FY2025', basis: 'consolidated', revenue: 1402000, ebitda: 240100, pat: 105300, eps: 3.44, cfo: 171000, total_debt: 355000, source_id: 'u-s1', revision: 1 },
+    { id: 'u2', period_end: '2024-12-31', period_type: 'FY', fiscal_label: 'FY2024', basis: 'consolidated', revenue: 1310004.2, ebitda: 225300, pat: -12500.5, eps: -0.41, cfo: null, total_debt: 380000, inventory: 180000, receivables: 210400, payables: 98000, equity: 760000, source_id: 'u-s1', revision: 1 },
+    {
+      id: 'u3', period_end: '2025-12-31', period_type: 'FY', fiscal_label: 'FY2025', basis: 'consolidated', revenue: 1402000, ebitda: 240100, pat: 105300, eps: 3.44, cfo: 171000, total_debt: 355000,
+      materials_cost: 610000, employee_cost: 352900, other_expenses: 199000, finance_cost: 21800, depreciation: 70500, tax: 42500, exceptional_items: 0,
+      inventory: 172500, receivables: 226300, payables: 101500, equity: 850000, source_id: 'u-s1', revision: 1,
+    },
+  ],
+  kpi_periods: [
+    ...[[2023, 38.2], [2024, 40.5], [2025, 43.1]].map(([y, v], i) => ({
+      id: `uk-svc-${y}`, period_end: `${y}-12-31`, period_type: 'FY', fiscal_label: `FY${y}`, metric_key: 'service_share', label: 'Services share of revenue',
+      value: v, unit: '%', sort_order: 1, source_id: 'u-s1', revision: 1, kind: 'actual', is_headline: i === 2,
+    })),
+    { id: 'uk-backlog', period_end: '2025-12-31', period_type: 'FY', fiscal_label: 'FY2025', metric_key: 'backlog', label: 'Backlog', value: 512000, unit: 'USD million', sort_order: 2, source_id: 'u-s1', revision: 1, kind: 'firm', is_headline: false },
   ],
   risks: [{ id: 'ur1', title: 'Customer concentration in pharmaceutical laboratories', body: null, severity: 'medium' }],
 }
 
-// ── 3. Bare study — every optional section empty ────────────────────────
+// ── 3. Revenue + PAT only — charts that need more data must not render ──
+
+const C4 = 'c0000000-0000-4000-8000-000000000004'
+const rp = (end, type, label, revenue, pat) => ({
+  id: `m-${end}-${type}`, study_company_id: C4, period_end: end, period_type: type, fiscal_label: label,
+  basis: 'standalone', revenue, pat, source_id: 'm-s1', revision: 1,
+})
+
+export const sampleStudyMinimal = {
+  company: {
+    id: C4,
+    slug: 'example-minimal',
+    name: 'Example Minimal Ltd',
+    reporting_currency: 'INR',
+    reporting_unit: 'crore',
+    status: 'draft',
+    headline: 'A study with revenue and profit only.',
+    story_md: 'Only revenue and profit after tax have been entered for this fictional company.',
+    updated_at: '2026-11-01T00:00:00Z',
+  },
+  sources: [{ id: 'm-s1', kind: 'quarterly_result', title: 'Quarterly results, Sep 2026', publisher: 'Example Minimal Ltd', url: 'https://example.com/q2', document_date: '2026-11-01' }],
+  financial_periods: [
+    rp('2025-03-31', 'FY', 'FY25', 410.2, 22.4),
+    rp('2026-03-31', 'FY', 'FY26', 455.9, 25.1),
+    rp('2026-03-31', 'Q', 'Q4 FY26', 121.0, 7.0),
+    rp('2026-06-30', 'Q', 'Q1 FY27', 118.3, 6.1),
+    rp('2026-09-30', 'Q', 'Q2 FY27', 126.6, 7.4),
+  ],
+}
+
+// ── 4. Bare study — every optional section empty ────────────────────────
 
 export const sampleStudyEmpty = {
   company: {

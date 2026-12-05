@@ -4,12 +4,14 @@ import { hasText, sortedRows } from './data.js'
 import { Section, SourceRef } from './primitives.jsx'
 import { whenLabel } from './labels.js'
 import MediaFigure from './MediaFigure.jsx'
+import { ChartsThenNumbers } from './charts/Charts.jsx'
 
-export default function Timeline({ title, timeline, sourceNumbers }) {
+export default function Timeline({ title, timeline, sourceNumbers, charts, ctx }) {
   const rows = sortedRows(timeline).filter((t) => hasText(t?.title))
   if (!rows.length) return null
   return (
     <Section id="timeline" title={title}>
+      <ChartsThenNumbers charts={charts} ctx={ctx} summary="Read the full timeline">
       <ol className="st-timeline">
         {rows.map((t, i) => {
           const when = whenLabel(t)
@@ -45,6 +47,7 @@ export default function Timeline({ title, timeline, sourceNumbers }) {
           )
         })}
       </ol>
+      </ChartsThenNumbers>
     </Section>
   )
 }

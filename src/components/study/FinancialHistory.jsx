@@ -16,6 +16,7 @@ import {
   unitLabel,
 } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
+import { ChartList } from './charts/Charts.jsx'
 
 const TABLE_ROWS = [
   ['revenue', 'Revenue'],
@@ -47,7 +48,7 @@ function valueOf(row, key) {
   return toNum(row[key])
 }
 
-export default function FinancialHistory({ title, financial_periods, currency, unit, sourceNumbers, years = 5 }) {
+export default function FinancialHistory({ title, financial_periods, currency, unit, sourceNumbers, charts: bigCharts, ctx, years = 5 }) {
   const series = fySeries({ financial_periods }).slice(-years)
   if (!series.length) return null
   const last = series[series.length - 1]
@@ -84,8 +85,7 @@ export default function FinancialHistory({ title, financial_periods, currency, u
         }).filter(Boolean)
       : []
 
-  return (
-    <Section id="financial-history" title={title}>
+  const table = (
       <div className="st-table-wrap">
         <table>
           <caption>
@@ -116,7 +116,25 @@ export default function FinancialHistory({ title, financial_periods, currency, u
           </tbody>
         </table>
       </div>
-      {charts.length > 0 && <div className="st-charts">{charts}</div>}
+  )
+  const small = charts.length > 0 && <div className="st-charts">{charts}</div>
+  if (!bigCharts?.length) {
+    return (
+      <Section id="financial-history" title={title}>
+        {table}
+        {small}
+      </Section>
+    )
+  }
+  // Charts first; the small multiples stay visible, the table folds away.
+  return (
+    <Section id="financial-history" title={title}>
+      <ChartList charts={bigCharts} ctx={ctx} />
+      {small}
+      <details className="ch-numbers">
+        <summary>See the numbers</summary>
+        {table}
+      </details>
     </Section>
   )
 }

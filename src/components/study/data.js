@@ -15,56 +15,26 @@
  */
 import { toNum } from './format.js'
 
-export const arr = (v) => (Array.isArray(v) ? v : [])
-export const hasText = (v) => typeof v === 'string' && v.trim() !== ''
-
-export const bySortOrder = (a, b) => (toNum(a?.sort_order) ?? 0) - (toNum(b?.sort_order) ?? 0)
-export const sortedRows = (rows) => arr(rows).slice().sort(bySortOrder)
-export const byPeriodAsc = (a, b) => String(a.period_end).localeCompare(String(b.period_end))
-
-// ── Revisions ───────────────────────────────────────────────────────────
-
-export function latestRevisions(rows, keyFn) {
-  const best = new Map()
-  for (const r of arr(rows)) {
-    if (!r) continue
-    const k = keyFn(r)
-    const prev = best.get(k)
-    if (!prev || (toNum(r.revision) ?? 1) > (toNum(prev.revision) ?? 1)) best.set(k, r)
-  }
-  return [...best.values()]
-}
-
-export const finKey = (r) => [r.period_end, r.period_type, r.basis].join('|')
-export const segKey = (r) => [r.period_end, r.period_type, r.basis, r.segment_name].join('|')
-export const shKey = (r) => [r.period_end, r.category].join('|')
-export const kpiKey = (r) => [r.period_end, r.period_type, r.metric_key].join('|')
-
-/** Consolidated when available, else standalone. */
-export function pickBasis(rows) {
-  if (rows.some((r) => r.basis === 'consolidated')) return 'consolidated'
-  if (rows.some((r) => r.basis === 'standalone')) return 'standalone'
-  return null
-}
-
-/** Months since year 0 for a 'YYYY-MM-DD' — used to find QoQ / YoY comparables. */
-export function monthIndex(iso) {
-  const m = /^(\d{4})-(\d{2})/.exec(String(iso || ''))
-  return m ? Number(m[1]) * 12 + Number(m[2]) : null
-}
-
-export const FIN_METRICS = ['revenue', 'ebitda', 'pat', 'eps', 'other_income', 'total_debt', 'cash', 'cfo', 'capex']
-export const rowHasNumbers = (r) => FIN_METRICS.some((k) => toNum(r?.[k]) !== null)
-
-/** Latest-revision rows of one period_type, one basis, oldest first. */
-export function financialSeries(rows, periodType) {
-  const latest = latestRevisions(
-    arr(rows).filter((r) => r?.period_type === periodType && r.period_end),
-    finKey,
-  ).filter(rowHasNumbers)
-  const basis = pickBasis(latest)
-  return latest.filter((r) => r.basis === basis).sort(byPeriodAsc)
-}
+export {
+  arr,
+  hasText,
+  bySortOrder,
+  sortedRows,
+  byPeriodAsc,
+  latestRevisions,
+  finKey,
+  segKey,
+  shKey,
+  kpiKey,
+  pickBasis,
+  monthIndex,
+  FIN_METRICS,
+  rowHasNumbers,
+  financialSeries,
+  kpiRows,
+} from './series.js'
+import { arr, bySortOrder, financialSeries, hasText, kpiRows, latestRevisions, segKey, shKey, sortedRows } from './series.js'
+import { chartVisible } from './charts/model.js'
 
 // ── Per-section selectors ───────────────────────────────────────────────
 
@@ -118,12 +88,6 @@ export function shareholdingRows(s) {
 // before quarter when two periods end on the same day.
 const TYPE_RANK = { FY: 0, H: 1, Q: 2 }
 
-export function kpiRows(s) {
-  return latestRevisions(
-    arr(s?.kpi_periods).filter((r) => r?.period_end && hasText(r?.metric_key)),
-    kpiKey,
-  ).filter((r) => toNum(r.value) !== null)
-}
 
 /**
  * Metrics × periods for the Key metrics table.
@@ -171,14 +135,21 @@ export function kpiTable(rows, maxPeriods = Infinity) {
 // ── Section registry (order = page order) ───────────────────────────────
 
 export const SECTIONS = [
+  // The KPI strip under the header: a section of its own, not in the contents.
+  { id: 'at-a-glance',       label: 'At a glance',         has: (s) => chartVisible(s, 'kpi_strip'), toc: false },
   { id: 'story',             label: 'The story',           has: (s) => hasText(s?.company?.story_md) },
   { id: 'founders',          label: 'The people',          has: (s) => founderRows(s).length > 0 },
   { id: 'timeline',          label: 'Timeline',            has: (s) => timelineRows(s).length > 0 },
   { id: 'products',          label: 'Products',            has: (s) => productRows(s).length > 0 },
   { id: 'market',            label: 'Market',              has: (s) => tamRows(s).length > 0 },
-  { id: 'latest-quarter',    label: 'Latest quarter',      has: (s) => quarterSeries(s).length > 0 },
   { id: 'key-metrics',       label: 'Key metrics',         has: (s) => kpiRows(s).length > 0 },
+  { id: 'latest-quarter',    label: 'Latest quarter',      has: (s) => quarterSeries(s).length > 0 },
   { id: 'financial-history', label: 'Financial history',   has: (s) => fySeries(s).length > 0 },
+  {
+    id: 'cash-and-balance',
+    label: 'Cash and balance sheet',
+    has: (s) => ['profit_vs_cash', 'balance', 'interest_share'].some((k) => chartVisible(s, k)),
+  },
   { id: 'segments',          label: 'Segments',            has: (s) => segmentRows(s).length > 0 },
   { id: 'shareholding',      label: 'Shareholding',        has: (s) => shareholdingRows(s).length > 0 },
   { id: 'ownership-changes', label: 'Ownership changes',   has: (s) => ownershipRows(s).length > 0 },

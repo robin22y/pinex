@@ -10,8 +10,9 @@
 import { kpiRows, kpiTable } from './data.js'
 import { DASH, fiscalLabel, formatNumber, givenDecimals, kpiUnit, toNum, usesIndianGrouping } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
+import { ChartsThenNumbers } from './charts/Charts.jsx'
 
-export default function KeyMetrics({ title, kpi_periods, currency, sourceNumbers, periods = 8 }) {
+export default function KeyMetrics({ title, kpi_periods, currency, sourceNumbers, charts, ctx, periods = 8 }) {
   const rows = kpiRows({ kpi_periods })
   if (!rows.length) return null
   const t = kpiTable(rows, Math.max(1, periods))
@@ -19,6 +20,7 @@ export default function KeyMetrics({ title, kpi_periods, currency, sourceNumbers
 
   return (
     <Section id="key-metrics" title={title}>
+      <ChartsThenNumbers charts={charts} ctx={ctx}>
       <div className="st-table-wrap">
         <table>
           <caption>Key operating figures as the company reports them, latest period first. Annual columns cover the fiscal year; quarterly columns, the quarter.</caption>
@@ -63,6 +65,7 @@ export default function KeyMetrics({ title, kpi_periods, currency, sourceNumbers
           </tbody>
         </table>
       </div>
+      </ChartsThenNumbers>
     </Section>
   )
 }

@@ -20,6 +20,7 @@ import {
   unitLabel,
 } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
+import { ChartsThenNumbers } from './charts/Charts.jsx'
 
 const AMOUNTS = [
   ['revenue', 'Revenue'],
@@ -32,7 +33,7 @@ function findBack(series, latest, months) {
   return series.find((r) => monthIndex(r.period_end) === target) || null
 }
 
-export default function LatestQuarter({ title, financial_periods, period_notes, currency, unit, sourceNumbers }) {
+export default function LatestQuarter({ title, financial_periods, period_notes, currency, unit, sourceNumbers, charts, ctx }) {
   const series = financialSeries(financial_periods, 'Q')
   if (!series.length) return null
   const latest = series[series.length - 1]
@@ -89,6 +90,7 @@ export default function LatestQuarter({ title, financial_periods, period_notes, 
         <SourceRef id={latest.source_id} sourceNumbers={sourceNumbers} />
       </p>
       {rows.length > 0 && (
+        <ChartsThenNumbers charts={charts} ctx={ctx}>
         <div className="st-table-wrap">
           <table>
             <caption>
@@ -117,6 +119,7 @@ export default function LatestQuarter({ title, financial_periods, period_notes, 
             </tbody>
           </table>
         </div>
+        </ChartsThenNumbers>
       )}
       {note && (
         <div className="st-what-changed">

@@ -189,6 +189,7 @@ try {
   const cases = [
     ['inr', () => createElement(StudyPage, studyProps(fx.sampleStudyInr)), { images: 5 }],
     ['usd', () => createElement(StudyPage, studyProps(fx.sampleStudyUsd)), { images: 0 }],
+    ['minimal', () => createElement(StudyPage, studyProps(fx.sampleStudyMinimal)), { images: 0 }],
     ['empty', () => createElement(StudyPage, studyProps(fx.sampleStudyEmpty)), { expectEmpty: true, images: 0 }],
     ['home', () => homeTree({ ...H, labels: fx.sampleLabels }), { images: 3 }],
     ['home-empty', () => homeTree({ ...homeEmpty, labels: fx.sampleLabels }), { h1: 0, images: 0, allowTiny: true }],
@@ -253,8 +254,10 @@ try {
   // Key metrics (study_kpi_periods)
   const km = /<section[^>]*id="key-metrics"[\s\S]*?<\/section>/.exec(inr)?.[0] || ''
   expect('key metrics section rendered', km.includes('>Key metrics</h2>'))
-  expect('key metrics after latest quarter, before financial history', inr.indexOf('id="latest-quarter"') < inr.indexOf('id="key-metrics"') && inr.indexOf('id="key-metrics"') < inr.indexOf('id="financial-history"'))
-  expect('key metrics latest period first', km.indexOf('Q2 FY27') > -1 && km.indexOf('Q2 FY27') < km.indexOf('Q1 FY27') && km.indexOf('Q1 FY27') < km.indexOf('FY26'))
+  expect('key metrics after market, before latest quarter', inr.indexOf('id="market"') < inr.indexOf('id="key-metrics"') && inr.indexOf('id="key-metrics"') < inr.indexOf('id="latest-quarter"'))
+  const kmt = km.slice(km.indexOf('<table'))
+  expect('key metrics latest period first', kmt.indexOf('Q2 FY27') > -1 && kmt.indexOf('Q2 FY27') < kmt.indexOf('Q1 FY27') && kmt.indexOf('Q1 FY27') < kmt.indexOf('FY26'))
+  expect('key metrics: charts above the table', km.indexOf('data-chart="kpi_trend"') > -1 && km.indexOf('data-chart="kpi_trend"') < km.indexOf('<table'))
   expect('key metrics uses highest revision', km.includes('71.50%') && !km.includes('70.00%'))
   expect('key metrics % keeps the row precision', km.includes('69.25%') && km.includes('68.40%'))
   expect('key metrics x suffix', km.includes('0.85x') && km.includes('1.00x'))
@@ -262,7 +265,51 @@ try {
   expect('key metrics indian grouping', km.includes('1,25,400'))
   expect('key metrics missing value is a dash', /<td>—<\/td>/.test(km))
   expect('key metrics in TOC', /<nav class="st-toc"[\s\S]*?href="#key-metrics"/.test(inr))
+  // Charts (Phase 7)
+  const chartsIn = (html) => [...html.matchAll(/data-chart="([a-z_0-9]+)"/g)].map((m) => m[1])
+  const inrCharts = chartsIn(inr)
+  for (const k of ['kpi_strip', 'revenue_quarters', 'margins', 'where_100', 'profit_vs_cash', 'balance', 'interest_share', 'kpi_trend', 'pipeline', 'ownership', 'timeline']) {
+    expect(`chart ${k} rendered`, inrCharts.includes(k))
+  }
+  expect('KPI strip right under the header, outside the TOC', inr.indexOf('id="at-a-glance"') < inr.indexOf('st-toc') && !/<nav class="st-toc"[\s\S]*?href="#at-a-glance"/.test(inr))
+  expect('KPI strip: revenue YoY, EBITDA margin, headline KPI, CFO', /Revenue, Q2 FY27[\s\S]*?12\.6% YoY/.test(inr) && inr.includes('EBITDA margin, Q2 FY27') && inr.includes('Capacity utilisation, Q2 FY27') && inr.includes('Operating cash flow, FY26'))
+  expect('cash and balance section', inr.includes('>Cash and balance sheet</h2>'))
+  expect('PBT margin from PAT + tax', inr.includes('PBT margin'))
+  expect('where each 100 ends at PAT', /Profit<\/span>[\s\S]{0,300}>8\.1</.test(inr))
+  expect('one-off items signed', inr.includes('One-off items'))
+  expect('pipeline: firm, not firm, revenue for scale', inr.includes('is-firm') && inr.includes('is-not_firm') && inr.includes('FY26 revenue (actual)'))
+  expect('promoter detail from ownership changes', inr.includes('R. Example (Managing Director)') && inr.includes('31.20%'))
+  expect('tables kept under "See the numbers"', (inr.match(/<summary>See the numbers<\/summary>/g) || []).length >= 3)
+  expect('full timeline kept (pull quote, image)', inr.includes('Read the full timeline'))
+  expect('chart source captions resolve', /class="ch-src">Sources?: <a href="#src-/.test(inr))
+  // A hidden chart and a custom title (study_chart_settings).
+  const tuned = renderToStaticMarkup(
+    createElement(StudyPage, studyProps({
+      ...fx.sampleStudyInr,
+      chart_settings: [
+        { chart_key: 'margins', is_hidden: true },
+        { chart_key: 'revenue_quarters', title: 'Revenue grew in five of the last six quarters', dek: 'Custom dek.' },
+      ],
+    })),
+  )
+  expect('hidden chart not rendered', !tuned.includes('data-chart="margins"'))
+  expect('custom chart title and dek', tuned.includes('>Revenue grew in five of the last six quarters</h3>') && tuned.includes('Custom dek.'))
+
+  const minimal = out.minimal || ''
+  const minCharts = chartsIn(minimal)
+  if (minCharts.join() !== 'revenue_quarters') fail('minimal', `expected only revenue_quarters, got [${minCharts.join(', ')}]`)
+  if (/id="(at-a-glance|cash-and-balance)"/.test(minimal)) fail('minimal', 'rendered a chart section with no data')
+  if (/<details class="ch-numbers">\s*<summary>[^<]*<\/summary>\s*<\/details>/.test(minimal)) fail('minimal', 'empty "See the numbers"')
+  for (const m of minimal.matchAll(/<figure class="ch [^"]*"[^>]*>([\s\S]*?)<\/figure>/g)) {
+    if (!/data-t="/.test(m[1])) fail('minimal', 'a chart figure with no data points')
+  }
+
   const usd = out.usd || ''
+  const usdCharts = chartsIn(usd)
+  for (const k of ['kpi_strip', 'where_100', 'profit_vs_cash', 'balance', 'interest_share', 'kpi_trend', 'pipeline']) {
+    if (!usdCharts.includes(k)) fail('usd', `chart ${k} missing`)
+  }
+  if (usdCharts.includes('revenue_quarters') || usdCharts.includes('margins')) fail('usd', 'quarterly charts rendered without quarters')
   if (!usd.includes('1,234,568')) fail('usd', 'international grouping not applied (expected 1,234,568)')
   if (!usd.includes('US$ million')) fail('usd', 'unit label "US$ million" missing')
   if (!usd.includes('−12,501') && !usd.includes('−12,500')) fail('usd', 'negative PAT not formatted with minus sign')
