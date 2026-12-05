@@ -168,9 +168,22 @@
 }
 .study-surface .st-card li + li,
 .study-surface .st-cards > li + li { margin-top: 0; }
-.study-surface .st-founder { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.study-surface .st-media.st-founder-fig { width: 96px; margin: 0; }
-.study-surface .st-media.st-founder-fig img { width: 96px; height: 96px; object-fit: cover; }
+/* Founder card: header row (optional 64px photo + name/role), then the
+   detail sections below at full card width. No photo → no element, and
+   the name/role block takes the whole row. */
+.study-surface .st-founder { min-width: 0; overflow-wrap: break-word; }
+.study-surface .st-founder-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.study-surface .st-founder-id { flex: 1; min-width: 0; }
+.study-surface .st-founder-id h3 { margin: 0; }
+.study-surface .st-founder-id .st-small { margin: 2px 0 0; }
+/* The figure "dissolves" into the header row: the photo sits beside the
+   name and the credit line runs full width underneath, not squeezed
+   into a 64px column. */
+.study-surface .st-media.st-founder-fig { display: contents; }
+.study-surface .st-founder-fig picture,
+.study-surface .st-founder-fig > img { display: block; flex: 0 0 64px; }
+.study-surface .st-media.st-founder-fig img { width: 64px; height: 64px; object-fit: cover; border-radius: 2px; }
+.study-surface .st-media.st-founder-fig figcaption { order: 1; flex: 1 0 100%; margin-top: 0; }
 .study-surface .st-dl { margin: 8px 0 0; }
 .study-surface .st-dl dt { font-family: var(--st-sans); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--st-muted); margin-top: 10px; }
 .study-surface .st-dl dd { margin: 2px 0 0; }
@@ -381,11 +394,16 @@
 /* ── Wider screens ────────────────────────────────────────── */
 @media (min-width: 560px) {
   .study-surface h1 { font-size: 2.6rem; }
-  .study-surface .st-founder { grid-template-columns: 96px 1fr; gap: 16px; }
   .study-surface .st-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .study-surface .st-toc ol { columns: 2; column-gap: 24px; }
   .study-surface .st-tnn { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .study-surface .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 720px) {
+  /* 2+ founders side by side; a single card still spans the column. Grid
+     items stretch, so cards in a row are equal height. */
+  .study-surface .st-founders { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 }
 
 @media (min-width: 900px) {

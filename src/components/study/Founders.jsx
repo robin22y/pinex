@@ -1,4 +1,10 @@
-/** FounderCard + FoundersSection. */
+/**
+ * FounderCard + FoundersSection.
+ *
+ * Header row: optional 64px photo + name/role. With no photo, MediaFigure
+ * renders nothing and the name/role block takes the full width. Detail
+ * sections always sit below the header at full card width.
+ */
 import { Paras } from './markdown.jsx'
 import { hasText, sortedRows } from './data.js'
 import MediaFigure from './MediaFigure.jsx'
@@ -10,36 +16,40 @@ export function FounderCard({ founder, sourceNumbers }) {
   const role = f.current_role
   return (
     <li className="st-card st-founder">
-      <MediaFigure media={f.image} sizes="96px" className="st-founder-fig" />
-      <div>
-        <h3>
-          {f.name}
-          <SourceRef id={f.source_id} sourceNumbers={sourceNumbers} />
-        </h3>
-        {hasText(role) && <p className="st-small">{role}</p>}
-        <dl className="st-dl">
-          {hasText(f.education) && (
-            <>
-              <dt>Education</dt>
-              <dd>{f.education}</dd>
-            </>
-          )}
-          {hasText(f.previous_career) && (
-            <>
-              <dt>Before this</dt>
-              <dd>{f.previous_career}</dd>
-            </>
-          )}
-          {hasText(f.founding_story) && (
-            <>
-              <dt>How it started</dt>
-              <dd>
-                <Paras text={f.founding_story} />
-              </dd>
-            </>
-          )}
-        </dl>
+      <div className="st-founder-head">
+        <MediaFigure media={f.image} sizes="64px" className="st-founder-fig" />
+        <div className="st-founder-id">
+          <h3>
+            {f.name}
+            <SourceRef id={f.source_id} sourceNumbers={sourceNumbers} />
+          </h3>
+          {hasText(role) && <p className="st-small">{role}</p>}
+        </div>
       </div>
+      {(hasText(f.education) || hasText(f.previous_career) || hasText(f.founding_story)) && (
+          <dl className="st-dl">
+            {hasText(f.education) && (
+              <>
+                <dt>Education</dt>
+                <dd>{f.education}</dd>
+              </>
+            )}
+            {hasText(f.previous_career) && (
+              <>
+                <dt>Before this</dt>
+                <dd>{f.previous_career}</dd>
+              </>
+            )}
+            {hasText(f.founding_story) && (
+              <>
+                <dt>How it started</dt>
+                <dd>
+                  <Paras text={f.founding_story} />
+                </dd>
+              </>
+            )}
+          </dl>
+      )}
     </li>
   )
 }
@@ -49,7 +59,7 @@ export default function FoundersSection({ title, founders, sourceNumbers }) {
   if (!rows.length) return null
   return (
     <Section id="founders" title={title}>
-      <ul className="st-cards">
+      <ul className="st-cards st-founders">
         {rows.map((f, i) => (
           <FounderCard key={f.id ?? i} founder={f} sourceNumbers={sourceNumbers} />
         ))}
