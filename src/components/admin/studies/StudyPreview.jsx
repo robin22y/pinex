@@ -1,15 +1,20 @@
 /**
  * /admin/studies/:id/preview — the public StudyPage rendered from the
  * current SAVED data (all statuses), inside .study-surface. noindex.
+ * Runs the public page's inline script (dials, drawers, chips, tooltips)
+ * so the preview behaves exactly as the published page, and lists story
+ * data links that match no dial or panel.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import StudyPage from '../../study/StudyPage.jsx'
+import { unknownStoryLinks } from '../../study/charts/page.js'
+import { TERMINAL_JS } from '../../study/charts/terminal.js'
 import '../../../styles/study.css'
 import { loadStudy, previewSiteContent, resolveStudyMedia } from './api.js'
 import { STATUS_LABELS } from './config.js'
-import { ErrorBox, Spinner } from './ui.jsx'
+import { ErrorBox, Notice, Spinner } from './ui.jsx'
 
 export default function StudyPreview({ id }) {
   const [state, setState] = useState(null)
@@ -35,6 +40,13 @@ export default function StudyPreview({ id }) {
     }
   }, [id, tick])
 
+  // The page script, as on the published page. It is our own constant
+  // (charts/terminal.js), safe to run again after each reload.
+  useEffect(() => {
+    if (state) new Function(TERMINAL_JS)()
+  }, [state])
+  const unknown = useMemo(() => (state ? unknownStoryLinks(state.study) : []), [state])
+
   const status = state?.study.company.status
   return (
     <>
@@ -56,6 +68,11 @@ export default function StudyPreview({ id }) {
         </span>
       </div>
       <ErrorBox error={error} onDismiss={() => setError(null)} />
+      {unknown.length > 0 && (
+        <Notice kind="warn">
+          Story data links not shown (no dial or panel with this name): {unknown.join(', ')}. Fix them in the Story tab.
+        </Notice>
+      )}
       {!state ? (
         error ? null : <Spinner />
       ) : (

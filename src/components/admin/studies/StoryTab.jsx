@@ -1,11 +1,19 @@
 /**
  * Story tab: story_md in a plain textarea with a live preview rendered by
- * the public StorySection (side by side on wide screens, stacked on mobile),
- * then the central question and Then / Now / Next.
+ * the public page's StoryChapters (side by side on wide screens, stacked on
+ * mobile), then the central question and Then / Now / Next.
+ *
+ * "Link data" inserts a {{data: …}} line at the cursor from a picker of the
+ * study's dial codes and DATA panels. On the page that line becomes SEE
+ * DATA chips at the end of its chapter; values that match no dial or panel
+ * are dropped from the page and listed here as a warning.
  */
-import StorySection from '../../study/StorySection.jsx'
+import { useMemo, useRef, useState } from 'react'
+import { StoryChapters } from '../../study/Terminal.jsx'
+import { terminalModel } from '../../study/charts/page.js'
+import { chartDef } from '../../study/charts/keys.js'
 import '../../../styles/study.css'
-import { Field } from './ui.jsx'
+import { Button, Field, Modal, Notice } from './ui.jsx'
 
 const AREAS = [
   ['central_question', 'Central question', 3],
@@ -14,19 +22,109 @@ const AREAS = [
   ['next_text', 'Next', 4],
 ]
 
-export default function StoryTab({ draft, setField }) {
+function LinkPicker({ model, onInsert, onClose }) {
+  const [picked, setPicked] = useState([])
+  const toggle = (v) => setPicked((p) => (p.includes(v) ? p.filter((x) => x !== v) : [...p, v]))
+  const options = [
+    ...model.dials.map((d) => ({ value: d.code, group: 'Dials (opens the dial’s drawer)', label: `${d.code} · ${d.label}` })),
+    ...model.items.map((it) => ({
+      value: it.type === 'chart' ? it.key : it.code,
+      group: 'DATA panels (opens and scrolls to the panel)',
+      label: `${it.code} · ${it.type === 'chart' ? it.chart.title || chartDef(it.key)?.title || it.key : it.panel.title}`,
+    })),
+  ]
+  const groups = [...new Set(options.map((o) => o.group))]
+  return (
+    <Modal
+      title="Link data"
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" disabled={!picked.length} onClick={() => onInsert(picked)}>
+            Insert {picked.length ? `{{data: ${picked.join(', ')}}}` : ''}
+          </Button>
+        </>
+      }
+    >
+      <p className="sa-help">
+        Pick what this chapter should link to. The line goes in at the cursor; put it at the end of the chapter. Only dials and panels that
+        render for this study are listed.
+      </p>
+      {!options.length && <p className="sa-muted">Nothing to link yet: this study has no dials or panels.</p>}
+      {groups.map((g) => (
+        <fieldset key={g} className="sa-link-picker">
+          <legend className="sa-label">{g}</legend>
+          {options
+            .filter((o) => o.group === g)
+            .map((o) => (
+              <label key={o.value}>
+                <input type="checkbox" checked={picked.includes(o.value)} onChange={() => toggle(o.value)} />
+                <span>{o.label}</span>
+              </label>
+            ))}
+        </fieldset>
+      ))}
+    </Modal>
+  )
+}
+
+export default function StoryTab({ draft, setField, study }) {
+  const area = useRef(null)
+  const [picking, setPicking] = useState(false)
+  const merged = useMemo(() => ({ ...(study || {}), company: { ...(study?.company || {}), ...draft } }), [study, draft])
+  const model = useMemo(() => terminalModel(merged), [merged])
+
+  function insert(values) {
+    const md = draft.story_md ?? ''
+    const el = area.current
+    const at = el && typeof el.selectionStart === 'number' ? el.selectionStart : md.length
+    const before = md.slice(0, at)
+    const after = md.slice(at)
+    const line = `{{data: ${values.join(', ')}}}`
+    const pre = before === '' || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
+    const post = after === '' || after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n'
+    setField('story_md', `${before}${pre}${line}${post}${after}`)
+    setPicking(false)
+    requestAnimationFrame(() => {
+      if (!area.current) return
+      const pos = before.length + pre.length + line.length
+      area.current.focus()
+      area.current.setSelectionRange(pos, pos)
+    })
+  }
+
   return (
     <div className="sa-tabpanel">
       <div className="sa-story">
-        <Field label="Story (Markdown)" help="Headings (##), **bold**, *italic*, [links](https://…), lists and > quotes. Raw HTML is shown as text." wide>
-          <textarea className="sa-input sa-story-input" value={draft.story_md ?? ''} onChange={(e) => setField('story_md', e.target.value)} rows={24} />
-        </Field>
+        <div>
+          <div className="sa-row sa-row-between" style={{ marginBottom: 6 }}>
+            <span className="sa-small sa-muted">Put a data line at the end of a chapter.</span>
+            <Button size="sm" onClick={() => setPicking(true)}>
+              Link data
+            </Button>
+          </div>
+          <Field
+            label="Story (Markdown)"
+            help="### Chapter title starts a numbered chapter. **bold**, *italic*, [links](https://…), lists and > quotes. A line {{data: CASH, balance}} adds SEE DATA chips. Raw HTML is shown as text."
+            wide
+          >
+            <textarea ref={area} className="sa-input sa-story-input" value={draft.story_md ?? ''} onChange={(e) => setField('story_md', e.target.value)} rows={24} />
+          </Field>
+        </div>
         <div className="sa-story-preview" aria-label="Story preview">
           <p className="sa-label">Preview</p>
+          {model.unknownLinks.length > 0 && (
+            <Notice kind="warn">
+              Not linked (no dial or panel with this name on this study): {model.unknownLinks.join(', ')}. These are left off the page.
+            </Notice>
+          )}
           <div className="study-surface">
-            <article className="st-article">
-              {draft.story_md?.trim() ? <StorySection title="Story" story_md={draft.story_md} /> : <p className="sa-muted">Nothing to preview yet.</p>}
-            </article>
+            {model.story ? (
+              <StoryChapters story={model.story} title="Story" company={merged.company} firstDial={model.dials[0]?.code} />
+            ) : (
+              <p className="sa-muted">Nothing to preview yet.</p>
+            )}
           </div>
         </div>
       </div>
@@ -37,6 +135,7 @@ export default function StoryTab({ draft, setField }) {
           </Field>
         ))}
       </div>
+      {picking && <LinkPicker model={model} onInsert={insert} onClose={() => setPicking(false)} />}
     </div>
   )
 }

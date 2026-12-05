@@ -301,3 +301,10 @@ textarea.sa-input { resize: vertical; line-height: 1.5; }
 }
 .sa-pledged { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-left: 12px; border-left: 2px solid var(--sa-border); }
 .sa-input-inline { display: inline-block; width: auto; min-width: 12ch; padding: 2px 6px; font-family: ui-monospace, monospace; font-size: 12px; }
+/* Dials tab (Phase 7 revised) */
+.sa-dial-strip { display: flex; flex-wrap: wrap; gap: 14px; padding: 12px; margin-top: 8px; }
+.sa-dial-strip .md { width: 104px; }
+.sa-dial-preview { display: grid; place-items: center; padding: 16px; }
+.sa-dial-preview .md { width: 140px; }
+.sa-link-picker { display: grid; gap: 4px; max-height: 320px; overflow: auto; }
+.sa-link-picker label { display: flex; gap: 8px; align-items: baseline; }

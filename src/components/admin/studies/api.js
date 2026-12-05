@@ -34,10 +34,13 @@ export const PERIOD_TABLES = {
 }
 // Period tables added by a later migration: when missing, load as empty and
 // set study.<key>_missing instead of reporting an error.
-const OPTIONAL_PERIOD_TABLES = { kpi_periods: 'studies_v7_kpis.sql', chart_settings: 'studies_v8_charts.sql' }
+const OPTIONAL_PERIOD_TABLES = { kpi_periods: 'studies_v7_kpis.sql', chart_settings: 'studies_v8_charts.sql', dials: 'studies_v9_dials.sql' }
 // Per-study chart titles / deks / hidden flags (studies_v8_charts.sql).
 // Loaded with the period tables; not copied by Duplicate.
 export const CHART_SETTINGS_TABLE = 'study_chart_settings'
+// Dials under the study header (studies_v9_dials.sql). Loaded with the
+// period tables; not copied by Duplicate.
+export const DIALS_TABLE = 'study_dials'
 
 // ── Errors ──────────────────────────────────────────────────────────────
 
@@ -265,7 +268,7 @@ export async function loadStudy(id, { withPeriods = false } = {}) {
   const company = await wrap('Loading study', supabase.from('study_companies').select('*').eq('id', id).maybeSingle())
   if (company.error) return { data: null, error: company.error }
   if (!company.data) return { data: null, error: 'Study not found. It may have been deleted.' }
-  const tables = { ...CONTENT_TABLES, ...(withPeriods ? { ...PERIOD_TABLES, chart_settings: CHART_SETTINGS_TABLE } : {}) }
+  const tables = { ...CONTENT_TABLES, ...(withPeriods ? { ...PERIOD_TABLES, chart_settings: CHART_SETTINGS_TABLE, dials: DIALS_TABLE } : {}) }
   const missing = {}
   const entries = await Promise.all(
     Object.entries(tables).map(async ([key, table]) => {
@@ -468,6 +471,39 @@ export function saveChartSettings(studyId, rows) {
     sort_order: Number(r.sort_order) || 0,
   }))
   return wrap('Saving chart settings', supabase.from(CHART_SETTINGS_TABLE).upsert(payload, { onConflict: 'study_company_id,chart_key' }).select('*'))
+}
+
+/**
+ * Replace a study's dials with `rows` (in order). Upserts by code (a code is
+ * unique within a study), then deletes rows whose code is no longer listed.
+ * rows: [{ code, label, value_text, sub_text, ring_value, ring_kind,
+ *          color_slot, chart_key, note, source_id }] → saved rows, in order.
+ */
+export async function saveDials(studyId, rows) {
+  const num = (v) => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v))
+  const payload = rows.map((r, i) => ({
+    study_company_id: studyId,
+    sort_order: i + 1,
+    code: String(r.code || '').trim().toUpperCase(),
+    label: String(r.label || '').trim(),
+    value_text: String(r.value_text || '').trim(),
+    sub_text: clean(r.sub_text),
+    ring_kind: r.ring_kind || 'share',
+    ring_value: r.ring_kind === 'share' ? num(r.ring_value) : null,
+    color_slot: Number(r.color_slot) || 1,
+    chart_key: r.chart_key || null,
+    note: clean(r.note),
+    source_id: r.source_id || null,
+  }))
+  if (payload.length) {
+    const up = await wrap('Saving dials', supabase.from(DIALS_TABLE).upsert(payload, { onConflict: 'study_company_id,code' }))
+    if (up.error) return up
+  }
+  let del = supabase.from(DIALS_TABLE).delete().eq('study_company_id', studyId)
+  if (payload.length) del = del.not('code', 'in', `(${payload.map((p) => p.code).join(',')})`)
+  const d = await wrap('Removing old dials', del)
+  if (d.error) return d
+  return wrap('Loading dials', supabase.from(DIALS_TABLE).select('*').eq('study_company_id', studyId).order('sort_order'))
 }
 
 /** Mark (or unmark) key-metric rows as headline figures (is_headline is editable in place). */

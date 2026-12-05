@@ -23,6 +23,7 @@ import ChildListEditor from './ChildListEditor.jsx'
 import OverviewTab from './OverviewTab.jsx'
 import SeriesTab from './SeriesTab.jsx'
 import ChartsTab from './ChartsTab.jsx'
+import DialsTab from './DialsTab.jsx'
 import StoryTab from './StoryTab.jsx'
 import { FinancialsTab, KeyMetricsTab, LatestQuarterTab, SegmentsTab, ShareholdingTab } from './PeriodTabs.jsx'
 import { Button, ContentWarnings, ErrorBox, Modal, Notice, Spinner, StatusPill } from './ui.jsx'
@@ -386,7 +387,7 @@ export default function StudyEditor({ id }) {
               <OverviewTab draft={draft} setField={setField} computedMinutes={minutes} slugNote={slugNote} />
             </>
           )}
-          {tab === 'story' && <StoryTab draft={draft} setField={setField} />}
+          {tab === 'story' && <StoryTab draft={draft} setField={setField} study={study} />}
           {childKey && (
             <ChildListEditor
               key={childKey}
@@ -406,6 +407,7 @@ export default function StudyEditor({ id }) {
           )}
           {tab === 'series' && <SeriesTab studyId={id} />}
           {tab === 'charts' && <ChartsTab key={id} studyId={id} study={study} setStudy={setStudy} />}
+          {tab === 'dials' && <DialsTab key={id} studyId={id} study={study} setStudy={setStudy} />}
           {current.period && (() => {
             const props = {
               studyId: id,

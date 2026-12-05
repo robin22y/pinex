@@ -10,6 +10,10 @@
  *    panel chip opens and scrolls to the panel.
  *  · "Open full panel ↓" and #p-… links open the panel they point at.
  *  · tooltips: any [data-t] element (pointer or keyboard focus).
+ *
+ * Safe to run again on a re-rendered page (the admin preview does): the
+ * document listeners are added once (document.pxT); the per-page part
+ * (panel toggles, first drawer, sync) runs each time.
  */
 export const TERMINAL_JS = `(function(){var d=document,S=d.querySelector('.study-surface')||d.body,T;
 function q(s,r){return Array.prototype.slice.call((r||d).querySelectorAll(s))}
@@ -19,14 +23,14 @@ function fill(x){var v=x.querySelector('.viz'),p=x.dataset.panel&&d.getElementBy
 function dial(c,keep){var x=dr(c);if(!x)return;var o=!x.hidden;q('.drawer').forEach(function(e){e.hidden=true});if(!o||keep){x.hidden=false;fill(x)}sync()}
 function go(e){e&&e.scrollIntoView({block:'start'})}
 function panel(id){var p=d.getElementById(id);if(!p)return;if(p.tagName==='DETAILS')p.open=true;go(p);sync()}
-d.addEventListener('click',function(e){var t=e.target,b=t.closest&&t.closest('.dial,.chip,a[href^="#p-"]');if(!b)return;
+if(!d.pxT){d.pxT=1;d.addEventListener('click',function(e){var t=e.target,b=t.closest&&t.closest('.dial,.chip,a[href^="#p-"]');if(!b)return;
 if(b.classList.contains('dial'))dial(b.dataset.code);
 else if(b.dataset.dial){dial(b.dataset.dial,1);go(d.querySelector('.dialrow'))}
 else if(b.dataset.panel)panel(b.dataset.panel);
 else{e.preventDefault();panel(b.getAttribute('href').slice(1));history.replaceState(null,'',b.getAttribute('href'))}});
+d.addEventListener('pointerover',s);d.addEventListener('focusin',s);d.addEventListener('pointerout',function(e){var r=e.relatedTarget;if(!r||!r.closest||!r.closest('[data-t]'))h()});d.addEventListener('keydown',function(e){if(e.key==='Escape')h()});addEventListener('scroll',h,{passive:true});addEventListener('resize',h)}
 q('details.pnl').forEach(function(p){p.addEventListener('toggle',sync)});
 var f=d.querySelector('.drawer:not([hidden])');if(f)fill(f);
 if(/^#p-/.test(location.hash))panel(location.hash.slice(1));sync();
 function h(){if(T)T.style.display='none'}
-function s(e){var n=e.target,el=n&&n.closest&&n.closest('[data-t]');if(!el){h();return}if(!T){T=d.createElement('div');T.className='ch-tip';T.setAttribute('aria-hidden','true');S.appendChild(T)}T.textContent=el.getAttribute('data-t');T.style.display='block';var r=el.getBoundingClientRect(),w=T.offsetWidth,x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)),y=r.top-T.offsetHeight-8;if(y<8)y=r.bottom+8;T.style.left=x+scrollX+'px';T.style.top=y+scrollY+'px'}
-d.addEventListener('pointerover',s);d.addEventListener('focusin',s);d.addEventListener('pointerout',function(e){var r=e.relatedTarget;if(!r||!r.closest||!r.closest('[data-t]'))h()});d.addEventListener('keydown',function(e){if(e.key==='Escape')h()});addEventListener('scroll',h,{passive:true});addEventListener('resize',h)})();`
+function s(e){var n=e.target,el=n&&n.closest&&n.closest('[data-t]');if(!el){h();return}if(!T){T=d.createElement('div');T.className='ch-tip';T.setAttribute('aria-hidden','true');S.appendChild(T)}T.textContent=el.getAttribute('data-t');T.style.display='block';var r=el.getBoundingClientRect(),w=T.offsetWidth,x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)),y=r.top-T.offsetHeight-8;if(y<8)y=r.bottom+8;T.style.left=x+scrollX+'px';T.style.top=y+scrollY+'px'}})();`
