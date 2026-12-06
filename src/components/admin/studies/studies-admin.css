@@ -338,3 +338,56 @@ textarea.sa-input { resize: vertical; line-height: 1.5; }
 /* Image the public page will not show (MediaWarning in ui.jsx) */
 .sa-media-warn { display: inline-block; align-self: flex-start; margin: 6px 8px 0; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(251, 191, 36, 0.5); background: rgba(251, 191, 36, 0.12); color: var(--sa-warn); font-size: 11px; font-weight: 600; }
 .sa-mediafield-body .sa-media-warn { margin: 0 0 6px; }
+
+/* ── Translations tab (TranslationsTab.jsx) ─────────────────────────── */
+.sa-i18n { display: flex; flex-direction: column; gap: 14px; }
+.sa-i18n-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
+.sa-i18n-head .sa-inline-label { display: flex; flex-direction: column; gap: 4px; }
+.sa-i18n-summary { background: var(--sa-panel); border: 1px solid var(--sa-border); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.sa-i18n-count { border: 1px solid var(--sa-border); background: var(--sa-panel-2); color: var(--sa-muted); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.sa-i18n-count b { color: var(--sa-text); margin-left: 4px; }
+.sa-i18n-count.is-active { border-color: var(--sa-accent); color: var(--sa-text); }
+.sa-i18n-live { margin: 0; font-size: 13px; }
+.sa-i18n-live.is-yes b { color: var(--sa-ok); }
+.sa-i18n-live.is-no b { color: var(--sa-err); }
+.sa-i18n-job { margin: 0; font-size: 12px; color: var(--sa-muted); }
+.sa-i18n-job.is-running { color: var(--sa-accent); }
+.sa-i18n-job.is-error { color: var(--sa-err); }
+.sa-i18n-group { display: flex; flex-direction: column; gap: 10px; }
+.sa-i18n-row { border: 1px solid var(--sa-border); border-radius: 10px; padding: 10px 12px; background: var(--sa-panel); display: flex; flex-direction: column; gap: 8px; }
+.sa-i18n-row.is-stale { border-color: rgba(251, 191, 36, 0.45); }
+.sa-i18n-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
+.sa-i18n-title { font-weight: 600; }
+.sa-i18n-req { font-size: 11px; }
+.sa-i18n-pill { border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; border: 1px solid var(--sa-border-strong); color: var(--sa-muted); }
+.sa-i18n-pill.is-ai_draft { color: #c4b5fd; border-color: rgba(196, 181, 253, 0.5); }
+.sa-i18n-pill.is-draft { color: var(--sa-accent); border-color: rgba(56, 189, 248, 0.5); }
+.sa-i18n-pill.is-reviewed { color: var(--sa-ok); border-color: rgba(52, 211, 153, 0.5); }
+.sa-i18n-pill.is-published { color: #04121c; background: var(--sa-ok); border-color: var(--sa-ok); }
+.sa-i18n-pill.is-stale, .sa-i18n-pill.is-edited { color: var(--sa-warn); border-color: rgba(251, 191, 36, 0.5); }
+.sa-i18n-cols { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 900px) { .sa-i18n-cols { grid-template-columns: 1fr 1fr; } }
+.sa-i18n-en { font-size: 13px; line-height: 1.55; color: var(--sa-text); background: var(--sa-bg); border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
+.sa-i18n-en p { margin: 0 0 8px; }
+.sa-i18n-en h3 { font-size: 14px; margin: 0 0 6px; }
+.sa-i18n-local { display: flex; flex-direction: column; gap: 6px; }
+.sa-i18n-text { width: 100%; min-height: 64px; resize: vertical; font-size: 15px; line-height: 1.7; overflow: hidden; }
+.sa-i18n-errors, .sa-i18n-warnings { margin: 0; padding-left: 18px; font-size: 12px; }
+.sa-i18n-errors { color: var(--sa-err); }
+.sa-i18n-warnings { color: var(--sa-warn); }
+.sa-i18n-diff { margin: 0; font-size: 12px; line-height: 1.6; background: var(--sa-bg); border-radius: 8px; padding: 8px 10px; }
+.sa-i18n-diff del { color: var(--sa-err); background: rgba(248, 113, 113, 0.12); }
+.sa-i18n-diff ins { color: var(--sa-ok); background: rgba(52, 211, 153, 0.12); text-decoration: none; }
+.sa-seg { display: inline-flex; gap: 4px; }
+.sa-preview-frame[lang='ml'] .study-surface { font-family: 'Noto Sans Malayalam', system-ui, sans-serif; }
+.sa-preview-frame[lang='hi'] .study-surface { font-family: 'Noto Sans Devanagari', system-ui, sans-serif; }
+.sa-preview-frame[lang='ta'] .study-surface { font-family: 'Noto Sans Tamil', system-ui, sans-serif; }
+
+/* ── Glossary page (GlossaryPage.jsx) ───────────────────────────────── */
+.sa-gloss-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sa-gloss-table th, .sa-gloss-table td { border-bottom: 1px solid var(--sa-border); padding: 6px 8px; text-align: left; vertical-align: middle; }
+.sa-gloss-table th { color: var(--sa-muted); font-weight: 600; font-size: 12px; }
+.sa-gloss-table .sa-input { width: 100%; }
+.sa-gloss-local { font-family: 'Noto Sans Malayalam', system-ui, sans-serif; }
+.sa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sa-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--sa-border-strong); border-radius: 999px; padding: 2px 4px 2px 10px; font-family: 'Noto Sans Malayalam', system-ui, sans-serif; }

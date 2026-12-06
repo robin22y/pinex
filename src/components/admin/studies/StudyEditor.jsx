@@ -25,6 +25,7 @@ import SeriesTab from './SeriesTab.jsx'
 import ChartsTab from './ChartsTab.jsx'
 import DialsTab from './DialsTab.jsx'
 import StoryTab from './StoryTab.jsx'
+import TranslationsTab from './TranslationsTab.jsx'
 import { FinancialsTab, KeyMetricsTab, LatestQuarterTab, SegmentsTab, ShareholdingTab } from './PeriodTabs.jsx'
 import { Button, ContentWarnings, ErrorBox, Modal, Notice, Spinner, StatusPill } from './ui.jsx'
 
@@ -408,6 +409,7 @@ export default function StudyEditor({ id }) {
           {tab === 'series' && <SeriesTab studyId={id} />}
           {tab === 'charts' && <ChartsTab key={id} studyId={id} study={study} setStudy={setStudy} />}
           {tab === 'dials' && <DialsTab key={id} studyId={id} study={study} setStudy={setStudy} />}
+          {tab === 'translations' && <TranslationsTab key={id} studyId={id} study={study} />}
           {current.period && (() => {
             const props = {
               studyId: id,

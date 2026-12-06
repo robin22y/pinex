@@ -73,6 +73,12 @@ const CONSTRAINT_TEXT = {
   study_ownership_changes_period_check: '"To" date must be after the "from" date.',
   study_shareholding_pct_check: 'Shareholding % must be between 0 and 100.',
   study_shareholding_pledged_pct_check: 'Pledged % must be between 0 and 100.',
+  study_translations_key: 'This text already has a translation — reload and try again.',
+  study_translations_published_check: 'A published translation needs a publish date.',
+  study_translations_reviewed_check: 'Mark the translation reviewed before publishing it.',
+  study_translations_text_value_check: 'The translation is empty.',
+  study_glossary_key: 'That English term is already in the glossary for this language.',
+  study_glossary_term_check: 'Give the local term, or tick "Keep in English".',
 }
 
 /** Turn a Supabase / PostgREST / Storage / JS error into plain words. */
@@ -687,4 +693,133 @@ export async function loadHomePreviewData() {
     .map((s) => ({ ...s, image: (s.image_id && media.get(s.image_id)) || null, study_count: counts.get(s.id) || 0 }))
     .filter((s) => s.study_count > 0)
   return { data: { studies, series, whatsNew: wn.data || [] }, error: errors.length ? errors.join('\n') : null }
+}
+
+// ── Translations (scripts/sql/studies_v10_i18n.sql) ────────────────────
+
+const I18N_SQL = 'Has studies_v10_i18n.sql been run?'
+const i18nWrap = async (action, promise) => {
+  const r = await wrap(action, promise)
+  if (r.error && /A table is missing/.test(r.error)) r.error = `${action}: the translation tables are missing. ${I18N_SQL}`
+  return r
+}
+
+/** Enabled languages from 'i18n.languages' (published value), or []. */
+export async function loadI18nLanguages() {
+  const r = await wrap('Loading languages', supabase.from('site_content').select('value').eq('key', 'i18n.languages').maybeSingle())
+  const list = Array.isArray(r.data?.value) ? r.data.value : []
+  return { data: list.filter((l) => l && l.enabled && l.code), all: list, error: r.error }
+}
+
+/** Banned local words for a language ('i18n.<lang>.banned_words', published value). */
+export async function loadBannedWords(lang) {
+  const r = await wrap('Loading banned words', supabase.from('site_content').select('value').eq('key', `i18n.${lang}.banned_words`).maybeSingle())
+  return { data: Array.isArray(r.data?.value) ? r.data.value.filter((w) => typeof w === 'string' && w.trim()) : [], error: r.error }
+}
+
+export function saveBannedWords(lang, words) {
+  const value = [...new Set((words || []).map((w) => String(w).trim()).filter(Boolean))]
+  return wrap('Saving banned words', supabase.from('site_content').upsert({ key: `i18n.${lang}.banned_words`, value, status: 'published', draft_value: null }, { onConflict: 'key' }).select('value').single())
+}
+
+export function loadTranslations(studyId, lang) {
+  return i18nWrap('Loading translations', supabase.from('study_translations').select('*').eq('study_company_id', studyId).eq('lang', lang))
+}
+
+const userId = async () => {
+  try {
+    return (await supabase.auth.getUser()).data.user?.id || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Save one translation (upsert on the row key).
+ * row: { study_company_id, lang, ref_table, ref_id, field, text_value,
+ *        source_hash, source_text, status, translated_by, ai_model?,
+ *        reviewed_at?, published_at? } → { data: saved row, error }
+ */
+export async function upsertTranslation(row) {
+  const by = await userId()
+  return i18nWrap(
+    'Saving translation',
+    supabase
+      .from('study_translations')
+      .upsert({ ...row, updated_by: by }, { onConflict: 'study_company_id,lang,ref_table,ref_id,field' })
+      .select('*')
+      .single(),
+  )
+}
+
+export function updateTranslation(id, patch) {
+  return i18nWrap('Saving translation', supabase.from('study_translations').update(patch).eq('id', id).select('*').single())
+}
+
+/** Publish rows by id (each must be reviewed and fresh — the caller checks). */
+export function publishTranslations(ids) {
+  if (!ids.length) return Promise.resolve({ data: [], error: null })
+  return i18nWrap('Publishing translations', supabase.from('study_translations').update({ status: 'published', published_at: new Date().toISOString() }).in('id', ids).select('*'))
+}
+
+/**
+ * Start the AI draft job (admin-translate-study-background). The function
+ * answers 202 at once; progress is polled with loadTranslateJob().
+ */
+export async function startTranslateJob(studyId, lang, scope) {
+  let token
+  try {
+    token = (await supabase.auth.getSession()).data.session?.access_token
+  } catch {
+    token = null
+  }
+  if (!token) return { data: null, error: 'You are not signed in to Supabase. Sign in again, then retry.' }
+  try {
+    const res = await fetch('/.netlify/functions/admin-translate-study-background', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ study_company_id: studyId, lang, scope }),
+    })
+    if (res.status === 202 || res.ok) return { data: true, error: null }
+    return {
+      data: null,
+      error:
+        res.status === 404
+          ? "The translate function isn't available here (it runs on Netlify; locally use `netlify dev`). Nothing was changed."
+          : `The translate function answered with HTTP ${res.status}. Nothing was changed.`,
+    }
+  } catch (e) {
+    return { data: null, error: errorText(e, 'Starting the AI draft') }
+  }
+}
+
+export const translateJobKey = (studyId) => `i18n.jobs.${String(studyId).replace(/-/g, '').toLowerCase()}`
+
+/** The job record { state, done, total, errors[], … } or null. */
+export async function loadTranslateJob(studyId) {
+  const r = await wrap('Loading AI draft progress', supabase.from('site_content').select('value, updated_at').eq('key', translateJobKey(studyId)).maybeSingle())
+  return { data: r.data ? { ...r.data.value, updated_at: r.data.updated_at } : null, error: r.error }
+}
+
+// ── Glossary ──
+
+export function listGlossary(lang) {
+  return i18nWrap('Loading glossary', supabase.from('study_glossary').select('*').eq('lang', lang).order('term_en'))
+}
+
+export function saveGlossaryTerm(row) {
+  const clean_ = {
+    lang: row.lang,
+    term_en: String(row.term_en || '').trim(),
+    keep_english: Boolean(row.keep_english),
+    term_local: row.keep_english ? null : String(row.term_local || '').trim() || null,
+    note: String(row.note || '').trim() || null,
+  }
+  return row.id
+    ? i18nWrap('Saving term', supabase.from('study_glossary').update(clean_).eq('id', row.id).select('*').single())
+    : i18nWrap('Adding term', supabase.from('study_glossary').insert(clean_).select('*').single())
+}
+
+export function deleteGlossaryTerm(id) {
+  return i18nWrap('Deleting term', supabase.from('study_glossary').delete().eq('id', id))
 }

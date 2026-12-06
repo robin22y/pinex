@@ -130,6 +130,9 @@ export default function StudiesDashboard() {
           <Link className="sa-btn sa-btn-default" to="/admin/studies/homepage">
             Homepage
           </Link>
+          <Link className="sa-btn sa-btn-default" to="/admin/studies/glossary">
+            Glossary
+          </Link>
           <Link className="sa-btn sa-btn-default" to="/admin/media">
             Media library
           </Link>

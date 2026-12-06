@@ -210,6 +210,7 @@ export const TABS = [
   { id: 'ownership', label: 'Ownership changes', child: 'ownership_changes' },
   { id: 'charts', label: 'Charts' },
   { id: 'dials', label: 'Dials' },
+  { id: 'translations', label: 'Translations' },
 ]
 
 // study_freshness flags → label + the tab that fixes it.

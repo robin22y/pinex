@@ -74,3 +74,36 @@ export function blockedHits(fields, names = OWNER_NAMES) {
   }
   return hits
 }
+
+/**
+ * Local-language check for translations (Malayalam etc.): the words listed
+ * in site_content 'i18n.<lang>.banned_words'. Substring match — \b word
+ * boundaries do not work for Indic scripts — so list whole verb forms
+ * (വാങ്ങുക), never a stem that also starts neutral words (വിൽപ്പന, "sales",
+ * must stay allowed). The English checks above are unchanged.
+ *
+ * localBannedHits([[where, text], …], words) → [{ where, term, excerpt }]
+ */
+export function localBannedHits(fields, words) {
+  const list = [...new Set((words || []).map((w) => String(w).trim()).filter(Boolean))].sort((a, b) => b.length - a.length)
+  const hits = []
+  if (!list.length) return hits
+  for (const [where, text] of fields) {
+    if (typeof text !== 'string' || !text) continue
+    const seen = []
+    for (const w of list) {
+      let i = text.indexOf(w)
+      while (i >= 0) {
+        // A shorter word inside a longer hit is reported once (as the longer one).
+        if (!seen.some(([a, b]) => i >= a && i < b)) {
+          seen.push([i, i + w.length])
+          const start = Math.max(0, i - 30)
+          const end = Math.min(text.length, i + w.length + 30)
+          hits.push({ where, term: w, excerpt: `${start > 0 ? '…' : ''}${text.slice(start, end).replace(/\s+/g, ' ')}${end < text.length ? '…' : ''}` })
+        }
+        i = text.indexOf(w, i + w.length)
+      }
+    }
+  }
+  return hits
+}

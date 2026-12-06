@@ -8,6 +8,7 @@
  * vendor-react chunk.
  *   /admin/studies               dashboard + list
  *   /admin/studies/homepage      homepage content (site_content home.* / site.*)
+ *   /admin/studies/glossary      translation glossary + banned local words
  *   /admin/studies/:id           editor (?tab=…)
  *   /admin/studies/:id/preview   draft preview
  *   /admin/studies/:id/quarterly quarterly update wizard
@@ -21,12 +22,14 @@ import StudyPreview from '../../../components/admin/studies/StudyPreview.jsx'
 import QuarterlyWizard from '../../../components/admin/studies/QuarterlyWizard.jsx'
 import MediaPage from '../../../components/admin/studies/MediaPage.jsx'
 import HomepageTab from '../../../components/admin/studies/HomepageTab.jsx'
+import GlossaryPage from '../../../components/admin/studies/GlossaryPage.jsx'
 import NotFound from '../../NotFound'
 
 function page(pathname) {
   const rest = pathname.replace(/^\/admin\/?/, '').replace(/\/+$/, '')
   if (rest === 'media') return <MediaPage />
   if (rest === 'studies/homepage') return <HomepageTab />
+  if (rest === 'studies/glossary') return <GlossaryPage />
   const m = /^studies(?:\/([^/]+)(?:\/(preview|quarterly))?)?$/.exec(rest)
   if (!m) return <NotFound />
   const id = m[1] && decodeURIComponent(m[1])
