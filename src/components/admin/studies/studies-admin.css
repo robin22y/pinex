@@ -391,3 +391,8 @@ textarea.sa-input { resize: vertical; line-height: 1.5; }
 .sa-gloss-local { font-family: 'Noto Sans Malayalam', system-ui, sans-serif; }
 .sa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sa-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--sa-border-strong); border-radius: 999px; padding: 2px 4px 2px 10px; font-family: 'Noto Sans Malayalam', system-ui, sans-serif; }
+
+/* ── Site text (Malayalam) in the Homepage tab (SiteTextSection.jsx) ── */
+.sa-sitetext { margin-top: 18px; }
+.sa-sitetext .sa-h3 { font-size: 13px; font-weight: 700; color: var(--sa-muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.sa-sitetext td code { font-size: 11px; }

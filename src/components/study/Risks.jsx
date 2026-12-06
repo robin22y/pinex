@@ -3,6 +3,7 @@ import { Paras } from './markdown.jsx'
 import { hasText, sortedRows } from './data.js'
 import { Section, SourceRef } from './primitives.jsx'
 import { SEVERITY_LABELS } from './labels.js'
+import { enAttr, enWrap, t } from './uiText.js'
 
 export function RiskCard({ risk, sourceNumbers }) {
   const r = risk || {}
@@ -10,13 +11,15 @@ export function RiskCard({ risk, sourceNumbers }) {
   return (
     <li className="st-card">
       {SEVERITY_LABELS[r.severity] && (
-        <p className="st-label">Severity: {SEVERITY_LABELS[r.severity]}</p>
+        <p className="st-label">
+          {t('severity')}: {t(`severity_${r.severity}`, null, SEVERITY_LABELS[r.severity])}
+        </p>
       )}
-      <h3>
+      <h3 {...enAttr(r, 'title')}>
         {r.title}
         <SourceRef id={r.source_id} sourceNumbers={sourceNumbers} />
       </h3>
-      <Paras text={r.body} />
+      {enWrap(r, 'body', <Paras text={r.body} />)}
     </li>
   )
 }

@@ -20,6 +20,7 @@ import {
   unitLabel,
 } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
+import { enWrap, t } from './uiText.js'
 
 const AMOUNTS = [
   ['revenue', 'Revenue'],
@@ -41,7 +42,7 @@ export function LatestNote({ financial_periods, period_notes }) {
   return (
     <div className="st-what-changed">
       <h4>What changed in {fiscalLabel(latest)}</h4>
-      <Markdown source={note.what_changed_md} keyPrefix="lq" />
+      {enWrap(note, 'what_changed_md', <Markdown source={note.what_changed_md} keyPrefix="lq" />)}
     </div>
   )
 }
@@ -99,21 +100,20 @@ export default function LatestQuarter({ title, financial_periods, period_notes, 
   return (
     <Section id="latest-quarter" title={title} bare={bare}>
       <p className="st-small">
-        {label} · {latest.basis === 'standalone' ? 'Standalone' : 'Consolidated'}
+        {label} · {latest.basis === 'standalone' ? t('standalone') : t('consolidated')}
         <SourceRef id={latest.source_id} sourceNumbers={sourceNumbers} />
       </p>
       {rows.length > 0 && (
         <div className="st-table-wrap">
           <table>
             <caption>
-              {unitLabel(cur, u) || 'Reported figures'}, unless stated. Margins and changes are computed by PineX
-              from the reported figures.
+              {t('quarter_caption', { unit: unitLabel(cur, u) || t('reported_figures') })}
             </caption>
             <thead>
               <tr>
-                <th scope="col">Metric</th>
+                <th scope="col">{t('metric')}</th>
                 <th scope="col">{label}</th>
-                <th scope="col">{yearAgo ? fiscalLabel(yearAgo) : 'Year earlier'}</th>
+                <th scope="col">{yearAgo ? fiscalLabel(yearAgo) : t('year_earlier')}</th>
                 <th scope="col">YoY</th>
                 <th scope="col">QoQ</th>
               </tr>
@@ -134,8 +134,8 @@ export default function LatestQuarter({ title, financial_periods, period_notes, 
       )}
       {note && !bare && (
         <div className="st-what-changed">
-          <h3>What changed</h3>
-          <Markdown source={note.what_changed_md} keyPrefix="lq" />
+          <h3>{t('what_changed')}</h3>
+          {enWrap(note, 'what_changed_md', <Markdown source={note.what_changed_md} keyPrefix="lq" />)}
         </div>
       )}
     </Section>

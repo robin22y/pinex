@@ -1,0 +1,171 @@
+/**
+ * uiText.js — the study pages' chrome text ("SEE DATA", "Updated",
+ * panel captions, table headings …) and the page language.
+ *
+ * Every visible chrome string goes through t(key, vars). It resolves, in
+ * order: the labels set for the current render (the prerender passes
+ * 'i18n.<lang>.site.labels' merged over 'site.labels'), then UI_DEFAULTS —
+ * the English the pages have always shown, so English output is unchanged.
+ * Financial and accounting terms (Revenue, EBITDA, YoY …) stay English in
+ * every language, matching the translation glossary, and are not labels.
+ *
+ * The current language / labels / link prefix are module state set with
+ * withUi() around a SYNCHRONOUS render (react-dom/server renderToStaticMarkup).
+ * Outside withUi() everything is English with the defaults — the SPA, the
+ * admin preview and the /home strip never call it.
+ */
+import { createElement } from 'react'
+import { setFormatLang } from './format.js'
+import { CATEGORY_LABELS, DEVELOPMENT_LABELS, SEVERITY_LABELS } from './labels.js'
+
+export const UI_DEFAULTS = {
+  // header bar, dials, story
+  bar_sector: 'SECTOR',
+  bar_basis: 'BASIS',
+  bar_last_filing: 'LAST FILING',
+  key_numbers: 'Key numbers',
+  source: 'Source',
+  sources: 'Sources',
+  open_panel: 'Open full panel ↓',
+  see_data: 'SEE DATA',
+  story: 'Story',
+  chapters: '{title} · {n} CHAPTERS',
+  min_read: '{n} min read',
+  updated: 'Updated',
+  // DATA grid and charts
+  data_title: 'DATA · ALL PANELS',
+  data_hint: 'Tap a panel header to collapse or expand',
+  see_numbers: 'See the numbers',
+  source_none: 'Source: company filings.',
+  calc_by_pinex: 'Calculations by PineX.',
+  and_more: 'and {n} more',
+  as_of: 'As of {date}',
+  other: 'Other',
+  promoter_holders: 'Promoter holders',
+  promoters_sub: 'promoters',
+  pledged_part: '{pct} of it pledged',
+  legend_firm: 'Firm',
+  legend_not_firm: 'Not yet firm',
+  ...Object.fromEntries(Object.entries(CATEGORY_LABELS).map(([k, v]) => [`cat_${k}`, v])),
+  // tables and lists
+  metric: 'Metric',
+  segment: 'Segment',
+  holder: 'Holder',
+  trend: 'Trend',
+  year_earlier: 'Year earlier',
+  standalone: 'Standalone',
+  consolidated: 'Consolidated',
+  reported_figures: 'Reported figures',
+  quarter_caption: '{unit}, unless stated. Margins and changes are computed by PineX from the reported figures.',
+  fy_caption: 'Fiscal years, {basis}. {unit}; EPS in {eps}. Margins computed by PineX.',
+  basis_standalone: 'standalone',
+  basis_consolidated: 'consolidated',
+  reporting_currency: 'reporting currency',
+  kpi_caption: 'Key operating figures as the company reports them, latest period first. Annual columns cover the fiscal year; quarterly columns, the quarter.',
+  segment_caption: 'Segment revenue, {unit} ({basis}). Share and margin computed by PineX.',
+  share_at: 'Share, {period}',
+  shareholding_caption: 'Disclosed shareholding, % of total shares. Categories follow the company’s filings and can overlap (for example, mutual funds are usually part of domestic institutions).',
+  ownership_note: 'Changes in holdings disclosed in shareholding filings. Disclosure thresholds vary by market, so a holding that drops below the threshold is shown as no longer disclosed.',
+  period_to: '{from} to {to}',
+  change_pp: 'Change {change}',
+  accessed: 'Accessed',
+  severity: 'Severity',
+  ...Object.fromEntries(Object.entries(SEVERITY_LABELS).map(([k, v]) => [`severity_${k}`, v])),
+  ...Object.fromEntries(Object.entries(DEVELOPMENT_LABELS).map(([k, v]) => [`dev_${k}`, v])),
+  what_changed: 'What changed',
+  education: 'Education',
+  before_this: 'Before this',
+  how_it_started: 'How it started',
+  used_for: 'Used for',
+  end_markets: 'End markets',
+  disclosed_customers: 'Disclosed customers',
+  worth_knowing: 'Worth knowing',
+  inputs: 'Inputs',
+  calculation: 'Calculation',
+  result: 'Result',
+  notes: 'Notes',
+  then: 'Then',
+  now: 'Now',
+  next: 'Next',
+  archived_copy: 'archived copy',
+  increases: 'Increases',
+  decreases: 'Decreases',
+  newly_disclosed: 'Newly disclosed holdings',
+  no_longer_disclosed: 'No longer disclosed',
+  // directory
+  dir_research: 'RESEARCH',
+  dir_company_studies: 'Company studies',
+  dir_studies: 'STUDIES',
+  all_studies: 'All studies',
+  study_count_one: '{n} study',
+  study_count_many: '{n} studies',
+  dir_empty: 'The first studies are on their way.',
+  // language switcher, page chrome
+  language: 'Language',
+  study_page_title: '{name} — Company Study',
+  nav_company_studies: 'Company studies',
+  skip_to_content: 'Skip to content',
+}
+
+/** Chart panel titles / deks: keys chart_<key>_title / chart_<key>_dek (defaults in charts/text.js). */
+export const CHART_LABEL_KEYS = [
+  'kpi_strip', 'revenue_quarters', 'margins', 'where_100', 'profit_vs_cash', 'balance', 'interest_share',
+  'kpi_trend', 'pipeline', 'ownership', 'timeline', 'segment_mix', 'target_progress',
+]
+
+let CUR = { lang: 'en', labels: null, prefix: '' }
+
+export const uiLang = () => CUR.lang
+/** '' for English, '/ml' for Malayalam: prefix for links to other study pages. */
+export const uiPrefix = () => CUR.prefix
+
+const fill = (s, vars) => (vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s)
+const has = (v) => typeof v === 'string' && v.trim() !== ''
+
+/** The chrome string for key, from the current labels or the English default. */
+export function t(key, vars, fallback) {
+  const v = CUR.labels?.[key]
+  return fill(has(v) ? v : (UI_DEFAULTS[key] ?? fallback ?? key), vars)
+}
+
+/** True when key has a label for the current render (so an English default is not shown as local text). */
+export const hasLabel = (key) => has(CUR.labels?.[key])
+
+/**
+ * Run fn (a synchronous render) with a language, labels and link prefix.
+ * Restores the previous state afterwards, even when fn throws.
+ */
+export function withUi({ lang = 'en', labels = null, prefix = '' }, fn) {
+  const prev = CUR
+  CUR = { lang, labels, prefix }
+  setFormatLang(lang)
+  try {
+    return fn()
+  } finally {
+    CUR = prev
+    setFormatLang(prev.lang)
+  }
+}
+
+/** labels for a language: 'i18n.<lang>.site.labels' over 'site.labels'. */
+export function resolveLabels(site, lang) {
+  const base = site?.['site.labels'] || {}
+  if (!lang || lang === 'en') return { ...base }
+  return { ...base, ...(site?.[`i18n.${lang}.site.labels`] || {}) }
+}
+
+/** Section titles for a language: label keys 'section.<id>' over 'study.sections'. */
+export function resolveSectionTitles(site, lang) {
+  const base = { ...(site?.['study.sections'] || {}) }
+  if (!lang || lang === 'en') return base
+  for (const [k, v] of Object.entries(site?.[`i18n.${lang}.site.labels`] || {})) {
+    if (k.startsWith('section.') && has(v)) base[k.slice(8)] = v
+  }
+  return base
+}
+
+/** Spread onto the element holding row[field]: lang="en" when that field kept its English. */
+export const enAttr = (row, field) => (row?.__en && row.__en.includes(field) ? { lang: 'en' } : {})
+
+/** node, or node inside <div lang="en"> when row[field] kept its English (no wrapper otherwise). */
+export const enWrap = (row, field, node, tag = 'div') => (row?.__en && row.__en.includes(field) ? createElement(tag, { lang: 'en' }, node) : node)

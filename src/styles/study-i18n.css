@@ -1,0 +1,51 @@
+/*
+ * study-i18n.css — added by the prerender ONLY to translated pages and to
+ * English pages that show the language switcher, so every other English
+ * page is byte-for-byte unchanged. Scoped like study.css (.study-surface).
+ *
+ * Noto Sans Malayalam (SIL OFL 1.1, public/fonts/OFL-NotoSansMalayalam.txt),
+ * self-hosted as one variable woff2 covering weights 400–600. It is applied
+ * only through :lang(ml) and only to Malayalam code points (unicode-range),
+ * so Latin text, numbers and the ₹ sign keep IBM Plex Sans / Plex Mono.
+ */
+@font-face {
+  font-family: 'Noto Sans Malayalam';
+  src: url('/fonts/NotoSansMalayalam-wght.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0307, U+0323, U+0951-0952, U+0964-0965, U+0D00-0D7F, U+1CDA, U+1CF2, U+200C-200D, U+25CC, U+A830-A832;
+}
+
+/* ── Language switcher (header bar) and the translated-page notice ── */
+.study-surface .bar .lsw { margin-left: auto; font: 500 13px/1.4 var(--st-sans); color: var(--mute); }
+.study-surface .bar .lsw a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px; }
+.study-surface .bar .lsw a:hover, .study-surface .bar .lsw a:focus-visible { color: var(--amb); }
+.study-surface .bar .lsw a:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .bar .lsw [aria-current='page'] { color: var(--amb); }
+.study-surface .lnotice { padding-block: 10px 0; }
+.study-surface .lnotice p { margin: 0; padding: 8px 12px; border: 1px solid var(--rule); border-left: 3px solid var(--amb); background: var(--pn); color: var(--st-text-2); font-size: 14px; line-height: 1.6; }
+
+/* ── Malayalam type ── */
+.study-surface:lang(ml) {
+  /* Prose: Malayalam glyphs from Noto, Latin from Plex Sans. */
+  --st-serif: 'Noto Sans Malayalam', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Labels and figures: Plex Mono first, so numbers stay mono; Malayalam falls back to Noto. */
+  --st-sans: 'IBM Plex Mono', 'Noto Sans Malayalam', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 17px;
+  line-height: 1.75;
+}
+.study-surface p:lang(ml), .study-surface li:lang(ml), .study-surface dd:lang(ml) { line-height: 1.75; }
+.study-surface .chap p:lang(ml), .study-surface .chap li:lang(ml) { font-size: 17.5px; line-height: 1.75; }
+.study-surface .hd p:lang(ml) { font-size: 17px; line-height: 1.75; }
+/* Stacked conjuncts are tall: more room so nothing is clipped. */
+.study-surface .hd h1:lang(ml) { line-height: 1.4; }
+.study-surface .chap h2:lang(ml), .study-surface h2:lang(ml), .study-surface h3:lang(ml) { line-height: 1.45; }
+.study-surface .bar:lang(ml), .study-surface .sh b:lang(ml), .study-surface .sh h2:lang(ml), .study-surface .sh span:lang(ml) { line-height: 1.6; }
+.study-surface .tape:lang(ml) { line-height: 1.6; padding-block: 2px; }
+/* Dial labels wrap (2 lines) instead of being cut. */
+.study-surface .dial .t:lang(ml), .study-surface .md .t:lang(ml) { line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+/* Chart labels that English truncates with "…": wrap instead. */
+.study-surface .ch-col-lab:lang(ml), .study-surface .ch-step-lab:lang(ml) { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.4; }
+.study-surface .dc-t:lang(ml), .study-surface .dc-hl:lang(ml), .study-surface .dc-sum:lang(ml) { line-height: 1.6; }
+.study-surface .lsw [lang='ml'] { font-family: 'Noto Sans Malayalam', 'IBM Plex Mono', ui-monospace, monospace; }

@@ -13,7 +13,7 @@
  * unit; costs are positive numbers; exceptional_items is signed (loss < 0).
  */
 import { arr, financialSeries, hasText, kpiRows, latestRevisions, shKey, sortedRows } from '../series.js'
-import { fiscalLabel, formatMonthYear, kpiUnit, toNum } from '../format.js'
+import { fiscalLabel, formatMonthYearEn, kpiUnit, toNum } from '../format.js'
 
 // ── Registry (keys.js) ──────────────────────────────────────────────────
 export { CHART_DEFS, CHART_KEYS, chartDef } from './keys.js'
@@ -142,8 +142,8 @@ export function balanceModel(study) {
   if (!items.length) return null
   const max = Math.max(...items.flatMap((i) => [i.prev ?? 0, i.latest ?? 0]).map((v) => Math.abs(v)), 1)
   return {
-    prevLabel: a ? formatMonthYear(a.period_end) : null,
-    latestLabel: formatMonthYear(b.period_end),
+    prevLabel: a ? formatMonthYearEn(a.period_end) : null,
+    latestLabel: formatMonthYearEn(b.period_end),
     items,
     max,
     ...units(study, b),
@@ -221,7 +221,7 @@ export function pipelineModel(study) {
   const items = [
     ...same.filter((r) => r.kind === 'firm').sort((a, b) => String(a.period_end).localeCompare(String(b.period_end))),
     ...same.filter((r) => r.kind === 'not_firm').sort((a, b) => n(a.value) - n(b.value)),
-  ].map((r) => ({ label: `${r.label}, ${formatMonthYear(r.period_end)}`, value: n(r.value), kind: r.kind === 'firm' ? 'firm' : 'not_firm', source_id: r.source_id }))
+  ].map((r) => ({ label: `${r.label}, ${formatMonthYearEn(r.period_end)}`, value: n(r.value), kind: r.kind === 'firm' ? 'firm' : 'not_firm', source_id: r.source_id }))
   const c = study?.company || {}
   const fy = financialSeries(study?.financial_periods, 'FY').filter((r) => n(r.revenue) !== null)
   const rev = fy[fy.length - 1]
@@ -287,7 +287,7 @@ export function timelineModel(study) {
   if (rows.length < 2) return null
   return {
     events: rows.map((t) => ({
-      when: n(t.event_year) !== null ? String(t.event_year) : t.event_date ? formatMonthYear(t.event_date) : '',
+      when: n(t.event_year) !== null ? String(t.event_year) : t.event_date ? formatMonthYearEn(t.event_date) : '',
       title: t.title.trim(),
     })),
     sourceIds: uniq(rows.map((t) => t.source_id)),

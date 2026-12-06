@@ -88,7 +88,7 @@ export default defineConfig(({ mode }) => {
   }
 
   // ── Dev-only: the static study pages ────────────────────────────────
-  // /company, /company/<slug> and the homepage (/studies-home.html, served
+  // /company, /company/<slug>, their translations (/ml/company/…) and the homepage (/studies-home.html, served
   // at "/" on Netlify) are written to dist/ by scripts/prerender_studies.mjs
   // during `npm run build`; the SPA has no route for them, so plain `vite`
   // showed its 404. Serve them from the last build instead (run
@@ -100,9 +100,9 @@ export default defineConfig(({ mode }) => {
       const dist = fileURLToPath(new URL('./dist', import.meta.url))
       server.middlewares.use((req, res, next) => {
         const p = decodeURIComponent((req.url || '').split('?')[0])
-        const m = /^\/company(?:\/([a-z0-9-]+))?\/?$/.exec(p)
+        const m = /^(\/[a-z]{2})?\/company(?:\/([a-z0-9-]+))?\/?$/.exec(p)
         if (!m && p !== '/studies-home.html') return next()
-        const file = p === '/studies-home.html' ? path.join(dist, 'studies-home.html') : path.join(dist, 'company', m[1] || '', 'index.html')
+        const file = p === '/studies-home.html' ? path.join(dist, 'studies-home.html') : path.join(dist, (m[1] || '').slice(1), 'company', m[2] || '', 'index.html')
         const send = (status, body) => {
           res.statusCode = status
           res.setHeader('Content-Type', 'text/html; charset=utf-8')
@@ -171,7 +171,7 @@ export default defineConfig(({ mode }) => {
           // them to /company, so the SW must let them reach the network.
           // "/" is the static studies homepage (netlify.toml rewrite to
           // studies-home.html), so it must reach the network too.
-          navigateFallbackDenylist: [/^\/$/, /^\/quickscanner/, /^\/company(\/|$)/, /^\/learn\/compan/],
+          navigateFallbackDenylist: [/^\/$/, /^\/quickscanner/, /^\/company(\/|$)/, /^\/ml\//, /^\/learn\/compan/],
           // The precache route maps a request for "/" to the precached
           // index.html by default (directoryIndex: 'index.html'). That would
           // answer "/" with the SPA shell from the cache even though the
@@ -194,6 +194,8 @@ export default defineConfig(({ mode }) => {
             // Static Company Study pages (scripts/prerender_studies.mjs): served from
             // the network, never from the precache (see navigateFallbackDenylist).
             '**/company/**',
+            // Translated study pages (/ml/company/…): static, network only.
+            '**/ml/**',
             // The static homepage served at "/" (network only, like the studies).
             '**/studies-home.html',
           ],

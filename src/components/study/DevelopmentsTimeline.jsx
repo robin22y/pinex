@@ -4,6 +4,7 @@ import { hasText, sortedRows } from './data.js'
 import { formatDate, isoDate } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
 import { DEVELOPMENT_LABELS } from './labels.js'
+import { enAttr, enWrap, t } from './uiText.js'
 
 export default function DevelopmentsTimeline({ title, developments, sourceNumbers }) {
   const rows = sortedRows(developments)
@@ -18,13 +19,13 @@ export default function DevelopmentsTimeline({ title, developments, sourceNumber
             <span className="st-when">
               {d.event_date && <time dateTime={isoDate(d.event_date)}>{formatDate(d.event_date)}</time>}
               {d.event_date && DEVELOPMENT_LABELS[d.category] ? ' · ' : ''}
-              {DEVELOPMENT_LABELS[d.category] ?? ''}
+              {DEVELOPMENT_LABELS[d.category] ? t(`dev_${d.category}`, null, DEVELOPMENT_LABELS[d.category]) : ''}
             </span>
-            <h3>
+            <h3 {...enAttr(d, 'title')}>
               {d.title}
               <SourceRef id={d.source_id} sourceNumbers={sourceNumbers} />
             </h3>
-            <Paras text={d.body} />
+            {enWrap(d, 'body', <Paras text={d.body} />)}
           </li>
         ))}
       </ol>

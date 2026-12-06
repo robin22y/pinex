@@ -34,6 +34,7 @@ import {
 } from './api.js'
 import { blockedHits } from './contentCheck.js'
 import MediaField from './MediaPicker.jsx'
+import SiteTextSection from './SiteTextSection.jsx'
 import { Button, ErrorBox, Field, Modal, Notice, Spinner } from './ui.jsx'
 
 const FONTS_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap'
@@ -774,6 +775,8 @@ export default function HomepageTab() {
           </div>
         </aside>
       </div>
+
+      <SiteTextSection />
 
       {confirmDiscard && (
         <Modal

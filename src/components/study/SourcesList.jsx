@@ -6,6 +6,7 @@
 import { hasText, numberSources } from './data.js'
 import { formatDate, isoDate, safeHref } from './format.js'
 import { Section } from './primitives.jsx'
+import { t } from './uiText.js'
 
 function SourceItem({ source: s, n }) {
   const url = safeHref(s.url)
@@ -30,13 +31,13 @@ function SourceItem({ source: s, n }) {
       {archive && (
         <>
           {' '}
-          (<a href={archive} rel="noopener noreferrer">archived copy</a>)
+          (<a href={archive} rel="noopener noreferrer">{t('archived_copy')}</a>)
         </>
       )}
       {s.accessed_on && (
         <>
           {' '}
-          Accessed <time dateTime={isoDate(s.accessed_on)}>{formatDate(s.accessed_on)}</time>.
+          {t('accessed')} <time dateTime={isoDate(s.accessed_on)}>{formatDate(s.accessed_on)}</time>.
         </>
       )}
     </li>

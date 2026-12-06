@@ -9,6 +9,7 @@ import { shareholdingRows } from './data.js'
 import { formatMonthYear, formatPct, toNum } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
 import { CATEGORY_LABELS } from './labels.js'
+import { t } from './uiText.js'
 
 const ORDER = Object.keys(CATEGORY_LABELS)
 
@@ -34,13 +35,12 @@ export default function ShareholdingTable({ title, shareholding, sourceNumbers, 
       <div className="st-table-wrap">
         <table>
           <caption>
-            Disclosed shareholding, % of total shares. Categories follow the company&rsquo;s filings and can
-            overlap (for example, mutual funds are usually part of domestic institutions).
+            {t('shareholding_caption')}
             <SourceRef id={latestSource} sourceNumbers={sourceNumbers} />
           </caption>
           <thead>
             <tr>
-              <th scope="col">Holder</th>
+              <th scope="col">{t('holder')}</th>
               {ends.map((e) => (
                 <th key={e} scope="col">
                   {formatMonthYear(e)}
@@ -48,7 +48,7 @@ export default function ShareholdingTable({ title, shareholding, sourceNumbers, 
               ))}
               {ends.length > 1 && (
                 <th scope="col">
-                  <span className="st-sr">Trend</span>
+                  <span className="st-sr">{t('trend')}</span>
                 </th>
               )}
             </tr>

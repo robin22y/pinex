@@ -823,3 +823,18 @@ export function saveGlossaryTerm(row) {
 export function deleteGlossaryTerm(id) {
   return i18nWrap('Deleting term', supabase.from('study_glossary').delete().eq('id', id))
 }
+
+// ── Site text per language (site_content 'i18n.<lang>.site.labels') ─────
+
+/** { value: { key: text }, sections: study.sections value } for a language. */
+export async function loadSiteLabels(lang) {
+  const r = await wrap('Loading site text', supabase.from('site_content').select('key, value').in('key', [`i18n.${lang}.site.labels`, 'study.sections']))
+  const map = Object.fromEntries((r.data || []).map((x) => [x.key, x.value]))
+  return { data: { value: map[`i18n.${lang}.site.labels`] || {}, sections: map['study.sections'] || {} }, error: r.error }
+}
+
+/** Save (published: used at the next build). Empty values are dropped, so the English default shows. */
+export function saveSiteLabels(lang, value) {
+  const clean_ = Object.fromEntries(Object.entries(value || {}).map(([k, v]) => [k, String(v ?? '').trim()]).filter(([, v]) => v))
+  return wrap('Saving site text', supabase.from('site_content').upsert({ key: `i18n.${lang}.site.labels`, value: clean_, status: 'published', draft_value: null }, { onConflict: 'key' }).select('value').single())
+}

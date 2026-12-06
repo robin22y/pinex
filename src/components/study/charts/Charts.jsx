@@ -13,6 +13,7 @@
  */
 import { Fragment } from 'react'
 import { defaultChartText } from './text.js'
+import { hasLabel, t, uiLang } from '../uiText.js'
 import { BALANCE_ITEMS } from './model.js'
 import {
   formatAmount,
@@ -49,12 +50,18 @@ function kpiFormat(value, unit, currency) {
 function SourceLine({ ids, ctx, computed }) {
   const nums = ctx?.sourceNumbers
   const list = (ids || []).filter((id) => nums?.has(id)).sort((a, b) => nums.get(a) - nums.get(b))
-  const tail = computed ? ' Calculations by PineX.' : ''
-  if (!list.length) return <figcaption className="ch-src">Source: company filings.{tail}</figcaption>
+  const tail = computed ? ` ${t('calc_by_pinex')}` : ''
+  if (!list.length)
+    return (
+      <figcaption className="ch-src">
+        {t('source_none')}
+        {tail}
+      </figcaption>
+    )
   const shown = list.slice(0, 3)
   return (
     <figcaption className="ch-src">
-      {list.length > 1 ? 'Sources' : 'Source'}:{' '}
+      {list.length > 1 ? t('sources') : t('source')}:{' '}
       {shown.map((id, i) => (
         <Fragment key={id}>
           {i > 0 && '; '}
@@ -63,7 +70,7 @@ function SourceLine({ ids, ctx, computed }) {
           </a>
         </Fragment>
       ))}
-      {list.length > shown.length && ` and ${list.length - shown.length} more`}.{tail}
+      {list.length > shown.length && ` ${t('and_more', { n: list.length - shown.length })}`}.{tail}
     </figcaption>
   )
 }
@@ -98,17 +105,23 @@ export function Panel({ chart, ctx, numbers, extra }) {
     <details className={`pnl${chart.wide ? ' wide' : ''}`} id={`p-${chart.key}`} data-chart={chart.key} open={!chart.closed}>
       <summary>
         <span className="k">{chart.code}</span>
-        <h3 className="f">{title}</h3>
+        <h3 className="f" lang={chart.title && uiLang() !== 'en' ? 'en' : undefined}>
+          {title}
+        </h3>
         <span className="x" aria-hidden="true" />
       </summary>
       <div className="bd">
-        {dek && <p className="ch-dek">{dek}</p>}
+        {dek && (
+          <p className="ch-dek" lang={chart.dek && uiLang() !== 'en' ? 'en' : undefined}>
+            {dek}
+          </p>
+        )}
         <ChartBody chart={chart} ctx={ctx} />
         <SourceLine ids={chart.model.sourceIds} ctx={ctx} computed={COMPUTED.has(chart.key)} />
         {extra}
         {numbers && (
           <details className="ch-numbers">
-            <summary>See the numbers</summary>
+            <summary>{t('see_numbers')}</summary>
             {numbers}
           </details>
         )}
@@ -479,8 +492,8 @@ function Pipeline({ m }) {
       </div>
       <Legend
         items={[
-          ...(m.items.some((i) => i.kind === 'firm') ? [['s1', 'Firm']] : []),
-          ...(m.items.some((i) => i.kind === 'not_firm') ? [['soft', 'Not yet firm']] : []),
+          ...(m.items.some((i) => i.kind === 'firm') ? [['s1', t('legend_firm')]] : []),
+          ...(m.items.some((i) => i.kind === 'not_firm') ? [['soft', t('legend_not_firm')]] : []),
           ...(m.withRevenue ? [['neg', 'Reported revenue']] : []),
         ]}
       />
@@ -537,23 +550,23 @@ function Ownership({ m }) {
   let parts = segs.slice(0, 5)
   if (segs.length > 5) {
     const rest = segs.slice(4)
-    parts = [...segs.slice(0, 4), { key: 'other_fold', label: 'Other', pct: rest.reduce((a, s) => a + s.pct, 0) }]
+    parts = [...segs.slice(0, 4), { key: 'other_fold', label: t('other'), pct: rest.reduce((a, s) => a + s.pct, 0) }]
   }
   parts = parts.map((p, i) => ({ ...p, slot: SLOTS[i] }))
   const promoter = m.segments.find((s) => s.key === 'promoter_insider')
   const maxP = Math.max(...m.promoters.map((p) => p.pct), 1)
   return (
     <>
-      <p className="ch-asof">As of {formatMonthYear(m.asOf)}</p>
+      <p className="ch-asof">{t('as_of', { date: formatMonthYear(m.asOf) })}</p>
       <div className="own">
-        <Donut parts={parts} center={promoter ? formatPct(promoter.pct) : null} sub={promoter ? 'promoters' : null} />
+        <Donut parts={parts} center={promoter ? formatPct(promoter.pct) : null} sub={promoter ? t('promoters_sub') : null} />
         <ul className="ol">
           {parts.map((p) => (
             <li key={p.key}>
               <i className={`fill-bg-${p.slot}`} aria-hidden="true" />
               <span>
-                {p.label}
-                {p.key === 'promoter_insider' && m.pledged !== null && <span className="ch-muted"> · {formatPct(m.pledged)} of it pledged</span>}
+                {hasLabel(`cat_${p.key}`) ? t(`cat_${p.key}`) : p.label}
+                {p.key === 'promoter_insider' && m.pledged !== null && <span className="ch-muted"> · {t('pledged_part', { pct: formatPct(m.pledged) })}</span>}
               </span>
               <b>{formatPct(p.pct)}</b>
             </li>
@@ -569,7 +582,7 @@ function Ownership({ m }) {
       </div>
       {m.promoters.length > 0 && (
         <div className="ch-promoters">
-          <h4 className="ch-sub">Promoter holders</h4>
+          <h4 className="ch-sub">{t('promoter_holders')}</h4>
           <div className="ch-hbars" role="list">
             {m.promoters.map((p) => (
               <div key={p.name} role="listitem" className="ch-hrow" data-t={`${p.name}: ${formatPct(p.pct)} (${formatMonthYear(p.asOf)})`}>

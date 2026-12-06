@@ -379,20 +379,34 @@ export async function applyTranslations(study, rows, { lang, accept = (r) => r.s
 
   const c = study.company || {}
   const company = { ...c }
-  for (const f of I18N_FIELDS.study_companies) if (hasText(c[f])) company[f] = t('study_companies', c.id, f, c[f])
+  // __en: fields that kept their English (the renderer marks them lang="en").
+  const keep = (obj, list) => (list.length ? Object.assign(obj, { __en: list }) : obj)
+  const enCo = []
+  for (const f of I18N_FIELDS.study_companies) {
+    if (!hasText(c[f])) continue
+    company[f] = t('study_companies', c.id, f, c[f])
+    if (!use.has(`study_companies|${c.id}|${f}`)) enCo.push(f)
+  }
+  keep(company, enCo)
   const chunks = splitStory(c.story_md)
   if (chunks.length) company.story_md = joinStory(chunks.map((ch) => t('study_companies', c.id, storyField(ch.n), ch.text)))
 
-  const next = { ...study, company }
+  const next = { ...study, company, __lang: lang }
   for (const [table, key] of Object.entries(CHILD_KEY)) {
     if (!Array.isArray(study[key])) continue
     next[key] = study[key].map((r) => {
       if (!r?.id) return r
       const copy = { ...r }
-      for (const f of I18N_FIELDS[table]) if (hasText(r[f])) copy[f] = t(table, r.id, f, r[f])
-      return copy
+      const en = []
+      for (const f of I18N_FIELDS[table]) {
+        if (!hasText(r[f])) continue
+        copy[f] = t(table, r.id, f, r[f])
+        if (!use.has(`${table}|${r.id}|${f}`)) en.push(f)
+      }
+      return keep(copy, en)
     })
   }
+  // KPI labels and segment names: mapped where translated; numbers untouched.
   if (Array.isArray(study.kpi_periods)) next.kpi_periods = study.kpi_periods.map((r) => (r?.metric_key && hasText(r.label) ? { ...r, label: t('kpi_label', c.id, r.metric_key, r.label) } : r))
   if (Array.isArray(study.segment_periods)) {
     next.segment_periods = study.segment_periods.map((r) => (hasText(r?.segment_name) ? { ...r, segment_name: t('segment_name', c.id, unitSlug(r.segment_name), r.segment_name) } : r))

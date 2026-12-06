@@ -6,7 +6,15 @@
 //   dist/company/<slug>/index.html   one page per published study
 //   dist/company/index.html          directory (newest updated first)
 //   dist/company/404.html            "study not found" (netlify.toml serves it)
+//   dist/<lang>/company/<slug>/      translated study (e.g. /ml/company/<slug>/) —
+//                                    only when every REQUIRED_FOR_PAGE unit has a
+//                                    published, fresh translation (i18n.js)
+//   dist/<lang>/company/index.html   directory of the translated studies
 //   dist/sitemap.xml                 study URLs appended; existing entries kept
+//
+// Translations never break or change English output: a translated page
+// that throws is a WARNING and is skipped. English pages change only when
+// a translation exists (hreflang links + the language switcher).
 //
 // Pages are plain HTML: study.css and the web-font CSS are inlined, no React
 // or supabase-js is shipped. Rendering reuses src/components/study/* through
@@ -37,6 +45,7 @@ const FIXTURES = process.argv.includes('--fixtures')
 const IMAGE_REPORT = process.argv.includes('--image-report')
 const OUT = FIXTURES ? resolve(ROOT, 'scratch/site') : resolve(ROOT, 'dist')
 const SITE = 'https://pinex.in'
+const I18N_FONT = '/fonts/NotoSansMalayalam-wght.woff2'
 const SIZE_WARN = 150 * 1024
 const TAG = '[prerender_studies]'
 
@@ -161,24 +170,29 @@ body{background:#0a0c0d;color:#e8e8e4;color-scheme:dark;overflow-x:clip}
 .px-page{max-width:1240px;margin:0 auto;padding:24px 14px}
 `
 
-function topBar() {
+function topBar(o = {}) {
+  const skip = o.skip || 'Skip to content'
   return (
-    '<a class="px-skip" href="#main">Skip to content</a>' +
+    `<a class="px-skip" href="#main">${esc(skip)}</a>` +
     '<header class="px-bar"><nav aria-label="Site">' +
     '<a class="px-mark" href="/" aria-label="PineX home">Pine<span>X</span></a>' +
-    '<a href="/company">Company studies</a>' +
+    `<a href="${esc(o.company || '/company')}">${esc(o.companyLabel || 'Company studies')}</a>` +
     '</nav></header>'
   )
 }
 
 // bar: false leaves out the site top bar (the homepage draws its own header).
-function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body, script, bar = true }) {
+// lang: <html lang>; alternates: [{ hreflang, href }] (hreflang links, only
+// when a translated version exists); extraHead: preload + i18n CSS;
+// barOpts: topBar() text and links for a translated page.
+function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body, script, bar = true, lang = 'en', alternates, extraHead = '', barOpts }) {
   const meta = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${esc(title)}</title>`,
     description ? `<meta name="description" content="${esc(description)}">` : '',
     canonical ? `<link rel="canonical" href="${esc(canonical)}">` : '',
+    ...(alternates || []).map((a) => `<link rel="alternate" hreflang="${esc(a.hreflang)}" href="${esc(a.href)}">`),
     `<meta name="robots" content="${robots || 'index, follow, max-image-preview:large'}">`,
     '<meta name="theme-color" content="#0B0F18">',
     '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
@@ -190,7 +204,7 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
       `<meta property="og:title" content="${esc(og.title || title)}">`,
       description ? `<meta property="og:description" content="${esc(description)}">` : '',
       canonical ? `<meta property="og:url" content="${esc(canonical)}">` : '',
-      '<meta property="og:locale" content="en_IN">',
+      `<meta property="og:locale" content="${lang === 'en' ? 'en_IN' : `${lang}_IN`}">`,
       `<meta name="twitter:card" content="${og.image ? 'summary_large_image' : 'summary'}">`,
       `<meta name="twitter:title" content="${esc(og.title || title)}">`,
       description ? `<meta name="twitter:description" content="${esc(description)}">` : '',
@@ -211,11 +225,12 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
   }
   if (jsonld) meta.push(`<script type="application/ld+json">${jsonLd(jsonld)}</script>`)
   return (
-    '<!doctype html><html lang="en"><head>' +
+    `<!doctype html><html lang="${lang}"><head>` +
     meta.filter(Boolean).join('') +
     fontsHead +
+    extraHead +
     `<style>${CHROME_CSS}${css}</style>` +
-    `</head><body>${bar ? topBar() : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>${script ? `<script>${script}</script>` : ''}</body></html>`
+    `</head><body>${bar ? topBar(barOpts) : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>${script ? `<script>${script}</script>` : ''}</body></html>`
   )
 }
 
@@ -284,6 +299,7 @@ const MIGRATION_FOR = {
   study_chart_settings: ['studies_v8_charts.sql', 'Charts use their default titles'],
   study_dials: ['studies_v9_dials.sql', 'Dials are generated from the data'],
   home_whats_new: ['studies_v4_site_content.sql', "The homepage What's new list is skipped"],
+  study_translations: ['studies_v10_i18n.sql', 'No translated pages are built'],
 }
 async function allIfExists(table, params = {}, load = all) {
   try {
@@ -297,6 +313,9 @@ async function allIfExists(table, params = {}, load = all) {
     throw e
   }
 }
+
+// site_content keys per supported language (rpc site_content_published has no prefix match).
+const I18N_SITE_KEYS = ['ml', 'hi', 'ta'].flatMap((l) => [`i18n.${l}.site.labels`, `i18n.${l}.company.directory`, `i18n.${l}.switcher`])
 
 const groupBy = (rows, key) => {
   const m = new Map()
@@ -332,18 +351,24 @@ async function loadLive(withMediaBase) {
   const entries = await Promise.all(Object.entries(tables).map(async ([k, [t, p, load = all]]) => [k, groupBy((await load(t, p)).filter((r) => ids.has(r.study_company_id)), 'study_company_id')]))
   const child = Object.fromEntries(entries)
 
-  const [mediaRows, seriesRows, links, siteRows, whatsNew] = await Promise.all([
+  const [mediaRows, seriesRows, links, siteRows, whatsNew, translations] = await Promise.all([
     all('study_media'),
     all('study_series', { is_active: 'eq.true', order: 'sort_order,id' }),
     all('study_company_series', { order: 'series_id' }),
     rest('rpc/site_content_published', {}, {
       method: 'POST',
       body: JSON.stringify({
-        p_keys: ['site.labels', 'study.sections', 'site.disclaimer', 'home.sections', 'company.directory', 'home.hero', 'home.value_props', 'site.brand', 'site.nav', 'site.footer'],
+        p_keys: [
+          'site.labels', 'study.sections', 'site.disclaimer', 'home.sections', 'company.directory', 'home.hero', 'home.value_props', 'site.brand', 'site.nav', 'site.footer',
+          // Translations: the published 'i18n.*' keys (one set per supported language).
+          'i18n.languages', ...I18N_SITE_KEYS,
+        ],
       }),
     }),
     // Homepage "What's new": newest first, 8 rows (one page, so rest() not all()).
     allIfExists('home_whats_new', { select: '*', order: 'date.desc.nullslast,id', limit: '8' }, rest),
+    // Published translations only (RLS returns published rows of public studies).
+    allIfExists('study_translations', { status: 'eq.published' }),
   ])
   const media = new Map(mediaRows.map((m) => [m.id, withMediaBase(m, MEDIA_BASE)]))
   const site = Object.fromEntries(siteRows.map((r) => [r.key, r.value]))
@@ -377,7 +402,7 @@ async function loadLive(withMediaBase) {
   const counts = new Map()
   for (const l of links) if (ids.has(l.study_company_id)) counts.set(l.series_id, (counts.get(l.series_id) || 0) + 1)
   const series = seriesRows.map((s) => ({ ...s, image: m(s.image_id), study_count: counts.get(s.id) || 0 })).filter((s) => s.study_count > 0)
-  return { studies, series, site, whatsNew }
+  return { studies, series, site, whatsNew, translations: translations.filter((r) => ids.has(r.study_company_id)) }
 }
 
 // ── Data: fixtures (local test) ───────────────────────────────────────
@@ -437,8 +462,11 @@ async function loadFixtures(server) {
       'site.brand': fx.sampleHome.brand,
       'site.nav': fx.sampleHome.nav,
       'site.footer': fx.sampleHome.footer,
+      ...fx.sampleI18nSite,
     },
     whatsNew: fx.sampleHome.whatsNew,
+    // One study fully translated, one partly (its /ml page must be skipped).
+    translations: JSON.parse(readFileSync(resolve(ROOT, 'src/components/study/__fixtures__/sample-translations.json'), 'utf8')),
   }
 }
 
@@ -571,13 +599,120 @@ try {
   const sizes = []
   const sitemap = []
 
+  // ── translated pages (/ml/company/…) ──
+  // Built FIRST, so the English pages link (hreflang, switcher) only to
+  // translated pages that were actually written. Nothing here is fatal: a
+  // problem is a WARNING and that page is skipped; English is unaffected.
+  const enLabels = C.resolveLabels(site, 'en')
+  const i18nCss = readFileSync(resolve(ROOT, 'src/styles/study-i18n.css'), 'utf8')
+  const langs = (Array.isArray(site['i18n.languages']) ? site['i18n.languages'] : []).filter((l) => l?.enabled && C.i18n.I18N_LANGS.includes(l?.code))
+  const trByStudy = groupBy(data.translations || [], 'study_company_id')
+  const builtLang = new Map() // lang code → Set of slugs with a translated page
+  const langDirs = [] // [{ L, studies }] for the translated directories
+  for (const L of langs) {
+    const code = L.code
+    const prefix = `/${code}`
+    const built = new Set()
+    builtLang.set(code, built)
+    const labelsL = C.resolveLabels(site, code)
+    const sectionsL = { ...(sectionTitles || {}), ...C.resolveSectionTitles(site, code) }
+    const notice = site[`i18n.${code}.switcher`]?.notice
+    const translated = []
+    for (const s of studies) {
+      const c = s.company
+      const slug = c.slug
+      if (!slug) continue
+      try {
+        const rows = (trByStudy.get(c.id) || []).filter((r) => r.lang === code && r.status === 'published')
+        const states = await C.i18n.classify(C.i18n.englishUnits(s), rows, code)
+        const missing = states.filter((x) => C.i18n.isRequiredUnit(x.unit) && x.state !== 'published')
+        if (missing.length) {
+          const what = missing.map((x) => `${x.unit.title || x.unit.field} (${x.state === 'stale' ? 'stale' : 'missing'})`)
+          log(`${code}/company/${slug}: not built — ${missing.length} required text(s) not published and fresh: ${what.slice(0, 12).join(', ')}${what.length > 12 ? ` and ${what.length - 12} more` : ''}`)
+          continue
+        }
+        const { study: tr } = await C.i18n.applyTranslations(s, rows, { lang: code })
+        const tc = tr.company
+        const links = [
+          { lang: 'en', name: 'English', href: `/company/${encodeURIComponent(slug)}` },
+          { lang: code, name: L.name || code, href: `${prefix}/company/${encodeURIComponent(slug)}`, current: true },
+        ]
+        const body = C.withUi({ lang: code, labels: labelsL, prefix }, () =>
+          renderToStaticMarkup(createElement(C.StudyPage, { study: tr, labels: labelsL, sectionTitles: sectionsL, disclaimer: labelsL.disclaimer || disclaimer, lang: code, languages: links, notice })),
+        )
+        if (!body || body.length < 200 || !/<h1\b/.test(body)) throw new Error(`rendered empty (${body?.length ?? 0} bytes)`)
+        const canonical = `${SITE}${prefix}/company/${encodeURIComponent(slug)}`
+        const enUrl = `${SITE}/company/${encodeURIComponent(slug)}`
+        const description = clip(has(tc.summary) ? tc.summary : tc.story_hook || tc.headline || c.name)
+        const image = shareImage(c.hero_image) || shareImage(c.card_image)
+        const pageTitle = C.withUi({ lang: code, labels: labelsL }, () => C.t('study_page_title', { name: c.name }))
+        const page = documentHtml({
+          title: `${pageTitle} | PineX`,
+          description,
+          canonical,
+          lang: code,
+          alternates: [
+            { hreflang: 'en', href: enUrl },
+            { hreflang: code, href: canonical },
+            { hreflang: 'x-default', href: enUrl },
+          ],
+          fontsHead: fonts.head,
+          extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin>`,
+          css: css + i18nCss,
+          barOpts: { company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
+          script: /class="(dial|chip|pnl)|\sdata-t="/.test(body) ? C.TERMINAL_JS : null,
+          og: { type: 'article', title: pageTitle, image, published: c.published_at, modified: c.updated_at },
+          jsonld: {
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: clip(has(tc.headline) ? tc.headline : c.name, 110),
+            description,
+            ...(image ? { image: [image.url] } : {}),
+            ...(c.published_at ? { datePublished: c.published_at } : {}),
+            ...(c.updated_at ? { dateModified: c.updated_at } : {}),
+            author: { '@type': 'Organization', name: 'PineX Research', url: SITE },
+            publisher: { '@type': 'Organization', name: 'PineX Research', url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/pwa-512.png` } },
+            mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+            about: { '@type': 'Organization', name: c.name, ...(has(c.website) ? { url: c.website } : {}) },
+            inLanguage: code,
+            translationOfWork: { '@type': 'Article', '@id': enUrl },
+          },
+          body,
+        })
+        const dir = resolve(OUT, code, 'company', slug)
+        mkdirSync(dir, { recursive: true })
+        writeFileSync(resolve(dir, 'index.html'), page, 'utf8')
+        sizes.push([`${code}/company/${slug}/index.html`, Buffer.byteLength(page)])
+        sitemap.push({ loc: canonical, lastmod: String(c.updated_at || '').slice(0, 10) || null, changefreq: 'weekly', priority: '0.6' })
+        built.add(slug)
+        translated.push(tr)
+      } catch (e) {
+        warn(`${code}/company/${slug}: translated page skipped — ${e?.message || e}`)
+      }
+    }
+    langDirs.push({ L, labelsL, notice, studies: translated })
+    log(`${code}: ${built.size} of ${studies.length} stud${studies.length === 1 ? 'y' : 'ies'} translated`)
+  }
+  /** Switcher links for an English page, or undefined when no translation was built. */
+  const enSwitch = (pathFor, has_) => {
+    const others = langs.filter((L) => has_(L.code))
+    if (!others.length) return undefined
+    return [{ lang: 'en', name: 'English', href: pathFor(''), current: true }, ...others.map((L) => ({ lang: L.code, name: L.name || L.code, href: pathFor(`/${L.code}`) }))]
+  }
+  const enAlternates = (path, has_) => {
+    const others = langs.filter((L) => has_(L.code))
+    if (!others.length) return undefined
+    return [{ hreflang: 'en', href: `${SITE}${path}` }, ...others.map((L) => ({ hreflang: L.code, href: `${SITE}/${L.code}${path}` })), { hreflang: 'x-default', href: `${SITE}${path}` }]
+  }
+
   // ── study pages ──
   for (const s of studies) {
     const c = s.company
     const slug = c.slug
     let html
     try {
-      html = renderToStaticMarkup(createElement(C.StudyPage, { study: s, labels, sectionTitles, disclaimer, lang: 'en' }))
+      const sw = enSwitch((pre) => `${pre}/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
+      html = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw })))
     } catch (e) {
       fatal.push(`${slug || c.id}: render threw — ${e?.stack || e}`)
       continue
@@ -590,12 +725,14 @@ try {
     const description = clip(has(c.summary) ? c.summary : c.story_hook || c.headline || `${c.name}: a PineX company study.`)
     const image = shareImage(c.hero_image) || shareImage(c.card_image)
     const headline = clip(has(c.headline) ? c.headline : c.name, 110)
+    const alternates = enAlternates(`/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
     const page = documentHtml({
       title: `${c.name} — Company Study | PineX`,
       description,
       canonical,
+      alternates,
       fontsHead: fonts.head,
-      css,
+      css: alternates ? css + i18nCss : css,
       // Dials, drawers, chips and tooltips (charts/terminal.js).
       script: /class="(dial|chip|pnl)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null,
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
@@ -638,13 +775,15 @@ try {
   const homeSec = site['home.sections'] || {}
   const dirTitle = dirText.title || 'Company studies'
   const dirIntro = dirText.intro || 'Long-form studies of listed companies: how they started, what they make, how the numbers have moved and what we are watching. Research, not recommendations.'
+  const dirSwitch = enSwitch((pre) => `${pre}/company`, (code) => builtLang.get(code)?.size > 0)
+  const dirAlternates = enAlternates('/company', (code) => builtLang.get(code)?.size > 0)
   const dirBody = renderToStaticMarkup(
     createElement(
       C.StudyLayout,
       { width: 'wide', lang: 'en' },
       createElement(
         C.StudyDirectory,
-        { title: dirTitle, intro: dirIntro, listTitle: dirText.list_title || 'All studies', allLabel: dirText.filter_all || 'All', empty: dirText.empty, studies: dirStudies, labels },
+        { title: dirTitle, intro: dirIntro, listTitle: dirText.list_title || 'All studies', allLabel: dirText.filter_all || 'All', empty: dirText.empty, studies: dirStudies, labels, switcher: dirSwitch ? createElement(C.LangSwitch, { links: dirSwitch }) : null },
         createElement('div', { className: 'wrap secs' }, createElement(C.SeriesList, { title: homeSec.popular_series?.title || 'Series', series, labels })),
       ),
     ),
@@ -653,8 +792,9 @@ try {
     title: `${dirTitle} | PineX`,
     description: clip(dirIntro),
     canonical: `${SITE}/company`,
+    alternates: dirAlternates,
     fontsHead: fonts.head,
-    css,
+    css: dirAlternates ? css + i18nCss : css,
     og: { type: 'website', title: dirTitle, image: shareImage(cards[0]?.card_image) || shareImage(cards[0]?.hero_image) },
     jsonld: {
       '@context': 'https://schema.org',
@@ -724,6 +864,77 @@ try {
     }
   } catch (e) {
     fatal.push(`homepage: render threw — ${e?.stack || e}`)
+  }
+
+  // ── translated directories (/ml/company) ──
+  for (const { L, labelsL, notice, studies: trStudies } of langDirs) {
+    if (!trStudies.length) continue
+    const code = L.code
+    const prefix = `/${code}`
+    try {
+      const dt = { ...dirText, ...(site[`i18n.${code}.company.directory`] || {}) }
+      const title = dt.title || dirTitle
+      const intro = dt.intro || dirIntro
+      const sorted = trStudies.slice().sort(
+        (a, b) => Number(Boolean(b.company.featured)) - Number(Boolean(a.company.featured)) || String(b.company.updated_at || '').localeCompare(String(a.company.updated_at || '')),
+      )
+      const links = [
+        { lang: 'en', name: 'English', href: '/company' },
+        { lang: code, name: L.name || code, href: `${prefix}/company`, current: true },
+      ]
+      const body = C.withUi({ lang: code, labels: labelsL, prefix }, () =>
+        renderToStaticMarkup(
+          createElement(
+            C.StudyLayout,
+            { width: 'wide', lang: code },
+            createElement(C.StudyDirectory, {
+              title,
+              intro,
+              listTitle: dt.list_title || C.t('all_studies'),
+              allLabel: dt.filter_all || 'All',
+              empty: dt.empty,
+              studies: sorted,
+              labels: labelsL,
+              switcher: createElement(C.LangSwitch, { links }),
+              notice: has(notice) ? createElement(C.LangNotice, { text: notice }) : null,
+            }),
+          ),
+        ),
+      )
+      const canonical = `${SITE}${prefix}/company`
+      const page = documentHtml({
+        title: `${title} | PineX`,
+        description: clip(intro),
+        canonical,
+        lang: code,
+        alternates: [
+          { hreflang: 'en', href: `${SITE}/company` },
+          { hreflang: code, href: canonical },
+          { hreflang: 'x-default', href: `${SITE}/company` },
+        ],
+        fontsHead: fonts.head,
+        extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin>`,
+        css: css + i18nCss,
+        barOpts: { company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
+        og: { type: 'website', title, image: shareImage(sorted[0]?.company.card_image) || shareImage(sorted[0]?.company.hero_image) },
+        jsonld: {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: title,
+          url: canonical,
+          inLanguage: code,
+          publisher: { '@type': 'Organization', name: 'PineX Research', url: SITE },
+          hasPart: sorted.map((st) => ({ '@type': 'Article', headline: clip(st.company.headline || st.company.name, 110), url: `${SITE}${prefix}/company/${encodeURIComponent(st.company.slug)}` })),
+        },
+        body,
+      })
+      mkdirSync(resolve(OUT, code, 'company'), { recursive: true })
+      writeFileSync(resolve(OUT, code, 'company/index.html'), page, 'utf8')
+      sizes.push([`${code}/company/index.html`, Buffer.byteLength(page)])
+      sitemap.push({ loc: canonical, lastmod: newestUpdated.slice(0, 10) || null, changefreq: 'weekly', priority: '0.5' })
+    } catch (e) {
+      warn(`${code}/company: translated directory skipped — ${e?.message || e}`)
+    }
   }
 
   // ── 404 ──

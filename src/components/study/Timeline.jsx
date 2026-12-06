@@ -4,6 +4,7 @@ import { hasText, sortedRows } from './data.js'
 import { Section, SourceRef } from './primitives.jsx'
 import { whenLabel } from './labels.js'
 import MediaFigure from './MediaFigure.jsx'
+import { enAttr, enWrap } from './uiText.js'
 
 export default function Timeline({ title, timeline, sourceNumbers, bare }) {
   const rows = sortedRows(timeline).filter((t) => hasText(t?.title))
@@ -24,20 +25,20 @@ export default function Timeline({ title, timeline, sourceNumbers, bare }) {
               {t.is_pull_quote ? (
                 <figure className="st-pullquote">
                   <blockquote>
-                    <p>
+                    <p {...enAttr(t, 'title')}>
                       {t.title}
                       {ref}
                     </p>
                   </blockquote>
-                  {hasText(t.body) && <figcaption>{t.body}</figcaption>}
+                  {hasText(t.body) && <figcaption {...enAttr(t, 'body')}>{t.body}</figcaption>}
                 </figure>
               ) : (
                 <>
-                  <h3>
+                  <h3 {...enAttr(t, 'title')}>
                     {t.title}
                     {ref}
                   </h3>
-                  <Paras text={t.body} />
+                  {enWrap(t, 'body', <Paras text={t.body} />)}
                   <MediaFigure media={t.image} />
                 </>
               )}

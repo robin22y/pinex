@@ -16,6 +16,7 @@ import {
   unitLabel,
 } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
+import { t } from './uiText.js'
 
 const TABLE_ROWS = [
   ['revenue', 'Revenue'],
@@ -89,13 +90,15 @@ export default function FinancialHistory({ title, financial_periods, currency, u
       <div className="st-table-wrap">
         <table>
           <caption>
-            Fiscal years, {last.basis === 'standalone' ? 'standalone' : 'consolidated'}.{' '}
-            {unitLabel(cur, u) || 'Reported figures'}; EPS in {currencySymbol(cur).trim() || 'reporting currency'}.
-            Margins computed by PineX.
+            {t('fy_caption', {
+              basis: last.basis === 'standalone' ? t('basis_standalone') : t('basis_consolidated'),
+              unit: unitLabel(cur, u) || t('reported_figures'),
+              eps: currencySymbol(cur).trim() || t('reporting_currency'),
+            })}
           </caption>
           <thead>
             <tr>
-              <th scope="col">Metric</th>
+              <th scope="col">{t('metric')}</th>
               {series.map((r) => (
                 <th key={r.period_end} scope="col">
                   {fiscalLabel(r)}

@@ -12,6 +12,7 @@ import { Markdown } from './markdown.jsx'
 import { fySeries, hasText } from './data.js'
 import { formatDate } from './format.js'
 import { BYLINE } from './labels.js'
+import { enAttr, t, uiLang } from './uiText.js'
 import { Panel, PlainPanel, Tape } from './charts/Charts.jsx'
 import { basisLabel, lastFiling } from './charts/dials.js'
 import FinancialHistory from './FinancialHistory.jsx'
@@ -26,13 +27,57 @@ const pad2 = (i) => String(i).padStart(2, '0')
 
 // ── Header bar + headline ───────────────────────────────────────────────
 
-export function TermBar({ company, study }) {
+/**
+ * "English | മലയാളം": links: [{ lang, name, href, current }]. Renders
+ * nothing unless another language version exists (2+ links).
+ */
+export function LangSwitch({ links }) {
+  if (!links || links.length < 2) return null
+  return (
+    <nav className="lsw" aria-label={t('language')}>
+      {links.map((l, i) => (
+        <span key={l.lang}>
+          {i > 0 && <span aria-hidden="true"> | </span>}
+          {l.current ? (
+            <span lang={l.lang} aria-current="page">
+              {l.name}
+            </span>
+          ) : (
+            <a href={l.href} lang={l.lang} hrefLang={l.lang}>
+              {l.name}
+            </a>
+          )}
+        </span>
+      ))}
+    </nav>
+  )
+}
+
+/** The notice under the header bar on a translated page (plain text). */
+export function LangNotice({ text }) {
+  if (!hasText(text)) return null
+  return (
+    <div className="wrap lnotice" role="note">
+      <p>{text}</p>
+    </div>
+  )
+}
+
+/** Splits a long dial sub-text into 2 lines at the space nearest the middle (no truncation). */
+function twoLines(text) {
+  const mid = text.length / 2
+  let best = -1
+  for (let i = 0; i < text.length; i++) if (text[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i
+  return best < 0 ? [text] : [text.slice(0, best), text.slice(best + 1)]
+}
+
+export function TermBar({ company, study, switcher }) {
   const c = company || {}
   const facts = [
     [c.exchange || null, c.name],
-    ['SECTOR', c.sector || c.industry],
-    ['BASIS', basisLabel(study)],
-    ['LAST FILING', lastFiling(study)],
+    [t('bar_sector'), c.sector || c.industry],
+    [t('bar_basis'), basisLabel(study)],
+    [t('bar_last_filing'), lastFiling(study)],
   ].filter(([, v]) => hasText(v))
   return (
     <div className="bar">
@@ -43,6 +88,7 @@ export function TermBar({ company, study }) {
             {k && <span className="lab">{k}</span>} <span className="v">{v}</span>
           </span>
         ))}
+        {switcher}
       </div>
     </div>
   )
@@ -86,9 +132,19 @@ export function DialFace({ d, mini }) {
       <text className="dv" x="50" y="56" textAnchor="middle" fontSize={fs}>
         {v}
       </text>
-      {!mini && d.sub_text && (
+      {!mini && d.sub_text && uiLang() === 'en' && (
         <text className="ds" x="50" y="70" textAnchor="middle">
           {d.sub_text.length > 18 ? `${d.sub_text.slice(0, 17)}…` : d.sub_text}
+        </text>
+      )}
+      {/* Other languages: never truncate; a long sub-text wraps to 2 lines. */}
+      {!mini && d.sub_text && uiLang() !== 'en' && (
+        <text className="ds" x="50" y={d.sub_text.length > 18 ? 67 : 70} textAnchor="middle" {...enAttr(d, 'sub_text')}>
+          {(d.sub_text.length > 18 ? twoLines(d.sub_text) : [d.sub_text]).map((line, i) => (
+            <tspan key={i} x="50" dy={i ? 8 : 0}>
+              {line}
+            </tspan>
+          ))}
         </text>
       )}
     </svg>
@@ -100,33 +156,39 @@ export function DialRow({ dials, ctx }) {
   return (
     <section className="wrap dialrow" aria-labelledby="dials-h">
       <h2 id="dials-h" className="sr-only">
-        Key numbers
+        {t('key_numbers')}
       </h2>
       <div className={`dials n${dials.length}`}>
         {dials.map((d, i) => (
           <button key={d.code} type="button" className="dial" id={`dial-${d.code}`} data-code={d.code} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`dr-${d.code}`}>
             <DialFace d={d} />
-            <span className="t">{d.label}</span>
+            <span className="t" {...enAttr(d, 'label')}>
+              {d.label}
+            </span>
           </button>
         ))}
       </div>
       {dials.map((d, i) => (
         <div key={d.code} className="drawer" id={`dr-${d.code}`} role="region" aria-labelledby={`dr-${d.code}-h`} hidden={i !== 0} data-panel={d.chart_key ? `p-${d.chart_key}` : undefined}>
           <div className="tx">
-            <h3 id={`dr-${d.code}-h`}>
+            <h3 id={`dr-${d.code}-h`} {...enAttr(d, 'label')}>
               {d.code} · {d.label.toUpperCase()}
             </h3>
             <div className="big">{d.value_text}</div>
-            {d.sub_text && <p className="sub">{d.sub_text}</p>}
-            {d.note && <p>{d.note}</p>}
+            {d.sub_text && (
+              <p className="sub" {...enAttr(d, 'sub_text')}>
+                {d.sub_text}
+              </p>
+            )}
+            {d.note && <p {...enAttr(d, 'note')}>{d.note}</p>}
             {d.source_id && ctx.sourceNumbers?.get(d.source_id) && (
               <p className="src">
-                Source: <a href={`#src-${d.source_id}`}>[{ctx.sourceNumbers.get(d.source_id)}] {ctx.sourceTitles?.get(d.source_id) || ''}</a>
+                {t('source')}: <a href={`#src-${d.source_id}`}>[{ctx.sourceNumbers.get(d.source_id)}] {ctx.sourceTitles?.get(d.source_id) || ''}</a>
               </p>
             )}
             {d.chart_key && (
               <a className="go" href={`#p-${d.chart_key}`}>
-                Open full panel ↓
+                {t('open_panel')}
               </a>
             )}
           </div>
@@ -146,7 +208,7 @@ function Chips({ chips, firstDial }) {
   if (!chips?.length) return null
   return (
     <div className="chips">
-      <span className="m">SEE DATA</span>
+      <span className="m">{t('see_data')}</span>
       {chips.map((c) =>
         c.kind === 'dial' ? (
           <button key={`d-${c.target}`} type="button" className="chip" data-dial={c.target} aria-controls={`dr-${c.target}`} aria-expanded={c.target === firstDial ? 'true' : 'false'}>
@@ -168,13 +230,13 @@ export function StoryChapters({ story, title, company, readingMinutes, labels, f
   const L = labels || {}
   const updated = c.updated_at || c.reviewed_at || c.published_at
   const minutes = c.read_time_minutes ?? readingMinutes
-  const meta = [BYLINE, minutes ? `${minutes} min read` : null, updated ? `${hasText(L.updated) ? L.updated : 'Updated'} ${formatDate(updated)}` : null].filter(Boolean)
+  const meta = [BYLINE, minutes ? t('min_read', { n: minutes }) : null, updated ? `${hasText(L.updated) ? L.updated : t('updated')} ${formatDate(updated)}` : null].filter(Boolean)
   const n = story.chapters.length
-  const label = (hasText(title) ? title : 'Story').toUpperCase()
+  const label = (hasText(title) ? title : t('story')).toUpperCase()
   return (
-    <section className="wrap story" id="story" aria-label={hasText(title) ? title : 'Story'}>
+    <section className="wrap story" id="story" aria-label={hasText(title) ? title : t('story')}>
       <div className="sh">
-        <b>{n > 1 ? `${label} · ${n} CHAPTERS` : label}</b>
+        <b>{n > 1 ? t('chapters', { title: label, n }) : label}</b>
         <span>{meta.join(' · ')}</span>
       </div>
       {story.lead && (story.lead.body || story.lead.chips?.length) && (
@@ -235,7 +297,7 @@ function ExtraPanel({ item, p }) {
       <>
         {small}
         <details className="ch-numbers" open={fySeries(s).length < 2}>
-          <summary>See the numbers</summary>
+          <summary>{t('see_numbers')}</summary>
           {table}
         </details>
       </>
@@ -262,8 +324,8 @@ export function DataGrid({ items, p }) {
   return (
     <section className="wrap data" id="data" aria-labelledby="data-h">
       <div className="sh">
-        <h2 id="data-h">DATA · ALL PANELS</h2>
-        <span>Tap a panel header to collapse or expand</span>
+        <h2 id="data-h">{t('data_title')}</h2>
+        <span>{t('data_hint')}</span>
       </div>
       <div className="grid">
         {items.map((it) =>

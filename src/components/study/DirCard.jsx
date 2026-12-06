@@ -21,6 +21,7 @@ import { hasText } from './data.js'
 import { formatDate, isoDate } from './format.js'
 import { fillTemplate, hasCardMedia, mediaSources, objectPosition, studyHref } from './media.js'
 import DataTile from './DataTile.jsx'
+import { enAttr, uiPrefix } from './uiText.js'
 
 const pick = (...vals) => vals.find((v) => hasText(v)) ?? null
 
@@ -64,7 +65,7 @@ function cardImage(company) {
 
 export default function DirCard({ company, dial, labels, lead = false, sizes, headingLevel }) {
   const c = company || {}
-  const href = studyHref(c.slug)
+  const href = c.slug ? `${uiPrefix()}${studyHref(c.slug)}` : null
   if (!href || !hasText(c.name)) return null
   const image = cardImage(c)
   const line = [c.exchange, c.sector || c.industry].filter((x) => hasText(x)).join(' · ')
@@ -99,7 +100,7 @@ export default function DirCard({ company, dial, labels, lead = false, sizes, he
         {summary && <p className="dc-sum">{summary}</p>}
         {dial && hasText(dial.value_text) && (
           <p className="dc-fig">
-            <b>{dial.value_text}</b> <span>{dial.label}</span>
+            <b>{dial.value_text}</b> <span {...enAttr(dial, 'label')}>{dial.label}</span>
           </p>
         )}
         {(readTime || showUpdated) && (

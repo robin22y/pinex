@@ -19,13 +19,18 @@
  *   sectionTitles  site_content 'study.sections' value ({ <section id>: title });
  *                  missing keys fall back to DEFAULT_SECTION_TITLES
  *   disclaimer     site_content 'site.disclaimer' text
+ *   lang           page language ('en', 'ml'); chrome text comes from
+ *                  uiText.t() inside a withUi() render
+ *   languages      [{ lang, name, href, current }] — the switcher (only
+ *                  when another language version exists)
+ *   notice         text under the header bar on a translated page
  *
  * The inline script for dials, drawers, chips and tooltips is
  * charts/terminal.js (TERMINAL_JS); the prerender adds it to the page.
  */
 import { DEFAULT_SECTION_TITLES, numberSources, readingMinutes, sourceRows } from './data.js'
 import StudyLayout from './StudyLayout.jsx'
-import { DataGrid, DialRow, StoryChapters, TermBar, TermHead } from './Terminal.jsx'
+import { DataGrid, DialRow, LangNotice, LangSwitch, StoryChapters, TermBar, TermHead } from './Terminal.jsx'
 import { terminalModel } from './charts/page.js'
 import FoundersSection from './Founders.jsx'
 import ProductsList from './Products.jsx'
@@ -38,7 +43,7 @@ import CentralQuestion from './CentralQuestion.jsx'
 import SourcesList from './SourcesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
 
-export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang }) {
+export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice }) {
   const s = study || {}
   const c = s.company || {}
   const numbered = numberSources(s.sources)
@@ -53,7 +58,8 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
 
   return (
     <StudyLayout lang={lang}>
-      <TermBar company={c} study={s} />
+      <TermBar company={c} study={s} switcher={<LangSwitch links={languages} />} />
+      <LangNotice text={notice} />
       <TermHead company={c} tape={m.tape} />
       <DialRow dials={m.dials} ctx={ctx} />
       <StoryChapters story={m.story} title={T['story']} company={c} readingMinutes={readingMinutes(s)} labels={labels} firstDial={m.dials[0]?.code} />

@@ -190,16 +190,49 @@ function dateParts(value) {
   return { y: Number(m[1]), m: month, d: Number(m[3]) }
 }
 
-/** "8 Nov 2026". Reads the YYYY-MM-DD part only, so no timezone drift. */
-export function formatDate(value) {
+// Page language for dates (set by uiText.withUi around a static render).
+// English keeps the hand-rolled format; other languages use Intl with
+// Western digits (e.g. ml-IN: "8 നവംബർ 2026").
+let FORMAT_LANG = 'en'
+export function setFormatLang(lang) {
+  FORMAT_LANG = lang || 'en'
+}
+const INTL_DATE = new Map()
+function intlDate(p, withDay) {
+  const key = `${FORMAT_LANG}|${withDay}`
+  if (!INTL_DATE.has(key)) {
+    INTL_DATE.set(
+      key,
+      new Intl.DateTimeFormat(`${FORMAT_LANG}-IN-u-nu-latn`, withDay ? { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } : { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+    )
+  }
+  return INTL_DATE.get(key).format(new Date(Date.UTC(p.y, p.m - 1, p.d)))
+}
+
+/** "8 Nov 2026" — always English (terminal codes, generated English text). */
+export function formatDateEn(value) {
   const p = dateParts(value)
   return p ? `${p.d} ${MONTHS[p.m - 1]} ${p.y}` : DASH
 }
 
-/** "Nov 2026" */
-export function formatMonthYear(value) {
+/** "Nov 2026" — always English. */
+export function formatMonthYearEn(value) {
   const p = dateParts(value)
   return p ? `${MONTHS[p.m - 1]} ${p.y}` : DASH
+}
+
+/** "8 Nov 2026" (page language). Reads the YYYY-MM-DD part only, so no timezone drift. */
+export function formatDate(value) {
+  const p = dateParts(value)
+  if (!p) return DASH
+  return FORMAT_LANG === 'en' ? formatDateEn(value) : intlDate(p, true)
+}
+
+/** "Nov 2026" (page language) */
+export function formatMonthYear(value) {
+  const p = dateParts(value)
+  if (!p) return DASH
+  return FORMAT_LANG === 'en' ? formatMonthYearEn(value) : intlDate(p, false)
 }
 
 /** "2026-11-08" for <time dateTime>. */

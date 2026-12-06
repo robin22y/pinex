@@ -6,6 +6,7 @@
 import { byPeriodAsc, pickBasis, segmentRows } from './data.js'
 import { fiscalLabel, formatFigure, formatPct, margin, toNum, unitLabel } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
+import { t } from './uiText.js'
 
 export default function SegmentTable({ title, segment_periods, currency, unit, sourceNumbers, periods = 3, bare }) {
   const all = segmentRows({ segment_periods })
@@ -31,17 +32,17 @@ export default function SegmentTable({ title, segment_periods, currency, unit, s
       <div className="st-table-wrap">
         <table>
           <caption>
-            Segment revenue, {unitLabel(cur, u) || 'reported figures'} ({basis}). Share and margin computed by PineX.
+            {t('segment_caption', { unit: unitLabel(cur, u) || t('chart_reported_figures', null, 'reported figures'), basis })}
           </caption>
           <thead>
             <tr>
-              <th scope="col">Segment</th>
+              <th scope="col">{t('segment')}</th>
               {periodEnds.map((end) => (
                 <th key={end} scope="col">
                   {labelFor(end)}
                 </th>
               ))}
-              <th scope="col">Share, {labelFor(latestEnd)}</th>
+              <th scope="col">{t('share_at', { period: labelFor(latestEnd) })}</th>
               {hasEbit && <th scope="col">EBIT, {labelFor(latestEnd)}</th>}
               {hasEbit && <th scope="col">EBIT margin</th>}
             </tr>

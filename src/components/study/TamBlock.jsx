@@ -7,6 +7,7 @@ import { arr, hasText, sortedRows } from './data.js'
 import { formatAmount, formatNumber, toNum } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
 import { ESTIMATE_LABELS, LEVEL_LABELS } from './labels.js'
+import { enAttr, t as tl } from './uiText.js'
 
 function inputValue(inp) {
   const n = toNum(inp?.value)
@@ -34,7 +35,7 @@ export default function TamBlock({ title, tam, sourceNumbers }) {
                   <span className="st-badge">{ESTIMATE_LABELS[t.estimate_type]}</span>
                 )}
               </p>
-              <h3>
+              <h3 {...enAttr(t, 'market')}>
                 {t.market}
                 {hasText(t.geography) ? `, ${t.geography}` : ''}
                 <SourceRef id={t.source_id} sourceNumbers={sourceNumbers} />
@@ -42,7 +43,7 @@ export default function TamBlock({ title, tam, sourceNumbers }) {
               <dl className="st-dl">
                 {inputs.length > 0 && (
                   <>
-                    <dt>Inputs</dt>
+                    <dt>{tl('inputs')}</dt>
                     <dd>
                       <ul>
                         {inputs.map((inp, j) => (
@@ -57,7 +58,7 @@ export default function TamBlock({ title, tam, sourceNumbers }) {
                 )}
                 {hasText(t.calculation) && (
                   <>
-                    <dt>Calculation</dt>
+                    <dt>{tl('calculation')}</dt>
                     <dd>
                       <Paras text={t.calculation} />
                     </dd>
@@ -65,7 +66,7 @@ export default function TamBlock({ title, tam, sourceNumbers }) {
                 )}
                 {result && (
                   <>
-                    <dt>Result</dt>
+                    <dt>{tl('result')}</dt>
                     <dd>
                       <strong className="st-num">{result}</strong>
                       {toNum(t.as_of_year) !== null ? ` (${t.as_of_year})` : ''}
@@ -74,8 +75,8 @@ export default function TamBlock({ title, tam, sourceNumbers }) {
                 )}
                 {hasText(t.notes) && (
                   <>
-                    <dt>Notes</dt>
-                    <dd>
+                    <dt>{tl('notes')}</dt>
+                    <dd {...enAttr(t, 'notes')}>
                       <Paras text={t.notes} />
                     </dd>
                   </>

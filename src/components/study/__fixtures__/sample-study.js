@@ -521,3 +521,31 @@ export const sampleHome = {
     { id: 'se3', slug: 'retired', name: 'Retired series', description: 'Must not render.', is_active: false },
   ],
 }
+
+// Translation site content (studies_v10_i18n.sql) for the prerender fixtures:
+// Malayalam enabled, a few chrome labels, the directory text and the notice.
+export const sampleI18nSite = {
+  'i18n.languages': [{ code: 'ml', name: 'മലയാളം', name_en: 'Malayalam', enabled: true, path_prefix: '/ml', font: 'Noto Sans Malayalam' }],
+  'i18n.ml.site.labels': {
+    see_data: 'ഡാറ്റ കാണുക',
+    updated: 'പുതുക്കിയത്',
+    min_read: '{n} മിനിറ്റ് വായന',
+    key_numbers: 'പ്രധാന സംഖ്യകൾ',
+    chapters: '{title} · {n} അധ്യായങ്ങൾ',
+    data_title: 'ഡാറ്റ · എല്ലാ പാനലുകളും',
+    data_hint: 'ചുരുക്കാനോ തുറക്കാനോ പാനലിന്റെ തലക്കെട്ടിൽ തൊടുക',
+    see_numbers: 'സംഖ്യകൾ കാണുക',
+    open_panel: 'പൂർണ്ണ പാനൽ തുറക്കുക ↓',
+    nav_company_studies: 'കമ്പനി പഠനങ്ങൾ',
+    dir_company_studies: 'കമ്പനി പഠനങ്ങൾ',
+    study_page_title: '{name} — കമ്പനി പഠനം',
+    all_studies: 'എല്ലാ പഠനങ്ങളും',
+    study_count_one: '{n} പഠനം',
+    study_count_many: '{n} പഠനങ്ങൾ',
+    'section.story': 'കഥ',
+    'section.risks': 'അപകടസാധ്യതകൾ',
+    'section.watching': 'ഞങ്ങൾ ശ്രദ്ധിക്കുന്നത്',
+  },
+  'i18n.ml.company.directory': { title: 'കമ്പനി പഠനങ്ങൾ', intro: 'ലിസ്റ്റ് ചെയ്ത കമ്പനികളെക്കുറിച്ചുള്ള വിശദമായ പഠനങ്ങൾ. ഗവേഷണം മാത്രം, ശുപാർശകളല്ല.' },
+  'i18n.ml.switcher': { notice: 'ഇത് ഇംഗ്ലീഷ് പഠനത്തിന്റെ മലയാളം പതിപ്പാണ്. സംഖ്യകളും സാമ്പത്തിക പദങ്ങളും ഇംഗ്ലീഷിലെ പോലെ തന്നെ.' },
+}

@@ -8,7 +8,7 @@
  * admin "Generate defaults" button saves the same defaults as editable rows.
  */
 import { arr, financialSeries, hasText, kpiRows, latestRevisions, monthIndex, shKey } from '../series.js'
-import { currencySymbol, fiscalLabel, formatDate, formatFigure, formatMonthYear, formatNumber, formatPct, givenDecimals, kpiUnit, toNum } from '../format.js'
+import { currencySymbol, fiscalLabel, formatDateEn, formatFigure, formatMonthYearEn, formatNumber, formatPct, givenDecimals, kpiUnit, toNum } from '../format.js'
 import { CHART_KEYS } from './keys.js'
 
 const n = toNum
@@ -151,17 +151,17 @@ export function defaultDials(study) {
     const share = n(r.equity) > 0 && d >= 0 ? d / (d + n(r.equity)) : null
     push({
       code: 'DEBT',
-      label: `Borrowings ${formatMonthYear(r.period_end)}, ${u.label}`,
+      label: `Borrowings ${formatMonthYearEn(r.period_end)}, ${u.label}`,
       value_text: fig(d, u),
-      sub_text: formatMonthYear(r.period_end),
+      sub_text: formatMonthYearEn(r.period_end),
       ring_kind: share === null ? 'none' : 'share',
       ring_value: share,
       color_slot: 2,
       chart_key: 'balance',
       note:
         share === null
-          ? `Total borrowings at ${formatMonthYear(r.period_end)}. No ring: equity is not on file.`
-          : `Total borrowings at ${formatMonthYear(r.period_end)}, against equity of ${fig(r.equity, u)}. The ring shows debt as a share of debt plus equity: ${formatPct(share * 100, 0)}. PineX calculation.`,
+          ? `Total borrowings at ${formatMonthYearEn(r.period_end)}. No ring: equity is not on file.`
+          : `Total borrowings at ${formatMonthYearEn(r.period_end)}, against equity of ${fig(r.equity, u)}. The ring shows debt as a share of debt plus equity: ${formatPct(share * 100, 0)}. PineX calculation.`,
       source_id: r.source_id || null,
     })
   }
@@ -193,14 +193,14 @@ export function defaultDials(study) {
     const pledged = n(r.pledged_pct)
     push({
       code: 'HDS',
-      label: `Promoter holding ${formatMonthYear(r.period_end)}`,
+      label: `Promoter holding ${formatMonthYearEn(r.period_end)}`,
       value_text: formatPct(n(r.pct)),
-      sub_text: formatMonthYear(r.period_end),
+      sub_text: formatMonthYearEn(r.period_end),
       ring_kind: 'share',
       ring_value: clamp01(n(r.pct) / 100),
       color_slot: 5,
       chart_key: 'ownership',
-      note: `Promoters and the promoter group held ${formatPct(n(r.pct))} of the shares at ${formatMonthYear(r.period_end)}${pledged > 0 ? `; ${formatPct(pledged)} of that holding was pledged` : ''}. The ring shows the holding.`,
+      note: `Promoters and the promoter group held ${formatPct(n(r.pct))} of the shares at ${formatMonthYearEn(r.period_end)}${pledged > 0 ? `; ${formatPct(pledged)} of that holding was pledged` : ''}. The ring shows the holding.`,
       source_id: r.source_id || null,
     })
   }
@@ -259,6 +259,9 @@ export function studyDials(study) {
     .filter((d) => d && DIAL_CODE_RE.test(String(d.code || '')) && hasText(d.label) && hasText(d.value_text))
     .slice()
     .sort((a, b) => (n(a.sort_order) ?? 0) - (n(b.sort_order) ?? 0))
+  // On a translated page (study.__lang, set by i18n.applyTranslations) the
+  // generated default dials are English: mark them so they render lang="en".
+  const generated = !rows.length && study?.__lang && study.__lang !== 'en'
   const list = rows.length ? rows : defaultDials(study)
   const seen = new Set()
   return list
@@ -278,6 +281,7 @@ export function studyDials(study) {
         chart_key: CHART_KEYS.includes(d.chart_key) ? d.chart_key : null,
         note: hasText(d.note) ? d.note.trim() : null,
         source_id: d.source_id || null,
+        ...(generated ? { __en: ['label', 'sub_text', 'note'] } : d.__en ? { __en: d.__en } : {}),
       }
     })
 }
@@ -328,7 +332,7 @@ export function tapeItems(study) {
     const yr = String(fiscalLabel(lf)).toUpperCase()
     if (n(lf.revenue) !== null) items.push({ code: `REV ${yr}`, value: fig(lf.revenue, u), change: yoy(lf.revenue, prev?.revenue) })
     if (n(lf.cfo) !== null) items.push({ code: `OCF ${yr}`, value: fig(lf.cfo, u), change: null, neg: n(lf.cfo) < 0 })
-    const end = formatMonthYear(lf.period_end).toUpperCase().replace(' 20', '')
+    const end = formatMonthYearEn(lf.period_end).toUpperCase().replace(' 20', '')
     if (n(lf.total_debt) !== null) items.push({ code: `DEBT ${end}`, value: fig(lf.total_debt, u), change: yoy(lf.total_debt, prev?.total_debt) })
   }
   const byMetric = new Map()
@@ -354,7 +358,7 @@ export function lastFiling(study) {
   const date = dates[dates.length - 1]
   const all = financialSeries(study?.financial_periods, 'Q')
   const lq = all[all.length - 1] || financialSeries(study?.financial_periods, 'FY').slice(-1)[0]
-  const parts = [lq ? fiscalLabel(lq) : null, date ? formatDate(date) : null].filter(Boolean)
+  const parts = [lq ? fiscalLabel(lq) : null, date ? formatDateEn(date) : null].filter(Boolean)
   return parts.length ? parts.join(' · ') : null
 }
 

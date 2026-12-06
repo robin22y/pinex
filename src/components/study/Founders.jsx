@@ -9,6 +9,7 @@ import { Paras } from './markdown.jsx'
 import { hasText, sortedRows } from './data.js'
 import MediaFigure from './MediaFigure.jsx'
 import { Section, SourceRef } from './primitives.jsx'
+import { enAttr, t } from './uiText.js'
 
 export function FounderCard({ founder, sourceNumbers }) {
   const f = founder || {}
@@ -23,27 +24,31 @@ export function FounderCard({ founder, sourceNumbers }) {
             {f.name}
             <SourceRef id={f.source_id} sourceNumbers={sourceNumbers} />
           </h3>
-          {hasText(role) && <p className="st-small">{role}</p>}
+          {hasText(role) && (
+            <p className="st-small" {...enAttr(f, 'current_role')}>
+              {role}
+            </p>
+          )}
         </div>
       </div>
       {(hasText(f.education) || hasText(f.previous_career) || hasText(f.founding_story)) && (
           <dl className="st-dl">
             {hasText(f.education) && (
               <>
-                <dt>Education</dt>
-                <dd>{f.education}</dd>
+                <dt>{t('education')}</dt>
+                <dd {...enAttr(f, 'education')}>{f.education}</dd>
               </>
             )}
             {hasText(f.previous_career) && (
               <>
-                <dt>Before this</dt>
-                <dd>{f.previous_career}</dd>
+                <dt>{t('before_this')}</dt>
+                <dd {...enAttr(f, 'previous_career')}>{f.previous_career}</dd>
               </>
             )}
             {hasText(f.founding_story) && (
               <>
-                <dt>How it started</dt>
-                <dd>
+                <dt>{t('how_it_started')}</dt>
+                <dd {...enAttr(f, 'founding_story')}>
                   <Paras text={f.founding_story} />
                 </dd>
               </>

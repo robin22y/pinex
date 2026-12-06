@@ -18,6 +18,7 @@
 import { hasText } from './data.js'
 import { studyDials } from './charts/dials.js'
 import DirCard from './DirCard.jsx'
+import { t } from './uiText.js'
 
 const byLead = (a, b) =>
   Number(Boolean(b.company.featured)) - Number(Boolean(a.company.featured)) ||
@@ -62,7 +63,7 @@ function SectorFilter({ sectors, allLabel }) {
   )
 }
 
-export default function StudyDirectory({ title, intro, listTitle, empty, allLabel, studies, labels, children }) {
+export default function StudyDirectory({ title, intro, listTitle, empty, allLabel, studies, labels, switcher, notice, children }) {
   const rows = (studies || []).filter((s) => s?.company?.slug && hasText(s.company.name)).slice().sort(byLead)
   const [lead, ...rest] = rows
   const sectors = [...new Map(rest.map((s) => sectorOf(s.company)).filter(Boolean).map((n) => [sectorKey(n), n])).entries()]
@@ -76,23 +77,23 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
         <div className="wrap">
           <span className="code">PINEX</span>
           <span>
-            <span className="lab">RESEARCH</span> <span className="v">Company studies</span>
+            <span className="lab">{t('dir_research')}</span> <span className="v">{t('dir_company_studies')}</span>
           </span>
           <span>
-            <span className="lab">STUDIES</span> <span className="v">{rows.length}</span>
+            <span className="lab">{t('dir_studies')}</span> <span className="v">{rows.length}</span>
           </span>
+          {switcher}
         </div>
       </div>
+      {notice}
       <header className="wrap hd">
         <h1>{title}</h1>
         {hasText(intro) && <p>{intro}</p>}
       </header>
       <section className="wrap data dir-sec" aria-labelledby="dir-h">
         <div className="sh">
-          <h2 id="dir-h">{(listTitle || 'All studies').toUpperCase()}</h2>
-          <span>
-            {rows.length} {rows.length === 1 ? 'study' : 'studies'}
-          </span>
+          <h2 id="dir-h">{(listTitle || t('all_studies')).toUpperCase()}</h2>
+          <span>{t(rows.length === 1 ? 'study_count_one' : 'study_count_many', { n: rows.length })}</span>
         </div>
         {lead ? (
           <>
@@ -116,7 +117,7 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
             )}
           </>
         ) : (
-          <p className="empty">{empty || 'The first studies are on their way.'}</p>
+          <p className="empty">{empty || t('dir_empty')}</p>
         )}
       </section>
       {children}
