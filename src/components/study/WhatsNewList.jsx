@@ -25,23 +25,26 @@ export default function WhatsNewList({ title, items, labels }) {
           const kind = L[`kind_${it.kind}`]
           return (
             <li key={it.id ?? i}>
-              <Icon name={it.icon_key} size={18} />
-              <div>
-                <p className="st-meta">
-                  {[
-                    it.date ? (
-                      <time key="d" dateTime={isoDate(it.date)}>
-                        {formatDate(it.date)}
-                      </time>
-                    ) : null,
-                    hasText(kind) ? <span key="k">{kind}</span> : null,
-                    hasText(it.study_name) ? <span key="s">{it.study_name}</span> : null,
-                  ]
-                    .filter(Boolean)
-                    .flatMap((el, j) => (j ? [' · ', el] : [el]))}
+              <time className="st-wn-date" dateTime={it.date ? isoDate(it.date) : undefined}>
+                {it.date ? formatDate(it.date) : ''}
+              </time>
+              <div className="st-wn-body">
+                <p className="st-wn-title">
+                  {hasText(it.icon_key) && (
+                    <span className="st-wn-ic">
+                      <Icon name={it.icon_key} size={16} />
+                    </span>
+                  )}
+                  {hasText(it.study_name) && (
+                    <>
+                      <strong>{it.study_name}</strong>
+                      {' · '}
+                    </>
+                  )}
+                  {href ? <a href={href}>{it.title}</a> : it.title}
                 </p>
-                <p className="st-whatsnew-title">{href ? <a href={href}>{it.title}</a> : it.title}</p>
               </div>
+              {hasText(kind) && <span className="st-wn-kind">{kind}</span>}
             </li>
           )
         })}
