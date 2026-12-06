@@ -568,3 +568,123 @@ export async function lastBuildInfo() {
   const r = await wrap('Loading last build time', supabase.from('site_content').select('value, updated_at').eq('key', 'system.last_build_hook').maybeSingle())
   return { data: r.data?.value || null, error: r.error }
 }
+
+// ── Homepage content (site_content home.* / site.*) ─────────────────────
+
+/** Keys the Homepage tab edits. Each row: value (live), draft_value (unpublished edits). */
+export const HOME_KEYS = ['site.brand', 'site.nav', 'home.hero', 'home.value_props', 'home.sections', 'site.footer', 'site.disclaimer']
+
+/**
+ * → { data: { rows: { key: { value, status, draft_value, updated_at } }, labels }, error }
+ * A key with no row is simply absent from rows.
+ */
+export async function loadHomeContent() {
+  const r = await wrap(
+    'Loading homepage content',
+    supabase.from('site_content').select('key, value, status, draft_value, updated_at').in('key', [...HOME_KEYS, 'site.labels']),
+  )
+  if (r.error) return { data: null, error: r.error }
+  const rows = {}
+  let labels
+  for (const row of r.data || []) {
+    if (row.key === 'site.labels') labels = row.status === 'published' ? row.value : undefined
+    else rows[row.key] = row
+  }
+  return { data: { rows, labels }, error: null }
+}
+
+/**
+ * Save unpublished edits. drafts = { key: value | null }: a value is stored
+ * in draft_value (the live value is not touched); null clears draft_value.
+ * A key with no row yet is created with status 'draft', so the public site
+ * (which reads published rows only) does not see it until it is published.
+ */
+export async function saveHomeDraft(drafts, rows) {
+  const errors = []
+  for (const [key, draft] of Object.entries(drafts)) {
+    const r = rows?.[key]
+      ? await wrap(`Saving draft of ${key}`, supabase.from('site_content').update({ draft_value: draft }).eq('key', key))
+      : draft === null
+        ? { error: null }
+        : await wrap(`Saving draft of ${key}`, supabase.from('site_content').insert({ key, value: draft, status: 'draft', draft_value: draft }))
+    if (r.error) errors.push(r.error)
+  }
+  return { data: errors.length ? null : true, error: errors.length ? errors.join('\n') : null }
+}
+
+/**
+ * Publish: for each key, value = the given value, status = 'published',
+ * draft_value = null. Keys are written one by one; on an error the keys
+ * before it are already live and the rest keep their drafts.
+ */
+export async function publishHomeContent(values) {
+  const done = []
+  for (const [key, value] of Object.entries(values)) {
+    const r = await wrap(
+      `Publishing ${key}`,
+      supabase.from('site_content').upsert({ key, value, status: 'published', draft_value: null }, { onConflict: 'key' }),
+    )
+    if (r.error) {
+      const note = done.length ? `\n${done.join(', ')} ${done.length === 1 ? 'was' : 'were'} already published; the rest still have their drafts.` : ''
+      return { data: { published: done }, error: r.error + note }
+    }
+    done.push(key)
+  }
+  return { data: { published: done }, error: null }
+}
+
+/** Throw away drafts: clears draft_value; a key that was never published (status 'draft') is removed. */
+export async function discardHomeDraft(keys, rows) {
+  const errors = []
+  for (const key of keys) {
+    const row = rows?.[key]
+    if (!row) continue
+    const r =
+      row.status === 'draft'
+        ? await wrap(`Discarding ${key}`, supabase.from('site_content').delete().eq('key', key))
+        : await wrap(`Discarding ${key}`, supabase.from('site_content').update({ draft_value: null }).eq('key', key))
+    if (r.error) errors.push(r.error)
+  }
+  return { data: errors.length ? null : true, error: errors.length ? errors.join('\n') : null }
+}
+
+/**
+ * Everything the homepage preview needs besides site_content: published
+ * studies (full, with periods, dials and media), active series that have a
+ * published study, and the latest home_whats_new rows.
+ */
+export async function loadHomePreviewData() {
+  const errors = []
+  const list = await listStudies()
+  if (list.error) return { data: null, error: list.error }
+  const published = (list.data || []).filter((s) => s.status === 'published')
+  const studies = (
+    await Promise.all(
+      published.map(async (s) => {
+        const st = await loadStudy(s.id, { withPeriods: true })
+        if (st.error) errors.push(st.error)
+        if (!st.data) return null
+        const m = await resolveStudyMedia(st.data)
+        if (m.error) errors.push(m.error)
+        return m.data
+      }),
+    )
+  ).filter(Boolean)
+  const ids = new Set(published.map((s) => s.id))
+  const [ser, links, wn] = await Promise.all([
+    wrap('Loading series', supabase.from('study_series').select('*').eq('is_active', true).order('sort_order')),
+    wrap('Loading series links', supabase.from('study_company_series').select('series_id, study_company_id')),
+    wrap("Loading what's new", supabase.from('home_whats_new').select('*').order('date', { ascending: false, nullsFirst: false }).limit(8)),
+  ])
+  for (const r of [ser, links]) if (r.error) errors.push(r.error)
+  // home_whats_new is optional: a missing view shows as an empty list.
+  if (wn.error && !/A table is missing/.test(wn.error)) errors.push(wn.error)
+  const counts = new Map()
+  for (const l of links.data || []) if (ids.has(l.study_company_id)) counts.set(l.series_id, (counts.get(l.series_id) || 0) + 1)
+  const seriesRows = ser.data || []
+  const { data: media } = await getMediaByIds(seriesRows.map((s) => s.image_id).filter(Boolean))
+  const series = seriesRows
+    .map((s) => ({ ...s, image: (s.image_id && media.get(s.image_id)) || null, study_count: counts.get(s.id) || 0 }))
+    .filter((s) => s.study_count > 0)
+  return { data: { studies, series, whatsNew: wn.data || [] }, error: errors.length ? errors.join('\n') : null }
+}

@@ -308,3 +308,29 @@ textarea.sa-input { resize: vertical; line-height: 1.5; }
 .sa-dial-preview .md { width: 140px; }
 .sa-link-picker { display: grid; gap: 4px; max-height: 320px; overflow: auto; }
 .sa-link-picker label { display: flex; gap: 8px; align-items: baseline; }
+
+/* Homepage tab (HomepageTab.jsx) */
+.sa-hp-layout { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+.sa-hp-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sa-hp-panel .sa-fieldset { display: flex; flex-direction: column; gap: 10px; }
+.sa-hp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; counter-reset: hp; }
+.sa-hp-item { border: 1px solid var(--sa-border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--sa-panel-2); }
+.sa-hp-fields { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.sa-hp-rowtools { gap: 4px; }
+.sa-hp-tape { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--sa-border); border-radius: 8px; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 12px; }
+.sa-hp-tape b { color: var(--sa-text); margin-right: 8px; }
+.sa-hp-tape span { margin-right: 10px; color: var(--sa-muted); }
+.sa-hp-tape i { font-style: normal; color: var(--sa-warn); }
+.sa-hp-tape em { font-style: normal; }
+.sa-hp-preview { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sa-hp-preview .sa-subtabs { margin-bottom: 0; }
+.sa-hp-stage { overflow: auto; border: 1px solid var(--sa-border); border-radius: 10px; background: #000; max-width: 100%; }
+.sa-hp-stage.is-mobile { display: flex; justify-content: center; }
+.sa-hp-frame { display: block; height: 80vh; min-height: 560px; border: 0; background: #000; flex: 0 0 auto; }
+@media (min-width: 640px) {
+  .sa-hp-fields { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1100px) {
+  .sa-hp-layout.is-mobile { grid-template-columns: minmax(0, 1fr) 420px; }
+  .sa-hp-layout.is-mobile .sa-hp-preview { position: sticky; top: 12px; }
+}

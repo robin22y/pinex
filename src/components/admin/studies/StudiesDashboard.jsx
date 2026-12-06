@@ -127,6 +127,9 @@ export default function StudiesDashboard() {
       <div className="sa-row sa-row-between">
         <h1 className="sa-h1">Company Studies</h1>
         <div className="sa-row">
+          <Link className="sa-btn sa-btn-default" to="/admin/studies/homepage">
+            Homepage
+          </Link>
           <Link className="sa-btn sa-btn-default" to="/admin/media">
             Media library
           </Link>

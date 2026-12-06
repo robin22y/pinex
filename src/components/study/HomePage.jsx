@@ -21,10 +21,9 @@
  */
 import { arr, hasText } from './data.js'
 import { safeHref } from './format.js'
-import { studyHref } from './media.js'
 import { Markdown } from './markdown.jsx'
 import { studyDials } from './charts/dials.js'
-import { byNewest, featuredStudy } from './home.js'
+import { byNewest, featuredStudy, homeTapeItems } from './home.js'
 import StudyLayout from './StudyLayout.jsx'
 import HomeHero from './HomeHero.jsx'
 import ValuePropStrip from './ValuePropStrip.jsx'
@@ -82,11 +81,9 @@ function TickerItems({ items, hidden }) {
   )
 }
 
-/** One item per study: TICKER, then CODE value label for its first 2 dials. Duplicated for the loop. */
+/** One item per study (see homeTapeItems in home.js). Duplicated for the loop. */
 function Ticker({ section, studies }) {
-  const items = studies
-    .map((s) => ({ slug: s.company.slug, href: studyHref(s.company.slug), code: s.company.ticker || s.company.name, dials: studyDials(s).slice(0, 2) }))
-    .filter((it) => it.href && it.dials.length)
+  const items = homeTapeItems(studies)
   if (!items.length) return null
   return (
     <section className="hm-tick" aria-label={hasText(section?.title) ? section.title : undefined}>
