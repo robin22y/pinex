@@ -726,7 +726,7 @@
 .study-surface .secs { display: grid; gap: 12px; padding-top: 18px; }
 .study-surface .secs .st-section { background: var(--pn); border: 1px solid var(--rule); margin: 0; padding: 0 14px 14px; scroll-margin-top: 12px; }
 .study-surface .secs .st-section > h2 { display: flex; gap: 10px; align-items: baseline; margin: 0 -14px 12px; padding: 10px 14px; background: var(--pn2); border-bottom: 1px solid var(--rule); font: 600 15px/1.3 var(--st-serif); }
-.study-surface .st-section > h2 .k, .study-surface .pnl > summary .k, .study-surface .card .k { font: 600 13px var(--st-sans); color: var(--amb); flex: none; }
+.study-surface .st-section > h2 .k, .study-surface .pnl > summary .k { font: 600 13px var(--st-sans); color: var(--amb); flex: none; }
 .study-surface .secs .st-disclaimer { border: 0; margin: 0; padding: 6px 0 0; }
 
 /* DATA grid of panels */
@@ -772,16 +772,58 @@
 .study-surface .mix-vals { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--mute); font-size: 12px; margin-top: 3px; }
 .study-surface .s3 { --c: var(--c3); } .study-surface .s4 { --c: var(--c4); } .study-surface .s5 { --c: var(--c5); }
 
-/* Directory */
-.study-surface .dir { list-style: none; margin: 0; }
-.study-surface .dir > li { margin: 0; }
-.study-surface .card a { display: block; color: inherit; text-decoration: none; height: 100%; }
-.study-surface .card a:hover { background: var(--pn2); }
-.study-surface .card .sm { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; border-bottom: 1px solid var(--rule); background: var(--pn2); }
-.study-surface .card .sm .f { font: 12px var(--st-sans); color: var(--mute); }
-.study-surface .card h3 { font: 600 18px/1.25 var(--st-serif); margin: 0 0 6px; }
-.study-surface .card .hl { display: block; color: #cfd2d0; margin-bottom: 12px; }
-.study-surface .mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* Directory (StudyDirectory.jsx + DirCard.jsx): image-led cards, the whole
+   card one link. Lead full width (image left 60% from 1040px); the grid is
+   1 → 2 (640px) → 3 (1040px) columns. Zero client JS. */
+.study-surface .dir-sec { padding-bottom: 24px; }
+.study-surface .dc { display: flex; flex-direction: column; height: 100%; background: var(--pn); border: 1px solid var(--rule); border-radius: var(--st-radius); color: var(--ink); text-decoration: none; overflow: hidden; }
+.study-surface .dc:hover { border-color: var(--st-border-strong); text-decoration: none; }
+.study-surface .dc:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .dc:hover .dc-t, .study-surface .dc:focus-visible .dc-t { color: var(--amb); }
+.study-surface .dc-img { overflow: hidden; border-bottom: 1px solid var(--rule); background: var(--pn2); }
+.study-surface .dc-img picture { display: block; }
+.study-surface .dc-img img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; transition: transform .3s ease; }
+.study-surface .dc:hover .dc-img img { transform: scale(1.03); }
+.study-surface .dc .dc-tile { border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; }
+.study-surface .dc-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px; flex: 1; }
+.study-surface .dc-body > p, .study-surface .dc-t { margin: 0; }
+.study-surface .dc-sm { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font: 12px var(--st-sans); color: var(--mute); }
+.study-surface .dc-sm .k { font: 600 13px var(--st-sans); color: var(--amb); }
+.study-surface .dc-t { font: 600 18px/1.25 var(--st-serif); color: var(--ink); transition: color .15s; }
+.study-surface .dc-hl, .study-surface .dc-sum { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; }
+.study-surface .dc-hl { font: 500 15px/1.4 var(--st-serif); color: var(--ink); -webkit-line-clamp: 2; line-clamp: 2; }
+.study-surface .dc-sum { font: 14px/1.5 var(--st-serif); color: var(--mute); -webkit-line-clamp: 3; line-clamp: 3; }
+.study-surface .dc-fig { font: 13px var(--st-sans); color: var(--mute); margin-top: auto; padding-top: 4px; }
+.study-surface .dc-fig b { font: 600 17px var(--st-sans); color: var(--amb); margin-right: 6px; }
+.study-surface .dc-meta { font: 12px var(--st-sans); color: var(--mute); }
+.study-surface .dc .dt-val { font-size: clamp(26px, 6vw, 36px); }
+
+/* Lead study */
+.study-surface .dlead { padding: 10px 0 16px; }
+.study-surface .dc.is-lead .dc-img img, .study-surface .dc.is-lead .dc-tile { aspect-ratio: 16 / 9; }
+.study-surface .dc.is-lead .dc-t { font-size: clamp(22px, 5.4vw, 30px); line-height: 1.2; text-wrap: balance; }
+.study-surface .dc.is-lead .dc-sum { font-size: 16px; color: var(--ink); -webkit-line-clamp: 5; line-clamp: 5; }
+.study-surface .dc.is-lead .dc-body { gap: 8px; padding: 16px; }
+@media (min-width: 1040px) {
+  .study-surface .dc.is-lead { display: grid; grid-template-columns: 60% minmax(0, 1fr); }
+  .study-surface .dc.is-lead .dc-img, .study-surface .dc.is-lead .dc-tile { border-bottom: 0; border-right: 1px solid var(--rule); }
+  .study-surface .dc.is-lead .dc-body { justify-content: center; padding: 24px 28px; }
+  .study-surface .dc.is-lead .dc-fig { margin-top: 4px; }
+}
+
+/* Grid + CSS-only sector filter (radio inputs, :checked ~ rules generated in StudyDirectory.jsx) */
+.study-surface .dgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 12px; }
+.study-surface .dgrid > li { margin: 0; min-width: 0; }
+@media (min-width: 640px) { .study-surface .dgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1040px) { .study-surface .dgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.study-surface .dsec { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.study-surface .dchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 12px; scrollbar-width: none; }
+.study-surface .dchips::-webkit-scrollbar { display: none; }
+.study-surface .dchips label { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--rule); border-radius: var(--st-radius); background: var(--pn); color: var(--mute); font: 12px var(--st-sans); cursor: pointer; white-space: nowrap; }
+.study-surface .dchips label:hover { color: var(--ink); border-color: var(--st-border-strong); }
+.study-surface #dsec-all:checked ~ .dchips label[for="dsec-all"] { color: var(--amb); border-color: var(--amb); }
+.study-surface #dsec-all:focus-visible ~ .dchips label[for="dsec-all"] { outline: 2px solid var(--amb); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .study-surface .dc:hover .dc-img img { transform: none; } }
 .study-surface .md { display: grid; justify-items: center; gap: 4px; text-align: center; }
 .study-surface .md svg { max-width: 88px; }
 .study-surface .empty { color: var(--mute); }
@@ -940,3 +982,17 @@
 .study-surface .hm .st-study-card .st-small,
 .study-surface .hm .st-series-card .st-small { font-family: var(--st-serif); font-size: 14px; }
 .study-surface .hm .st-home-hero .st-hook { font-style: normal; }
+
+/* Studies strip on the app's /home (StudiesStrip.jsx): DirCards in a
+   horizontal scroll row on mobile, 3 across from 1040px. */
+.study-surface.home-studies { margin: 0 0 18px; padding: 14px 14px 16px; border: 1px solid var(--rule); border-radius: var(--st-radius); font-family: var(--st-serif); }
+.study-surface .hs-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
+.study-surface .hs-head h2 { margin: 0; font: 600 13px/1.4 var(--st-sans); color: var(--amb); letter-spacing: .04em; text-transform: uppercase; }
+.study-surface .hs-more { font: 13px var(--st-sans); color: var(--ink); text-decoration: none; }
+.study-surface .hs-more:hover { color: var(--amb); }
+.study-surface .hs-more:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .hs-row { list-style: none; margin: 0; padding: 0 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: 80%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.study-surface .hs-row > li { margin: 0; min-width: 0; scroll-snap-align: start; }
+.study-surface .hs-row .dc-sum { -webkit-line-clamp: 2; line-clamp: 2; }
+@media (min-width: 640px) { .study-surface .hs-row { grid-auto-columns: 45%; } }
+@media (min-width: 1040px) { .study-surface .hs-row { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; } }

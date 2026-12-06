@@ -68,6 +68,39 @@ export function hasMedia(media) {
   )
 }
 
+/**
+ * Why hasMedia() rejects a media object: [] when it passes, else the
+ * missing pieces in plain words ('alt text', 'credit', 'width', 'height',
+ * 'image file'). For build warnings and admin badges.
+ */
+export function mediaProblems(media) {
+  if (!media) return ['image row']
+  const out = []
+  if (!hasText(media.alt_text)) out.push('alt text')
+  if (!hasText(media.credit)) out.push('credit')
+  if (!(toNum(media.width) > 0)) out.push('width')
+  if (!(toNum(media.height) > 0)) out.push('height')
+  if (!mediaSources(media)) out.push('image file')
+  return out
+}
+
+/**
+ * Looser check for CARD previews only (directory, homepage strips): a
+ * usable URL and width/height are enough. Cards show no caption, so the
+ * credit is not needed, and alt text falls back to the company name.
+ * Story pages keep the strict hasMedia().
+ *   hasCardMedia(media, 'Acme Ltd') → boolean
+ */
+export function hasCardMedia(media, fallbackAlt) {
+  return Boolean(
+    media &&
+      (hasText(media.alt_text) || hasText(fallbackAlt)) &&
+      toNum(media.width) > 0 &&
+      toNum(media.height) > 0 &&
+      mediaSources(media),
+  )
+}
+
 /** CSS object-position from focal_x / focal_y (0–1, default centre). */
 export function objectPosition(media) {
   const clamp = (v) => Math.min(1, Math.max(0, toNum(v) ?? 0.5))

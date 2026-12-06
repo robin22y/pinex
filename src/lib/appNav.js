@@ -19,6 +19,11 @@
 // APP_NAV_TABS, so this field is naturally desktop-only.
 export const APP_NAV_TABS = [
   // Group 1 — no label (primary entry surfaces)
+  // Studies first: Company Studies is the main product. Static pages at
+  // /company (prerendered, served by Netlify outside React), so
+  // `external: true`: consumers must do a full document load, never
+  // navigate().
+  { icon: 'ti-building',    label: 'Studies',   path: '/company',          group: 'primary',  subtitle: 'Company deep dives', external: true },
   // 'Health', not 'Pulse' — matches BottomNav and the homepage link row.
   // The route stays /pulse; only the label changed.
   { icon: 'ti-activity',    label: 'Health',    path: '/pulse',            group: 'primary',  subtitle: null },
@@ -58,10 +63,6 @@ export const APP_NAV_TABS = [
 
   // Group 4 — LEARN & PROFILE
   { icon: 'ti-book',        label: 'Learn',     path: '/learn',            group: 'profile',  subtitle: 'How cycle analysis works' },
-  // Company Studies — static pages at /company (prerendered, served by
-  // Netlify outside React), so `external: true`: consumers must do a
-  // full document load, never navigate().
-  { icon: 'ti-building',    label: 'Company Studies', path: '/company', group: 'profile', subtitle: 'Deep dives — what each company does', external: true },
 
   // Group 5 — DECISION TRACKING
   { icon: 'ti-notebook',    label: 'Journal',   path: '/journal',          group: 'tracking', subtitle: 'Track your investment decisions' },

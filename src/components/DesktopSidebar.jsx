@@ -132,7 +132,9 @@ export default function DesktopSidebar() {
           // absent from all three tiers renders nowhere. /explore and
           // /lab are deliberately unlisted: both routes still resolve,
           // they just have no nav entry.
-          const PRIMARY   = ['/home', '/home?tab=sectors']
+          // /company (Studies) leads: it was in APP_NAV_TABS but in none of
+          // these three lists, so the sidebar never rendered it.
+          const PRIMARY   = ['/company', '/home', '/home?tab=sectors']
             .map(visible).filter(Boolean)
           const SECONDARY = ['/quickscanner', '/breadth-lab', '/dashboard', '/heatmap']
             .map(visible).filter(Boolean)

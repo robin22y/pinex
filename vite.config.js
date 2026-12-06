@@ -4,6 +4,9 @@
 // instead. `process` import below keeps the no-undef rule happy
 // without relying on global ambient typing.
 import process from 'node:process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -84,10 +87,40 @@ export default defineConfig(({ mode }) => {
     },
   }
 
+  // ── Dev-only: the static study pages ────────────────────────────────
+  // /company, /company/<slug> and the homepage (/studies-home.html, served
+  // at "/" on Netlify) are written to dist/ by scripts/prerender_studies.mjs
+  // during `npm run build`; the SPA has no route for them, so plain `vite`
+  // showed its 404. Serve them from the last build instead (run
+  // `npm run build` to refresh). "/" itself stays the SPA in dev.
+  const studiesDevPages = {
+    name: 'studies-dev-pages',
+    apply: 'serve',
+    configureServer(server) {
+      const dist = fileURLToPath(new URL('./dist', import.meta.url))
+      server.middlewares.use((req, res, next) => {
+        const p = decodeURIComponent((req.url || '').split('?')[0])
+        const m = /^\/company(?:\/([a-z0-9-]+))?\/?$/.exec(p)
+        if (!m && p !== '/studies-home.html') return next()
+        const file = p === '/studies-home.html' ? path.join(dist, 'studies-home.html') : path.join(dist, 'company', m[1] || '', 'index.html')
+        const send = (status, body) => {
+          res.statusCode = status
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.end(body)
+        }
+        if (fs.existsSync(file)) return send(200, fs.readFileSync(file))
+        const notFound = path.join(dist, 'company', '404.html')
+        if (fs.existsSync(notFound)) return send(404, fs.readFileSync(notFound))
+        send(404, '<p>The study pages are static and come from the build. Run <code>npm run build</code>, then reload.</p>')
+      })
+    },
+  }
+
   return {
     plugins: [
       react(),
       quickscannerDevRewrite,
+      studiesDevPages,
       supabasePreconnect,
       VitePWA({
         registerType: 'autoUpdate',

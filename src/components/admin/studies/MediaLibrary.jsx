@@ -6,10 +6,11 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { errorText, listMedia, mediaUsage, removeFiles, thumbUrl, updateMedia } from './api.js'
+import { MEDIA_BASE, errorText, listMedia, mediaUsage, removeFiles, thumbUrl, updateMedia } from './api.js'
+import { withMediaBase } from '../../study/media.js'
 import { supabase } from '../../../lib/supabase'
 import FocalPicker from './FocalPicker.jsx'
-import { Button, ErrorBox, Field, Notice, Spinner } from './ui.jsx'
+import { Button, ErrorBox, Field, MediaWarning, Notice, Spinner } from './ui.jsx'
 
 export default function MediaLibrary({ onSelect, selectedId, refreshKey = 0 }) {
   const [rows, setRows] = useState(null)
@@ -70,6 +71,7 @@ export default function MediaLibrary({ onSelect, selectedId, refreshKey = 0 }) {
                 <button type="button" onClick={() => (onSelect ? onSelect(m) : setEditing(m))} aria-label={`${onSelect ? 'Use' : 'Edit'}: ${m.alt_text}`}>
                   <img src={thumbUrl(m)} alt="" loading="lazy" style={{ objectPosition: `${m.focal_x * 100}% ${m.focal_y * 100}%` }} />
                 </button>
+                <MediaWarning media={withMediaBase(m, MEDIA_BASE)} />
                 <p className="sa-tile-alt">{m.alt_text}</p>
                 <p className="sa-tile-meta">{m.credit}</p>
                 <p className="sa-tile-meta">

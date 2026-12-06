@@ -27,12 +27,19 @@ const TOP_BORDER     = '#1E2530'
 // scanner is served outside React, so it renders its own copy and the
 // two must not drift.
 const TABS = [
+  // Studies first — Company Studies is the main product. /company is a
+  // static page outside React, so `external` (full document load).
+  { key: 'studies',       label: 'Studies',       path: '/company', external: true },
   { key: 'today',         label: 'Today',         path: '/home'             },
   // /pulse had no mobile entry at all — it was reachable only from the
   // homepage link row, which is one tap deep and easy to miss. Five tabs
   // at 390px is 78px each; 'HEALTH' at 12px uppercase measures ~52px, so
   // it still fits on one line.
-  { key: 'health',        label: 'Health',        path: '/pulse'            },
+  // Health (/pulse) gave its slot to Studies: six tabs do not fit at
+  // 390px (~65px each; 'SCREENER' needs ~67px). It was the one tab with
+  // another way in on mobile — the "Market Health" link on /home — and it
+  // stays in the desktop sidebar. Journal has no other entry point.
+  // { key: 'health',        label: 'Health',        path: '/pulse'            },
   // Structure (/explore) was removed from the bar. The route still
   // exists and still resolves; it just has no tab here or in the desktop
   // sidebar. Four tabs is deliberate — the freed slot was not backfilled.
@@ -63,6 +70,17 @@ function IconToday() {
       <rect x="3"    y="11" width="3" height="6"  />
       <rect x="8.5"  y="7"  width="3" height="10" />
       <rect x="14"   y="3"  width="3" height="14" />
+    </svg>
+  )
+}
+function IconStudies() {
+  // Open document — a study is a long read.
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"
+      stroke="currentColor" strokeWidth="1.5"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 2.5h7l3.5 3.5v11.5H5z" />
+      <path d="M12 2.5V6h3.5M7.5 10h5M7.5 13h5" />
     </svg>
   )
 }
@@ -108,6 +126,7 @@ function IconProfile() {
 }
 
 const ICONS = {
+  studies: IconStudies,
   today:   IconToday,
   health:  IconHealth,
   scanner: IconScanner,
@@ -136,6 +155,8 @@ export default function BottomNav() {
     // Never active: /quickscanner is served outside React, so this
     // component is not mounted while the scanner is open.
     if (key === 'scanner')       return false
+    // Never active: /company is static, served outside React.
+    if (key === 'studies')       return false
     if (key === 'journal')       return pathname === '/journal' || pathname.startsWith('/journal/')
     if (key === 'profile')       return pathname === '/profile' || pathname === '/account'
     return false

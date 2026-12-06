@@ -33,6 +33,8 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const FIXTURES = process.argv.includes('--fixtures')
+// --image-report: print every published study's card/hero image check as a table.
+const IMAGE_REPORT = process.argv.includes('--image-report')
 const OUT = FIXTURES ? resolve(ROOT, 'scratch/site') : resolve(ROOT, 'dist')
 const SITE = 'https://pinex.in'
 const SIZE_WARN = 150 * 1024
@@ -532,6 +534,36 @@ try {
   const sectionTitles = site['study.sections'] || undefined
   const discRaw = site['site.disclaimer']
   const disclaimer = typeof discRaw === 'string' ? discRaw : discRaw?.text
+  // ── image check ──
+  // Story pages show an image only when hasMedia() passes (alt text, credit,
+  // width, height, a file). A card or hero image that is set but fails it
+  // silently shows nothing there, so name the missing field. Warning only.
+  const imageRows = []
+  for (const s of studies) {
+    const c = s.company
+    for (const [kind, id, media] of [['card', c.card_image_id, c.card_image], ['hero', c.hero_image_id, c.hero_image]]) {
+      if (!id) {
+        imageRows.push({ slug: c.slug, kind, id: null, story: null, card: null, missing: [] })
+        continue
+      }
+      const missing = C.mediaProblems(media)
+      imageRows.push({ slug: c.slug, kind, id, story: missing.length === 0, card: C.hasCardMedia(media, c.name), missing })
+      if (missing.length) {
+        warn(`${c.slug}: ${kind} image ${id} will not show on the study page — missing ${missing.join(', ')}${C.hasCardMedia(media, c.name) ? ' (card previews still show it)' : ''}.`)
+      }
+    }
+  }
+  if (IMAGE_REPORT) {
+    const cell = (r) => (r.id ? `${r.id.slice(0, 8)}… story:${r.story ? 'yes' : 'NO'} card:${r.card ? 'yes' : 'NO'}${r.missing.length ? ` (missing ${r.missing.join(', ')})` : ''}` : '—')
+    console.log(`${TAG} image report`)
+    console.log('slug | card_image | hero_image')
+    for (const slug of [...new Set(imageRows.map((r) => r.slug))]) {
+      const card = imageRows.find((r) => r.slug === slug && r.kind === 'card')
+      const hero = imageRows.find((r) => r.slug === slug && r.kind === 'hero')
+      console.log(`${slug} | ${cell(card)} | ${cell(hero)}`)
+    }
+  }
+
   const fonts = await loadFonts()
 
   mkdirSync(resolve(OUT, 'company'), { recursive: true })
@@ -591,10 +623,17 @@ try {
   }
 
   // ── directory ──
+  // Featured first, then newest — the same order as StudyDirectory, so
+  // cards[0] is the lead study and its image is the og:image.
   const dirStudies = studies
     .filter((s) => s.company?.slug)
-    .sort((a, b) => String(b.company.updated_at || '').localeCompare(String(a.company.updated_at || '')))
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.company.featured)) - Number(Boolean(a.company.featured)) ||
+        String(b.company.updated_at || '').localeCompare(String(a.company.updated_at || '')),
+    )
   const cards = dirStudies.map((s) => s.company)
+  const newestUpdated = dirStudies.map((s) => String(s.company.updated_at || '')).sort().pop() || ''
   const dirText = site['company.directory'] || {}
   const homeSec = site['home.sections'] || {}
   const dirTitle = dirText.title || 'Company studies'
@@ -605,7 +644,7 @@ try {
       { width: 'wide', lang: 'en' },
       createElement(
         C.StudyDirectory,
-        { title: dirTitle, intro: dirIntro, listTitle: dirText.list_title || 'All studies', empty: dirText.empty, studies: dirStudies },
+        { title: dirTitle, intro: dirIntro, listTitle: dirText.list_title || 'All studies', allLabel: dirText.filter_all || 'All', empty: dirText.empty, studies: dirStudies, labels },
         createElement('div', { className: 'wrap secs' }, createElement(C.SeriesList, { title: homeSec.popular_series?.title || 'Series', series, labels })),
       ),
     ),
@@ -629,7 +668,7 @@ try {
   })
   writeFileSync(resolve(OUT, 'company/index.html'), dirPage, 'utf8')
   sizes.push(['company/index.html', Buffer.byteLength(dirPage)])
-  sitemap.unshift({ loc: `${SITE}/company`, lastmod: String(cards[0]?.updated_at || '').slice(0, 10) || null, changefreq: 'weekly', priority: '0.7' })
+  sitemap.unshift({ loc: `${SITE}/company`, lastmod: newestUpdated.slice(0, 10) || null, changefreq: 'weekly', priority: '0.7' })
 
   // ── homepage (served at "/" by a netlify.toml rewrite) ──
   // Copy comes from site_content; these defaults only cover keys that are
@@ -681,7 +720,7 @@ try {
       })
       writeFileSync(resolve(OUT, 'studies-home.html'), homePage, 'utf8')
       sizes.push(['studies-home.html', Buffer.byteLength(homePage)])
-      sitemap.unshift({ loc: `${SITE}/`, lastmod: String(dirStudies[0]?.company.updated_at || '').slice(0, 10) || null, changefreq: 'daily', priority: '1.0', replace: true })
+      sitemap.unshift({ loc: `${SITE}/`, lastmod: newestUpdated.slice(0, 10) || null, changefreq: 'daily', priority: '1.0', replace: true })
     }
   } catch (e) {
     fatal.push(`homepage: render threw — ${e?.stack || e}`)

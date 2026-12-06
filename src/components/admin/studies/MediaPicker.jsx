@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { getMediaByIds, thumbUrl } from './api.js'
 import MediaLibrary from './MediaLibrary.jsx'
 import MediaUploader from './MediaUploader.jsx'
-import { Button, Modal } from './ui.jsx'
+import { Button, MediaWarning, Modal } from './ui.jsx'
 
 export function MediaPicker({ selectedId, onPick, onClose }) {
   const [tab, setTab] = useState('library')
@@ -70,6 +70,7 @@ export default function MediaField({ value, onChange }) {
           </p>
         )}
         {value && error && <p className="sa-field-error">{error}</p>}
+        <MediaWarning media={shown} />
         <div className="sa-row">
           <Button size="sm" onClick={() => setOpen(true)}>
             {value ? 'Change' : 'Choose image'}

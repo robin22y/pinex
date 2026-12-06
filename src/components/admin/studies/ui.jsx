@@ -1,6 +1,7 @@
 /** Small UI primitives for the Studies admin. Styles: studies-admin.css (.sa-*). */
 import { useEffect, useRef } from 'react'
 import { STATUS_LABELS } from './config.js'
+import { mediaProblems } from '../../study/media.js'
 
 export function Button({ variant = 'default', size, className = '', ...props }) {
   return <button type="button" className={`sa-btn sa-btn-${variant}${size === 'sm' ? ' sa-btn-sm' : ''} ${className}`} {...props} />
@@ -159,6 +160,21 @@ export function Modal({ title, onClose, children, footer, wide }) {
         {footer && <div className="sa-modal-foot">{footer}</div>}
       </div>
     </div>
+  )
+}
+
+/**
+ * Badge for an image the public study page will not show (hasMedia fails:
+ * no alt text / credit / size). Renders nothing for a usable image.
+ */
+export function MediaWarning({ media }) {
+  if (!media) return null
+  const missing = mediaProblems(media)
+  if (!missing.length) return null
+  return (
+    <span className="sa-media-warn" role="note">
+      Won’t display: add {missing.join(' / ')}
+    </span>
   )
 }
 

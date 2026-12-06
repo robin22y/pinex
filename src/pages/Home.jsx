@@ -15,7 +15,8 @@
  *   chrome and the chip row are no longer mounted here. Nothing was
  *   deleted — every component still exists and every route still
  *   resolves. Market health lives on /pulse and Company Studies on
- *   /company (static pages), both linked from block 5.
+ *   /company (static pages). Studies have their own strip above block 2
+ *   (StudiesStrip); Market Health is linked from block 5.
  *
  * DATA — reuses the queries /pulse already runs, per spec. No new maths.
  *   market_internals   stage1_count..stage4_count + date   (Pulse.jsx:204)
@@ -40,6 +41,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { C } from '../styles/tokens'
 import ResearchTools from '../components/home/ResearchTools'
+import StudiesStrip from '../components/home/StudiesStrip'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -144,6 +146,13 @@ export default function Home() {
           {dataDate && <span style={S.headerDate}> · {dataDate}</span>}
         </h1>
 
+        {/* ── COMPANY STUDIES ─────────────────────────────────────────
+            The main product, above the stage counts. Self-loading;
+            renders nothing while loading or on error, so it never
+            blocks the page. Replaces the old "Company Studies" text
+            link in block 5. */}
+        <StudiesStrip />
+
         {/* ── 2. STAGE COUNTS ──────────────────────────────────────── */}
         <div className="home-stages" style={S.grid}>
           {STAGES.map((s) => (
@@ -209,8 +218,6 @@ export default function Home() {
         <ResearchTools />
 
         <nav style={S.links} aria-label="Other sections">
-          <a href="/company" style={S.link}>Company Studies</a>
-          <span style={S.dot} aria-hidden="true">·</span>
           <Link to="/pulse" style={S.link}>Market Health</Link>
           <span style={S.dot} aria-hidden="true">·</span>
           <Link to="/learn" style={S.link}>Academy</Link>
