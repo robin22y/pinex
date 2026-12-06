@@ -32,6 +32,7 @@ import { SignupPromptProvider } from './components/SignupPrompt'
 import TelegramSubscribePrompt from './components/TelegramSubscribePrompt'
 import FeedbackWidget from './components/FeedbackWidget'
 import { AuthProvider, useAuth } from './context'
+import { CONFIG } from './config'
 
 // ── AdvancedGate ───────────────────────────────────────────────
 // Wraps the /breadth-lab route so anonymous + locked users get
@@ -40,6 +41,8 @@ import { AuthProvider, useAuth } from './context'
 // more' line. Admins + superadmins bypass the gate.
 function AdvancedGate({ children }) {
   const { user, profile, loading } = useAuth()
+  // Monetisation off → Advanced is open to everyone.
+  if (!CONFIG.features.monetisation) return children
   if (loading) return null
   const role = String(profile?.role || '').toLowerCase()
   const isAdminish = role === 'admin' || role === 'superadmin'
@@ -437,7 +440,9 @@ const router = createBrowserRouter([
       // displayed. Every Pro-gate / "Unlock Pro" CTA in the app links
       // here so users never hit a 404. Publish refund + cancellation
       // terms in /terms BEFORE flipping any numeric price on.
-      { path: '/pricing', element: <Pricing /> },
+      // While monetisation is off there is nothing to price: /pricing
+      // redirects home. The Pricing page file stays for when it's back.
+      { path: '/pricing', element: CONFIG.features.monetisation ? <Pricing /> : <Navigate to="/" replace /> },
       // Token-based one-click unsubscribe — reached from every
       // re-engagement email's footer link. Anonymous-friendly so
       // users don't need to remember a password to opt out.

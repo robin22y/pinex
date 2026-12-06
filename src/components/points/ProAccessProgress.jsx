@@ -35,10 +35,11 @@ import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context'
 import { supabase } from '../../lib/supabase'
+import { CONFIG } from '../../config'
 
 const PRO_THRESHOLD = 1000
 
-export default function ProAccessProgress({ variant = 'sidebar' }) {
+function ProAccessProgressInner({ variant = 'sidebar' }) {
   const { user, isPro } = useAuth()
   const navigate = useNavigate()
   const [points, setPoints] = useState(null)
@@ -204,4 +205,11 @@ export default function ProAccessProgress({ variant = 'sidebar' }) {
       {body}
     </button>
   )
+}
+
+// Renders nothing while monetisation is off (CONFIG.features.monetisation).
+// Set VITE_MONETISATION=true and MONETISATION=true to bring it back.
+export default function ProAccessProgress(props) {
+  if (!CONFIG.features.monetisation) return null
+  return <ProAccessProgressInner {...props} />
 }

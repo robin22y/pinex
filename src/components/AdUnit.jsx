@@ -3,7 +3,11 @@ import { CONFIG } from '../config'
 import { useAuth } from '../context'
 
 export default function AdUnit({ slot, format = 'auto' }) {
-  const { isPaid } = useAuth()
+  const { profile } = useAuth()
+  // Ad-free is a paid perk. Read the raw plan (not isPaid, which is
+  // true for everyone while monetisation is off) so the ads switch
+  // still works on its own.
+  const isPaid = profile?.plan === 'paid'
   const client = import.meta.env.VITE_ADSENSE_CLIENT
   const shouldRender = Boolean(
     CONFIG.features.adsActive && !isPaid && client && slot,

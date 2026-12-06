@@ -15,6 +15,7 @@ import {
 } from '../lib/researchAssistant'
 import { C } from '../styles/tokens'
 import Icon from './ui/Icon'
+import { CONFIG } from '../config'
 
 // ── ResearchAssistant ───────────────────────────────────────────────────
 // Seven-tile research menu on StockDetail. CRITICAL DESIGN PRINCIPLE:
@@ -1538,6 +1539,7 @@ Never give buy/sell advice.`
         }}>
           <span style={{ fontSize: 16 }}>🔬</span>
           Research Assistant
+          {CONFIG.features.monetisation && (
           <span style={{
             fontSize: 9, fontWeight: 800,
             letterSpacing: '0.08em', textTransform: 'uppercase',
@@ -1547,6 +1549,7 @@ Never give buy/sell advice.`
           }}>
             PRO
           </span>
+          )}
         </h3>
         <p style={{ fontSize: 12, color: C.textMuted, margin: '4px 0 0' }}>
           Pick a research category — your Gemini key, your AI, PineX sees nothing.

@@ -219,7 +219,11 @@ exports.handler = async (event) => {
     const { profile, userId, admin, error } = await resolveProfile(event)
     if (error) return { statusCode: 401, headers: cors, body: JSON.stringify({ error }) }
 
-    const isPaid = profile?.plan === 'paid'
+    // MONETISATION (default off): with gating off every logged-in user
+    // gets unlimited PDFs. Set VITE_MONETISATION=true and MONETISATION=true
+    // to bring gating back. Download counters still update either way.
+    const monetisationOn = ['true', '1'].includes(String(process.env.MONETISATION || '').toLowerCase())
+    const isPaid = !monetisationOn || profile?.plan === 'paid'
     const today = new Date()
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
     const resetDate = String(profile?.downloads_reset_date || '')

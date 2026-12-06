@@ -1,3 +1,5 @@
+import { CONFIG } from '../config'
+
 // WHY: BottomNav (mobile) hard-codes its 5 buttons and does NOT
 // iterate APP_NAV_TABS, so adding an entry here only surfaces in
 // the DesktopSidebar. That's deliberate for experimental routes —
@@ -134,6 +136,8 @@ export function isAppNavVisible(item, profile) {
   }
   if (role === 'admin' || role === 'superadmin') return true
   if (item.requiresUnlock === 'advanced') {
+    // Monetisation off → Advanced is visible to everyone.
+    if (!CONFIG.features.monetisation) return true
     return profile?.advanced_unlocked === true
   }
   return true

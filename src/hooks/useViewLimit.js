@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useAuth } from '../context'
 import { supabase } from '../lib/supabase'
+import { CONFIG } from '../config'
 
 const FREE_DAILY_STOCK_VIEW_LIMIT = 5
 
@@ -61,7 +62,8 @@ export function useViewLimit() {
       const viewsToday  = distinctIds.size
 
       // Free users hitting the cap on a NEW stock: block, don't log.
-      if (!isPro && !alreadySeen && viewsToday >= FREE_DAILY_STOCK_VIEW_LIMIT) {
+      // Monetisation off → never block (views are still logged below).
+      if (CONFIG.features.monetisation && !isPro && !alreadySeen && viewsToday >= FREE_DAILY_STOCK_VIEW_LIMIT) {
         return {
           allowed:    false,
           viewsToday,
@@ -86,11 +88,16 @@ export function useViewLimit() {
       return {
         allowed:    true,
         viewsToday: viewsToday + (alreadySeen ? 0 : 1),
-        limit:      isPro ? null : FREE_DAILY_STOCK_VIEW_LIMIT,
+        limit:      (isPro || !CONFIG.features.monetisation) ? null : FREE_DAILY_STOCK_VIEW_LIMIT,
       }
     },
     [user, isPro],
   )
 
-  return { checkAndRecordView, getTodayViewCount, isPro, limit: FREE_DAILY_STOCK_VIEW_LIMIT }
+  return {
+    checkAndRecordView,
+    getTodayViewCount,
+    isPro,
+    limit: CONFIG.features.monetisation ? FREE_DAILY_STOCK_VIEW_LIMIT : null,
+  }
 }

@@ -21,6 +21,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context'
 import { C } from '../styles/tokens'
+import { CONFIG } from '../config'
 
 // Activation date — anything on/after this calendar day in the
 // user's local zone shows the nudge. Matches the 7-day Pro grant's
@@ -48,7 +49,7 @@ function hasActivePro(profile) {
   return false
 }
 
-export default function SubscribeToProNudge() {
+function SubscribeToProNudgeInner() {
   const { user, profile } = useAuth()
   const [dismissed, setDismissed] = useState(false)
 
@@ -148,4 +149,11 @@ export default function SubscribeToProNudge() {
       </button>
     </div>
   )
+}
+
+// Renders nothing while monetisation is off (CONFIG.features.monetisation).
+// Set VITE_MONETISATION=true and MONETISATION=true to bring it back.
+export default function SubscribeToProNudge(props) {
+  if (!CONFIG.features.monetisation) return null
+  return <SubscribeToProNudgeInner {...props} />
 }

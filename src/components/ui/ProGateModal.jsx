@@ -19,11 +19,12 @@
  * pts" so the user has a concrete next step.
  */
 import { useEffect } from 'react'
+import { CONFIG } from '../../config'
 
 const PRO_THRESHOLD = 1000
 const POINTS_PER_DAY = 20
 
-export default function ProGateModal({ open, onClose, currentPoints = 0, featureName }) {
+function ProGateModalInner({ open, onClose, currentPoints = 0, featureName }) {
   // Close on Esc — matches the rest of the codebase's modal pattern.
   useEffect(() => {
     if (!open) return
@@ -177,4 +178,11 @@ export default function ProGateModal({ open, onClose, currentPoints = 0, feature
       </div>
     </div>
   )
+}
+
+// Renders nothing while monetisation is off (CONFIG.features.monetisation).
+// Set VITE_MONETISATION=true and MONETISATION=true to bring it back.
+export default function ProGateModal(props) {
+  if (!CONFIG.features.monetisation) return null
+  return <ProGateModalInner {...props} />
 }

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { C } from '../styles/tokens'
 import Icon from '../components/ui/Icon'
 import DailyQuestion from '../components/DailyQuestion'
+import { CONFIG } from '../config'
 
 const P = (arr) => arr.map(([x, y]) => `${x},${y}`).join(' ')
 
@@ -3181,6 +3182,7 @@ function FeaturedResearchModule() {
     >
       {/* Badges row */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        {CONFIG.features.monetisation && (
         <span style={{
           fontSize: 10, fontWeight: 800, letterSpacing: '0.06em',
           textTransform: 'uppercase',
@@ -3190,6 +3192,7 @@ function FeaturedResearchModule() {
         }}>
           PRO
         </span>
+        )}
         <span style={{ fontSize: 24 }}>🔬</span>
         <span style={{
           fontSize: 10, fontWeight: 800, letterSpacing: '0.06em',

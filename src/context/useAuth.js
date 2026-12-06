@@ -1,5 +1,6 @@
 import { useContext } from 'react'
 import { AuthContext } from './auth-context'
+import { CONFIG } from '../config'
 
 const IS_DEV = import.meta.env.DEV
 
@@ -41,7 +42,8 @@ export function useAuth() {
 
   return {
     ...ctx,
-    isPaid: ctx.profile?.plan === 'paid',
+    // Monetisation off → everyone (incl. signed-out) is treated as paid.
+    isPaid: !CONFIG.features.monetisation || ctx.profile?.plan === 'paid',
     isAdmin: ['admin', 'superadmin'].includes(ctx.profile?.role),
     isSuperAdmin: ctx.profile?.role === 'superadmin',
   }

@@ -6,6 +6,7 @@ import { C } from '../styles/tokens'
 import { hasSupabaseEnv, supabase } from '../lib/supabase'
 import StagePill from './StagePill'
 import ProBadge from './ProBadge'
+import { CONFIG } from '../config'
 
 function todayKey() {
   const d = new Date()
@@ -87,7 +88,8 @@ export default function DailyScanner({ loggedIn = false, isPaid = false }) {
   }, [])
 
   const visibleCount = useMemo(() => {
-    if (isPaid) return rows.length
+    // Monetisation off → full list for everyone, signed-in or not.
+    if (isPaid || !CONFIG.features.monetisation) return rows.length
     if (!loggedIn) return 3
     return 10
   }, [rows.length, loggedIn, isPaid])

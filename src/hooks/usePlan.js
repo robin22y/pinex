@@ -116,13 +116,17 @@ const EDITORIAL_NEVER = Object.freeze([
  * OPEN_FREE — temporary kill switch that opens every Pro feature
  * to every user.
  *
+ * Now driven by CONFIG.features.monetisation (VITE_MONETISATION) —
+ * see src/config.js. Set VITE_MONETISATION=true and MONETISATION=true
+ * to bring gating back.
+ *
  * WHY: Pro tier is on the roadmap but not shipping yet. Until then
  * watchlist limits and every other "Pro" feature should be free
  * for everyone. Flip this to `false` the day Pro launches — every
  * gate site keeps working unchanged, so the toggle is a single-
  * line change at launch time, not a refactor.
  */
-const OPEN_FREE = true
+const OPEN_FREE = !CONFIG.features.monetisation
 
 /**
  * Back-compat alias — earlier code referenced PAYWALLED_FEATURES.
@@ -134,7 +138,8 @@ const PAYWALLED_FEATURES = PRO_FEATURES
 export function usePlan() {
   const { profile } = useAuth()
 
-  const isPaid = profile?.plan === 'paid'
+  // With monetisation off everyone is treated as paid (no caps/gates).
+  const isPaid = OPEN_FREE || profile?.plan === 'paid'
   const isFree = !isPaid
 
   /**
@@ -159,6 +164,7 @@ export function usePlan() {
     [isPaid],
   )
 
+  // CONFIG.limits are already Infinity when monetisation is off.
   const limits = useMemo(() => ({ ...CONFIG.limits }), [])
 
   return {

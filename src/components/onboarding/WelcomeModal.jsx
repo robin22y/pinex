@@ -18,6 +18,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../context'
 import { supabase } from '../../lib/supabase'
+import { CONFIG } from '../../config'
 
 function flagKey(userId) {
   return `pinex_welcome_seen_${userId}`
@@ -99,7 +100,9 @@ export default function WelcomeModal() {
   // modal doesn't fit either. Without the trial check, trial users
   // would see a full-screen scrim overlaying the page on first load.
   const plan = String(profile?.plan || 'free').toLowerCase()
-  if (plan === 'pro' || plan === 'pro_trial') return null
+  if (CONFIG.features.monetisation && (plan === 'pro' || plan === 'pro_trial')) return null
+  // Monetisation off → no "earn points to unlock Pro" pitch in this modal.
+  const showProPitch = CONFIG.features.monetisation
   if (points == null) return null
 
   // The remainder banner — '500 / 1000 pts to Pro'. Computed at
@@ -179,7 +182,7 @@ export default function WelcomeModal() {
           </ul>
         </div>
 
-        <div style={{
+        {showProPitch && <div style={{
           margin: '4px 0 18px',
           padding: '14px 16px',
           background: 'rgba(251, 191, 36, 0.08)',
@@ -193,7 +196,7 @@ export default function WelcomeModal() {
             Earn <strong style={{ color: '#FBBF24' }}>{remaining.toLocaleString('en-IN')} more points</strong>{' '}
             to unlock Pro.
           </div>
-        </div>
+        </div>}
 
         <div style={{ fontSize: 13, color: '#CBD5E1', lineHeight: 1.7, marginBottom: 18 }}>
           <div style={{
@@ -204,7 +207,7 @@ export default function WelcomeModal() {
             marginBottom: 8,
             fontWeight: 700,
           }}>
-            How to earn 500 more points
+            {showProPitch ? 'How to earn 500 more points' : 'How to earn points'}
           </div>
           <div style={{ marginBottom: 4 }}>
             <span style={{ color: '#FBBF24', marginRight: 6 }}>→</span>
@@ -228,10 +231,12 @@ export default function WelcomeModal() {
           </div>
         </div>
 
+{showProPitch && (
         <div style={{ fontSize: 12, color: '#64748B', lineHeight: 1.6, marginBottom: 22 }}>
           Fastest path: complete 5 modules ={' '}
           <strong style={{ color: '#CBD5E1' }}>500 points</strong> = Pro access.
         </div>
+        )}
 
         {/* Informed-consent disclaimer block — copy is product-legal
             text supplied verbatim. Do not paraphrase. The button below

@@ -44,6 +44,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../context'
 import { supabase } from '../lib/supabase'
 import ProGateModal from '../components/ui/ProGateModal'
+import { CONFIG } from '../config'
 
 export default function useProGate(featureKey, featureName) {
   const { user, isPro } = useAuth()
@@ -51,6 +52,8 @@ export default function useProGate(featureKey, featureName) {
   const [points, setPoints] = useState(null)
 
   useEffect(() => {
+    // Monetisation off → no Pro teaser for anyone.
+    if (!CONFIG.features.monetisation) { setOpen(false); return }
     if (!user?.id) { setOpen(false); return }
     // Trial users get full Pro access during the 14-day window —
     // isPro from context already accounts for plan='pro_trial' +
@@ -85,6 +88,7 @@ export default function useProGate(featureKey, featureName) {
 
   // Render only when ready: open AND a balance landed. Returns the
   // modal element so the caller drops it straight into JSX.
+  if (!CONFIG.features.monetisation) return null
   if (!open || points == null) return null
 
   return (

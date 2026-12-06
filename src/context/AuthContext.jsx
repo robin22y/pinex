@@ -773,6 +773,9 @@ export function AuthProvider({ children }) {
   // are actively paying for (with time, even if no money has
   // changed hands).
   function computeIsPro(p) {
+    // Monetisation off → every visitor, signed-in or not, has full access.
+    // Set VITE_MONETISATION=true and MONETISATION=true to bring gating back.
+    if (!CONFIG.features.monetisation) return true
     if (!p) return false
     const plan = String(p.plan || '').toLowerCase()
     if (plan === 'pro') {

@@ -27,6 +27,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../context'
 import { supabase } from '../../lib/supabase'
+import { CONFIG } from '../../config'
 
 const HOLD_KEY    = 'pinex_advanced_hold_until'
 const HOLD_DAYS   = 3
@@ -46,7 +47,7 @@ function isAdminish(profile) {
   return role === 'admin' || role === 'superadmin'
 }
 
-export default function AdvancedUnlock() {
+function AdvancedUnlockInner() {
   const { user, profile } = useAuth()
   const [streak, setStreak]       = useState(null)
   const [dismissed, setDismissed] = useState(() => isHeldBack())
@@ -224,4 +225,11 @@ export default function AdvancedUnlock() {
       </div>
     </div>
   )
+}
+
+// Renders nothing while monetisation is off (CONFIG.features.monetisation).
+// Set VITE_MONETISATION=true and MONETISATION=true to bring it back.
+export default function AdvancedUnlock(props) {
+  if (!CONFIG.features.monetisation) return null
+  return <AdvancedUnlockInner {...props} />
 }

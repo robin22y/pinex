@@ -25,6 +25,7 @@ import {
 } from '../lib/researchAssistant'
 import Icon from '../components/ui/Icon'
 import HowToUseDrawer from '../components/HowToUseDrawer'
+import { CONFIG } from '../config'
 
 const USAGE_LIMITS = {
   watchlistStocks: 10,
@@ -376,7 +377,8 @@ export default function Account() {
                 <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
                   {fullNameShown || 'User'}
                 </p>
-                <span style={{
+                {/* Plan chip only while monetisation is on. */}
+                {CONFIG.features.monetisation && <span style={{
                   fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
                   padding: '2px 8px', borderRadius: 99,
                   background: isPaid ? 'var(--stage2-bg)' : 'var(--bg-elevated)',
@@ -384,7 +386,7 @@ export default function Account() {
                   border: `1px solid ${isPaid ? 'var(--accent-border)' : 'var(--border)'}`,
                 }}>
                   {isPaid ? 'PRO' : 'FREE'}
-                </span>
+                </span>}
               </div>
               <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {displayEmail}
@@ -750,7 +752,8 @@ export default function Account() {
               )}
               <span style={{ marginLeft: 'auto', fontSize: 11, color: C.amber }}>View Rewards →</span>
             </div>
-            {(() => {
+            {/* Points-to-Pro bar only while monetisation is on. */}
+            {CONFIG.features.monetisation && (() => {
               const goal = 1000
               const total = Number(rewardsPoints || 0)
               const pct = Math.max(0, Math.min(100, (total / goal) * 100))
@@ -1327,6 +1330,7 @@ function ResearchAssistantSection() {
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
             Research Assistant
+            {CONFIG.features.monetisation && (
             <span style={{
               fontSize: 9, fontWeight: 800,
               letterSpacing: '0.08em', textTransform: 'uppercase',
@@ -1336,6 +1340,7 @@ function ResearchAssistantSection() {
             }}>
               PRO
             </span>
+            )}
           </p>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0', lineHeight: 1.5 }}>
             Power your research with your own Gemini API key. Stored only on this device. PineX never sees it.

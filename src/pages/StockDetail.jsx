@@ -36,6 +36,7 @@ import StagePill from '../components/StagePill'
 import TermTooltip from '../components/TermTooltip'
 import Tooltip from '../components/ui/Tooltip'
 import SectorHealthRow from '../components/SectorHealthRow'
+import { CONFIG } from '../config'
 // Lazy on both — SimilarStocks already mounts deferred via rIC, and
 // CriteriaChart pulls in recharts (~424 KB / 119 KB gzip vendor-charts
 // chunk). Direct imports were dragging that whole chunk onto the
@@ -300,7 +301,7 @@ function Accordion({ title, body, isProGate = false }) {
         }}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {isProGate && <Lock size={14} style={{ color: C.amber }} />}
+          {isProGate && CONFIG.features.monetisation && <Lock size={14} style={{ color: C.amber }} />}
           {title}
         </span>
         <span
@@ -726,7 +727,7 @@ export default function StockDetail() {
                 viewsToday: res.viewsToday ?? 0,
                 limit:      res.limit ?? 5,
               })
-              if (res.allowed === false) setViewBlocked(true)
+              if (res.allowed === false && CONFIG.features.monetisation) setViewBlocked(true)
             } catch { /* silent — never block render on the cap check */ }
           })()
         }
@@ -961,7 +962,8 @@ export default function StockDetail() {
   // ── Daily-cap paywall ────────────────────────────────────────────
   // Free user hit their 5/day distinct-stocks cap on a new symbol.
   // Inline so we don't have to ship a separate component.
-  if (viewBlocked) {
+  // Never shown while monetisation is off (useViewLimit also never blocks).
+  if (viewBlocked && CONFIG.features.monetisation) {
     return (
       <div style={{
         minHeight: '70vh',

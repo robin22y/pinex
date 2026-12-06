@@ -24,6 +24,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../context'
+import { CONFIG } from '../../config'
 
 function flagKey(userId) {
   return `pinex_pro_seen_${userId}`
@@ -38,7 +39,7 @@ function flipFlagPresent() {
   }
 }
 
-export default function ProUnlockModal() {
+function ProUnlockModalInner() {
   const { user, profile } = useAuth()
   const [shouldShow, setShouldShow] = useState(false)
 
@@ -228,4 +229,11 @@ export default function ProUnlockModal() {
       </div>
     </div>
   )
+}
+
+// Renders nothing while monetisation is off (CONFIG.features.monetisation).
+// Set VITE_MONETISATION=true and MONETISATION=true to bring it back.
+export default function ProUnlockModal(props) {
+  if (!CONFIG.features.monetisation) return null
+  return <ProUnlockModalInner {...props} />
 }

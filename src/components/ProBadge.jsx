@@ -3,8 +3,9 @@
 // future tier. It is PURELY VISUAL — there is no gating, blurring, locking,
 // or redirect behind it. Every "PRO" feature is currently fully unlocked.
 // The badge only signals future paid status.
+import { CONFIG } from '../config'
 
-export default function ProBadge() {
+function ProBadgeInner() {
   return (
     <span
       style={{
@@ -25,4 +26,11 @@ export default function ProBadge() {
       PRO
     </span>
   )
+}
+
+// Renders nothing while monetisation is off (CONFIG.features.monetisation).
+// Set VITE_MONETISATION=true and MONETISATION=true to bring it back.
+export default function ProBadge(props) {
+  if (!CONFIG.features.monetisation) return null
+  return <ProBadgeInner {...props} />
 }

@@ -6,6 +6,7 @@ import { useAuth } from '../context'
 import { C } from '../styles/tokens'
 
 import Icon from '../components/ui/Icon'
+import { CONFIG } from '../config'
 // ─────────────────────────────────────────────────────────────────────────────
 // /rewards — points economy display
 //
@@ -413,7 +414,7 @@ function HeroSection({ points, lifetime, referralCode, profile, redemptionNotice
       marginBottom: 24,
       border: `1px solid ${C.border}`,
     }}>
-      {(redemptionNotice || proWindow) && (
+      {CONFIG.features.monetisation && (redemptionNotice || proWindow) && (
         <div style={{
           marginBottom: 16,
           padding: '10px 12px',
@@ -1476,6 +1477,8 @@ function ProgressSection({ pts }) {
       }}>
         Your progress
       </div>
+      {/* Points-to-Pro goal bar only while monetisation is on. */}
+      {CONFIG.features.monetisation && (<>
       <div style={{
         fontSize: 13,
         color: C.textMuted,
@@ -1505,10 +1508,16 @@ function ProgressSection({ pts }) {
       }}>
         {total.toLocaleString('en-IN')} / {goal.toLocaleString('en-IN')} points
       </div>
+      </>)}
+      {!CONFIG.features.monetisation && (
+        <div style={{ fontSize: 13, color: C.textMuted }}>
+          {total.toLocaleString('en-IN')} points
+        </div>
+      )}
 
       {/* Streak */}
       <div style={{
-        marginTop: 20,
+        marginTop: CONFIG.features.monetisation ? 20 : 12,
         paddingTop: 18,
         borderTop: `1px solid ${C.border}`,
       }}>
@@ -1673,7 +1682,9 @@ function RulesSection() {
             stocks, and referring friends. They cannot be bought with money.
           </p>
           <p style={{ margin: '0 0 12px' }}>
-            Points can be redeemed for Pro access or gifted to other PineX users.
+            {CONFIG.features.monetisation
+              ? 'Points can be redeemed for Pro access or gifted to other PineX users.'
+              : 'Points track your progress and can be gifted to other PineX users.'}
             They have no cash value and cannot be exchanged for money.
           </p>
           <p style={{ margin: '0 0 12px' }}>
@@ -2013,7 +2024,8 @@ export default function Rewards() {
             profile={profile}
             redemptionNotice={redemptionNotice}
           />
-          <RedeemSection
+          {/* Only Pro redemptions exist today — hidden while monetisation is off. */}
+          {CONFIG.features.monetisation && <RedeemSection
             totalPoints={points?.total_points}
             redemptions={derived.redemptions}
             onRedeemSuccess={({ cost, newTotal, redeemedPoints, proStartedAt, proExpiresAt }) => {
@@ -2031,7 +2043,7 @@ export default function Rewards() {
               }, ...(cur || [])].slice(0, 20)))
               setRedemptionNotice({ proStartedAt, proExpiresAt })
             }}
-          />
+          />}
           <HowToEarnSection
             achievementsEarned={achievementsEarned}
             derived={derived}

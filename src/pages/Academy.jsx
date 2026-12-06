@@ -8,6 +8,7 @@ import Icon from '../components/ui/Icon'
 // Rendered inline in the modules grid here AND full-page by
 // ModuleLesson.jsx when anything deep-links to /learn/<BYOK_MODULE_KEY>.
 import ByokExplainer, { BYOK_MODULE_KEY } from '../components/ByokExplainer'
+import { CONFIG } from '../config'
 const LANGS = [
   { code: 'en', label: 'EN', full: 'English' },
   { code: 'hi', label: 'हि', full: 'हिंदी' },
@@ -144,6 +145,10 @@ const S = {
 const CHAPTER_WORDS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN']
 
 const PRO_MODULES = ['research_assistant']
+
+// Monetisation off → Pro modules are labelled "Advanced", with no
+// "for paying members" copy. Every module is open either way.
+const PRO_LABEL = CONFIG.features.monetisation ? 'Pro' : 'Advanced'
 
 // "Unlocks <X>" callouts on individual rows. The DB doesn't carry an
 // unlocks_label column yet, so we map keys → display strings here. A
@@ -292,7 +297,7 @@ function ModuleRow({ module, title, index, progress, onClick, isLast }) {
               MUST
             </span>
           )}
-          {isPro && (
+          {isPro && CONFIG.features.monetisation && (
             <span style={{
               marginLeft: 8,
               fontSize: 10,
@@ -560,8 +565,8 @@ export default function Academy() {
             }}
           >
             {showPro
-              ? `Hide Pro module${proModules.length === 1 ? '' : 's'}`
-              : `Show ${proModules.length} Pro module${proModules.length === 1 ? '' : 's'}`}
+              ? `Hide ${PRO_LABEL} module${proModules.length === 1 ? '' : 's'}`
+              : `Show ${proModules.length} ${PRO_LABEL} module${proModules.length === 1 ? '' : 's'}`}
           </button>
         )}
 
@@ -652,7 +657,7 @@ export default function Academy() {
                   fontWeight: 600,
                   marginBottom: 4,
                 }}>
-                  Pro
+                  {PRO_LABEL}
                 </div>
                 <div style={{
                   fontSize: 17,
@@ -660,14 +665,14 @@ export default function Academy() {
                   color: S.ink,
                   marginBottom: 2,
                 }}>
-                  Pro Modules
+                  {PRO_LABEL} Modules
                 </div>
                 <div style={{
                   fontSize: 13,
                   color: S.textMuted,
                   fontStyle: 'italic',
                 }}>
-                  Advanced tools for paying members.
+                  {CONFIG.features.monetisation ? 'Advanced tools for paying members.' : 'Advanced tools, open to everyone.'}
                 </div>
               </div>
               {proModules

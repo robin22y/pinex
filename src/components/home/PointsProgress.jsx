@@ -24,11 +24,12 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context'
 import { supabase } from '../../lib/supabase'
+import { CONFIG } from '../../config'
 
 const DEFAULT_COST = 500
 const FEATURE_KEY  = 'advanced'
 
-export default function PointsProgress() {
+function PointsProgressInner() {
   const { user, profile } = useAuth()
 
   const [points, setPoints] = useState(null)
@@ -166,4 +167,11 @@ export default function PointsProgress() {
       </div>
     </Link>
   )
+}
+
+// Renders nothing while monetisation is off (CONFIG.features.monetisation).
+// Set VITE_MONETISATION=true and MONETISATION=true to bring it back.
+export default function PointsProgress(props) {
+  if (!CONFIG.features.monetisation) return null
+  return <PointsProgressInner {...props} />
 }
