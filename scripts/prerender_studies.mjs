@@ -169,7 +169,8 @@ function topBar() {
   )
 }
 
-function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body, script }) {
+// bar: false leaves out the site top bar (the homepage draws its own header).
+function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body, script, bar = true }) {
   const meta = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -212,7 +213,7 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
     meta.filter(Boolean).join('') +
     fontsHead +
     `<style>${CHROME_CSS}${css}</style>` +
-    `</head><body>${topBar()}<main id="main">${body}</main>${script ? `<script>${script}</script>` : ''}</body></html>`
+    `</head><body>${bar ? topBar() : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>${script ? `<script>${script}</script>` : ''}</body></html>`
   )
 }
 
@@ -273,16 +274,18 @@ async function all(table, params = {}) {
  * Like all(), but a table/view that does not exist yet (its migration has
  * not been run) reads as empty with a warning instead of failing the build.
  * Used for study_kpis_latest (studies_v7_kpis.sql), study_chart_settings
- * (studies_v8_charts.sql) and study_dials (studies_v9_dials.sql).
+ * (studies_v8_charts.sql), study_dials (studies_v9_dials.sql) and the
+ * home_whats_new view (studies_v4_site_content.sql).
  */
 const MIGRATION_FOR = {
   study_kpis_latest: ['studies_v7_kpis.sql', 'Key metrics are skipped'],
   study_chart_settings: ['studies_v8_charts.sql', 'Charts use their default titles'],
   study_dials: ['studies_v9_dials.sql', 'Dials are generated from the data'],
+  home_whats_new: ['studies_v4_site_content.sql', "The homepage What's new list is skipped"],
 }
-async function allIfExists(table, params = {}) {
+async function allIfExists(table, params = {}, load = all) {
   try {
-    return await all(table, params)
+    return await load(table, params)
   } catch (e) {
     if (/HTTP 404|PGRST205|42P01|does not exist|Could not find the table/i.test(e?.message || '')) {
       const [file, effect] = MIGRATION_FOR[table] || ['the latest studies_v*.sql', 'It is skipped']
@@ -327,17 +330,23 @@ async function loadLive(withMediaBase) {
   const entries = await Promise.all(Object.entries(tables).map(async ([k, [t, p, load = all]]) => [k, groupBy((await load(t, p)).filter((r) => ids.has(r.study_company_id)), 'study_company_id')]))
   const child = Object.fromEntries(entries)
 
-  const [mediaRows, seriesRows, links, siteRows] = await Promise.all([
+  const [mediaRows, seriesRows, links, siteRows, whatsNew] = await Promise.all([
     all('study_media'),
     all('study_series', { is_active: 'eq.true', order: 'sort_order,id' }),
     all('study_company_series', { order: 'series_id' }),
     rest('rpc/site_content_published', {}, {
       method: 'POST',
-      body: JSON.stringify({ p_keys: ['site.labels', 'study.sections', 'site.disclaimer', 'home.sections', 'company.directory'] }),
+      body: JSON.stringify({
+        p_keys: ['site.labels', 'study.sections', 'site.disclaimer', 'home.sections', 'company.directory', 'home.hero', 'home.value_props', 'site.brand', 'site.nav', 'site.footer'],
+      }),
     }),
+    // Homepage "What's new": newest first, 8 rows (one page, so rest() not all()).
+    allIfExists('home_whats_new', { select: '*', order: 'date.desc.nullslast,id', limit: '8' }, rest),
   ])
   const media = new Map(mediaRows.map((m) => [m.id, withMediaBase(m, MEDIA_BASE)]))
   const site = Object.fromEntries(siteRows.map((r) => [r.key, r.value]))
+  const m0 = (id) => (id ? media.get(id) || null : null)
+  if (site['home.hero']) site['home.hero'] = { ...site['home.hero'], image: m0(site['home.hero'].image_id) }
 
   const m = (id) => (id ? media.get(id) || null : null)
   const studies = companies.map((c) => {
@@ -366,7 +375,7 @@ async function loadLive(withMediaBase) {
   const counts = new Map()
   for (const l of links) if (ids.has(l.study_company_id)) counts.set(l.series_id, (counts.get(l.series_id) || 0) + 1)
   const series = seriesRows.map((s) => ({ ...s, image: m(s.image_id), study_count: counts.get(s.id) || 0 })).filter((s) => s.study_count > 0)
-  return { studies, series, site }
+  return { studies, series, site, whatsNew }
 }
 
 // ── Data: fixtures (local test) ───────────────────────────────────────
@@ -421,7 +430,13 @@ async function loadFixtures(server) {
       'site.labels': fx.sampleLabels,
       'study.sections': fx.sampleSectionTitles,
       'home.sections': fx.sampleHome.sections,
+      'home.hero': fx.sampleHome.hero,
+      'home.value_props': fx.sampleHome.valueProps,
+      'site.brand': fx.sampleHome.brand,
+      'site.nav': fx.sampleHome.nav,
+      'site.footer': fx.sampleHome.footer,
     },
+    whatsNew: fx.sampleHome.whatsNew,
   }
 }
 
@@ -437,6 +452,17 @@ function updateSitemap(entries) {
   let added = 0
   const block = entries
     .filter((e) => {
+      if (e.replace && xml.includes(`<loc>${e.loc}</loc>`)) {
+        // Refresh lastmod + priority of an entry that is already listed (the "/" row).
+        const start = xml.indexOf(`<loc>${e.loc}</loc>`)
+        const open = xml.lastIndexOf('<url>', start)
+        const close = xml.indexOf('</url>', start)
+        if (open !== -1 && close !== -1) {
+          const row = `<url>\n    <loc>${esc(e.loc)}</loc>\n${e.lastmod ? `    <lastmod>${e.lastmod}</lastmod>\n` : ''}    <changefreq>${e.changefreq}</changefreq>\n    <priority>${e.priority}</priority>\n  </url>`
+          xml = xml.slice(0, open) + row + xml.slice(close + '</url>'.length)
+        }
+        return false
+      }
       if (xml.includes(`<loc>${e.loc}</loc>`)) return false
       added++
       return true
@@ -501,7 +527,7 @@ try {
     }
     throw Object.assign(new Error('data'), { handled: true })
   }
-  const { studies, series, site } = data
+  const { studies, series, site, whatsNew = [] } = data
   const labels = site['site.labels'] || undefined
   const sectionTitles = site['study.sections'] || undefined
   const discRaw = site['site.disclaimer']
@@ -604,6 +630,62 @@ try {
   writeFileSync(resolve(OUT, 'company/index.html'), dirPage, 'utf8')
   sizes.push(['company/index.html', Buffer.byteLength(dirPage)])
   sitemap.unshift({ loc: `${SITE}/company`, lastmod: String(cards[0]?.updated_at || '').slice(0, 10) || null, changefreq: 'weekly', priority: '0.7' })
+
+  // ── homepage (served at "/" by a netlify.toml rewrite) ──
+  // Copy comes from site_content; these defaults only cover keys that are
+  // missing or empty, the same pattern as dirTitle / dirIntro above.
+  const brand = { name: 'PineX', tagline: 'Carefully researched company studies, built from filings.', ...(site['site.brand'] || {}) }
+  const heroSc = { eyebrow: 'Featured study', cta_label: 'Read the study', ...(site['home.hero'] || {}) }
+  const homeSecRaw = site['home.sections'] || {}
+  const homeSections = {
+    ...homeSecRaw,
+    latest_studies: { title: 'Latest studies', more_label: 'All studies', limit: 6, ...(homeSecRaw.latest_studies || {}) },
+  }
+  const homeSite = {
+    'site.brand': brand,
+    'site.nav': site['site.nav'] || [],
+    'home.hero': heroSc,
+    'home.value_props': site['home.value_props'] || [],
+    'home.sections': homeSections,
+    'site.footer': site['site.footer'] || {},
+  }
+  try {
+    const homeBody = renderToStaticMarkup(createElement(C.HomePage, { site: homeSite, studies: dirStudies, series, whatsNew, labels, disclaimer }))
+    if (!homeBody || (homeBody.match(/<h1[ >]/g) || []).length !== 1) {
+      fatal.push(`homepage: rendered without exactly one <h1> (${homeBody?.length ?? 0} bytes)`)
+    } else {
+      const featured = C.featuredStudy(dirStudies, heroSc)?.company
+      const homeImage = shareImage(heroSc.image) || shareImage(featured?.hero_image) || shareImage(featured?.card_image)
+      const homeTitle = `${brand.name} — ${brand.tagline}`
+      const homeDesc = clip(brand.tagline)
+      const homePage = documentHtml({
+        title: homeTitle,
+        description: homeDesc,
+        canonical: `${SITE}/`,
+        fontsHead: fonts.head,
+        css,
+        bar: false,
+        og: { type: 'website', title: homeTitle, image: homeImage },
+        jsonld: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            { '@type': 'WebSite', '@id': `${SITE}/#website`, name: brand.name, description: homeDesc, url: `${SITE}/`, publisher: { '@type': 'Organization', name: 'PineX Research', url: SITE } },
+            {
+              '@type': 'ItemList',
+              name: homeSections.latest_studies.title || brand.name,
+              itemListElement: dirStudies.map((st, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/company/${encodeURIComponent(st.company.slug)}`, name: st.company.name })),
+            },
+          ],
+        },
+        body: homeBody,
+      })
+      writeFileSync(resolve(OUT, 'studies-home.html'), homePage, 'utf8')
+      sizes.push(['studies-home.html', Buffer.byteLength(homePage)])
+      sitemap.unshift({ loc: `${SITE}/`, lastmod: String(dirStudies[0]?.company.updated_at || '').slice(0, 10) || null, changefreq: 'daily', priority: '1.0', replace: true })
+    }
+  } catch (e) {
+    fatal.push(`homepage: render threw — ${e?.stack || e}`)
+  }
 
   // ── 404 ──
   const nfBody = renderToStaticMarkup(

@@ -99,11 +99,13 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b" style={{ borderColor: C.border, background: C.surface }}>
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-1.5 shrink-0" style={{ textDecoration: 'none' }}>
+        {/* Plain <a>: "/" is the static studies homepage (netlify.toml), so the
+            logo does a full page load instead of a client-side route. */}
+        <a href="/" className="flex items-center gap-1.5 shrink-0" style={{ textDecoration: 'none' }}>
           <span style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.5px', color: C.text }}>
             <PineXMark />
           </span>
-        </Link>
+        </a>
 
         {/* Search — always visible on all screen sizes */}
         <div className="relative flex-1">

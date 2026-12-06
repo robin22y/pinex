@@ -80,6 +80,22 @@
   status = 301
   force = true
 
+# ── Studies homepage at "/" (static) ───────────────────────────────
+# scripts/prerender_studies.mjs writes dist/studies-home.html: the static,
+# zero-JS Company Studies homepage. Everyone gets it at "/"; the screener
+# dashboard stays at /home, /pulse and the other app routes are unchanged
+# (they still use the SPA shell, dist/index.html).
+#
+# force = true is required: dist/index.html exists and Netlify would serve
+# that real file at "/" before evaluating any non-forced rule. The rewrite
+# (status 200) keeps the URL as "/". MUST stay above the /company rules and
+# the /* SPA catch-all.
+[[redirects]]
+  from = "/"
+  to = "/studies-home.html"
+  status = 200
+  force = true
+
 # ── QuickScanner (generated static page) ────────────────────────────
 # public/quickscanner.html is written by
 # scripts/generate_static_quickscanner.py and copied into dist by Vite's

@@ -468,6 +468,21 @@ export const sampleLabels = {
 export const sampleSectionTitles = { story: 'The story so far' }
 
 export const sampleHome = {
+  brand: { name: 'PineX', tagline: 'Company studies built from filings.' },
+  nav: [
+    { label: 'Studies', href: '/company', visible: true },
+    { label: 'Series', href: '/series', visible: true },
+    { label: 'Screener', href: '/quickscanner', visible: true },
+    { label: 'Hidden link', href: '/hidden', visible: false },
+    { label: 'Unsafe', href: 'javascript:alert(1)', visible: true },
+  ],
+  footer: {
+    text: 'PineX Research publishes company studies for information and education.',
+    links: [
+      { label: 'About', href: '/about' },
+      { label: 'Disclaimer', href: '/disclaimer' },
+    ],
+  },
   hero: {
     study_company_id: C1,
     eyebrow: 'Featured study',
@@ -484,7 +499,9 @@ export const sampleHome = {
     { title: 'Reviewed and dated', text: 'Every study shows when it was last reviewed.', icon_key: 'not-a-real-icon' },
   ],
   sections: {
-    latest_studies: { title: 'Latest studies', visible: true },
+    ticker: { title: 'Latest figures', visible: true },
+    latest_studies: { title: 'Latest studies', visible: true, more_label: 'All studies', limit: 6 },
+    method: { title: 'How we work', text: 'Every figure comes from a **filing**. We add each quarter and never overwrite history.', visible: true },
     whats_new: { title: "What's new", visible: true },
     popular_series: { title: 'Popular series', visible: true },
   },

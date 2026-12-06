@@ -377,6 +377,62 @@ try {
   hx('unsafe whats-new link not linked', !/href="javascript:/i.test(hm) && hm.includes('Unsafe link must not be linked'))
   hx('kind labels from site_content', hm.includes('Results note') && hm.includes('Development'))
 
+  // ── HomePage (the static studies homepage at "/") ──────────────────
+  const homeSite = {
+    'site.brand': H.brand,
+    'site.nav': H.nav,
+    'home.hero': H.hero,
+    'home.value_props': H.valueProps,
+    'home.sections': H.sections,
+    'site.footer': H.footer,
+  }
+  const allStudies = [fx.sampleStudyInr, fx.sampleStudyUsd, fx.sampleStudyMinimal].map((s) => ({ ...s, company: { ...s.company, status: 'published' } }))
+  const homeProps = (studies, site = homeSite) => ({ site, studies, series: H.series, whatsNew: H.whatsNew, labels: fx.sampleLabels })
+  const hp = renderToStaticMarkup(createElement(home.HomePage, homeProps(allStudies)))
+  if (renderToStaticMarkup(createElement(home.HomePage, homeProps(allStudies))) !== hp) fail('homepage', 'render is not deterministic')
+  checkMarkup('homepage', hp)
+  writeFileSync(resolve(OUT_DIR, 'study-preview-homepage.html'), page('homepage — preview', hp, css), 'utf8')
+  const hpx = (label, cond) => {
+    if (!cond) fail('homepage', label)
+  }
+  hpx('exactly one <h1>', (hp.match(/<h1[ >]/g) || []).length === 1)
+  hpx('no <script>', !/<script/i.test(hp))
+  hpx('no buy/sell words', !/\b(buy|sell|buying|selling)\b/i.test(hp))
+  hpx('no price, market cap or valuation words', !/share price|target price|market cap|valuation/i.test(hp))
+  hpx('brand and tagline from site_content', hp.includes('>PineX</a>') && hp.includes('Company studies built from filings.'))
+  hpx('nav: visible, safe links only', hp.includes('href="/quickscanner">Screener<') && !hp.includes('Hidden link') && !/href="javascript:/i.test(hp))
+  hpx('featured hero = home.hero.study_company_id', /<h1 id="st-home-hero-h">A small coatings supplier/.test(hp))
+  hpx('hero: central question box', hp.includes('class="st-question-box">Can the newer packaging'))
+  const heroDials = /<ul class="st-hero-dials">[\s\S]*?<\/ul>/.exec(hp)?.[0] || ''
+  hpx('hero: up to 4 static dial links to the study', (heroDials.match(/<li>/g) || []).length === 4 && heroDials.includes('href="/company/example-materials"') && !/<button/.test(heroDials))
+  hpx('hero: CTA and meta', hp.includes('>Read the study</a>') && hp.includes('9 min read') === false && /min read/.test(hp) && hp.includes('Updated <time'))
+  const tick = /<section class="hm-tick"[\s\S]*?<\/section>/.exec(hp)?.[0] || ''
+  hpx('ticker: one item per study, two dials each', (tick.match(/<li>/g) || []).length === 6 && tick.includes('<b>EXMAT</b>') && tick.includes('<i>SVC</i> 43.1%'))
+  hpx('ticker: duplicate is hidden and not focusable', /<ul class="hm-tick-list" aria-hidden="true">/.test(tick) && tick.includes('tabindex="-1"'))
+  const latest = /<section class="st-section st-latest"[\s\S]*?<\/section>/.exec(hp)?.[0] || ''
+  hpx('latest: featured study excluded', !latest.includes('example-materials') && latest.includes('example-instruments'))
+  hpx('latest: first card is the lead', /<li class="is-lead"><article class="st-study-card is-lead">/.test(latest))
+  hpx('latest: chip line sector · country', latest.includes('class="st-chips">Industrials · United States<'))
+  hpx('latest: headline figure from the first dial', latest.includes('<p class="st-figure"><b>43.1%</b> <span>Services share</span>'))
+  hpx('latest: DataTile instead of an empty image', (latest.match(/class="st-datatile/g) || []).length === 2 && !/<figure class="st-media"><\/figure>/.test(latest))
+  hpx('latest: more link to /company', latest.includes('<a href="/company">All studies →</a>'))
+  hpx('method block from site_content (markdown)', hp.includes('>How we work</h2>') && hp.includes('<strong>filing</strong>'))
+  hpx('footer text and links', hp.includes('PineX Research publishes company studies') && hp.includes('href="/disclaimer">Disclaimer<'))
+  hpx('series with images', hp.includes('Speciality materials') && hp.includes('pilot-line'))
+  // Hidden sections and a study set with no images at all.
+  const hidden = renderToStaticMarkup(
+    createElement(home.HomePage, homeProps(allStudies, { ...homeSite, 'home.sections': { ...H.sections, ticker: { visible: false }, latest_studies: { visible: false }, method: { visible: false, text: 'x' } } })),
+  )
+  hpx('visible: false hides ticker, latest and method', !hidden.includes('hm-tick') && !hidden.includes('st-latest') && !hidden.includes('hm-method'))
+  const strip = (s) => ({ ...s, company: { ...s.company, hero_image: null, card_image: null, logo_image: null } })
+  const noImg = renderToStaticMarkup(createElement(home.HomePage, homeProps(allStudies.map(strip), { ...homeSite, 'home.hero': { ...H.hero, image: null } })))
+  writeFileSync(resolve(OUT_DIR, 'study-preview-homepage-noimages.html'), page('homepage, no images — preview', noImg, css), 'utf8')
+  const noImgHero = /<section class="st-home-hero"[\s\S]*?<\/section>/.exec(noImg)?.[0] || ''
+  hpx('no images: hero shows a DataTile with the first dial', noImgHero.includes('class="st-datatile is-wide st-home-hero-media"') && noImgHero.includes('<span class="dt-val">372</span>'))
+  hpx('no images: every latest card has a DataTile', (noImg.match(/<article class="st-study-card[^"]*"><div class="st-datatile/g) || []).length === 2)
+  const noImgHome = noImg.replace(/<section class="st-section"[^>]*aria-labelledby="st-series-h"[\s\S]*?<\/section>/, '')
+  hpx('no images: no <img> outside the series list', !/<img\b/.test(noImgHome))
+
   console.log('\nStudy render test')
   for (const s of sizes) {
     console.log(

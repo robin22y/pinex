@@ -136,7 +136,14 @@ export default defineConfig(({ mode }) => {
           // from claiming the URL. Both are needed.
           // /learn/compan… are the old Company Studies URLs: Netlify 301s
           // them to /company, so the SW must let them reach the network.
-          navigateFallbackDenylist: [/^\/quickscanner/, /^\/company(\/|$)/, /^\/learn\/compan/],
+          // "/" is the static studies homepage (netlify.toml rewrite to
+          // studies-home.html), so it must reach the network too.
+          navigateFallbackDenylist: [/^\/$/, /^\/quickscanner/, /^\/company(\/|$)/, /^\/learn\/compan/],
+          // The precache route maps a request for "/" to the precached
+          // index.html by default (directoryIndex: 'index.html'). That would
+          // answer "/" with the SPA shell from the cache even though the
+          // navigation route above lets it through. Turn the mapping off.
+          directoryIndex: null,
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           globIgnores: [
             '**/vendor-charts*',
@@ -154,6 +161,8 @@ export default defineConfig(({ mode }) => {
             // Static Company Study pages (scripts/prerender_studies.mjs): served from
             // the network, never from the precache (see navigateFallbackDenylist).
             '**/company/**',
+            // The static homepage served at "/" (network only, like the studies).
+            '**/studies-home.html',
           ],
           runtimeCaching: [
             {

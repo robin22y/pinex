@@ -25,14 +25,16 @@ export default function HomeNavbar({ loggedIn, displayName, avatarUrl, userEmail
       }}
     >
       <div className="mx-auto flex h-full max-w-[1280px] items-center gap-3 px-4 md:gap-4 md:px-6">
-        <Link
-          to="/"
+        {/* Plain <a>: "/" is the static studies homepage (netlify.toml), so the
+            logo does a full page load instead of a client-side route. */}
+        <a
+          href="/"
           className="md:hidden shrink-0 text-[18px] font-bold tracking-tight"
           style={{ color: '#38bdf8' }}
           title="Home"
         >
           PineX
-        </Link>
+        </a>
 
         <div className="min-w-0 flex-1">
           <StockSearchBar variant="compact" className="relative w-full max-w-xl mx-auto" />
