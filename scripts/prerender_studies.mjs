@@ -143,7 +143,7 @@ const VISITOR_KEY = storageKey('vid')
 const SESSION_KEY = storageKey('sid')
 const THEME_HEAD_JS = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');if(t==='dark'||(t!=='sepia'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.removeAttribute('data-theme')}catch(e){}})()`
 
-// After the body: theme switch, reading progress, chapter rail, and the
+// After the body: theme switch, reading progress, and the
 // fade-in for cards below the fold. No dependencies, ~1.5 KB.
 const PAGE_JS = `(function(){var d=document,r=d.documentElement,K='${THEME_KEY}';
 function dark(){return r.getAttribute('data-theme')!=='sepia'}
@@ -152,8 +152,6 @@ d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest(
 var IO='IntersectionObserver' in window,rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var bar=d.querySelector('.px-progress span'),art=d.getElementById('story')||d.getElementById('main');
 if(bar&&art){var q=0;var up=function(){q=0;var a=art.getBoundingClientRect(),h=innerHeight,p=(h*.3-a.top)/Math.max(1,a.height-h*.4);bar.style.transform='scaleX('+Math.min(1,Math.max(0,p))+')'};addEventListener('scroll',function(){if(!q){q=1;requestAnimationFrame(up)}},{passive:true});up()}
-var ls=d.querySelectorAll('.rail a[data-rail]');
-if(ls.length&&IO){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;ls.forEach(function(a){var on=a.getAttribute('data-rail')===e.target.id;a.classList.toggle('is-on',on);if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})})},{rootMargin:'-20% 0px -70% 0px'});ls.forEach(function(a){var el=d.getElementById(a.getAttribute('data-rail'));if(el)io.observe(el)})}
 if(IO&&!rm){var cs=[].slice.call(d.querySelectorAll('.dc,.st-study-card,.st-series-card')).filter(function(c){return c.getBoundingClientRect().top>innerHeight});if(cs.length){var ro=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;e.target.classList.add('rv-in');e.target.classList.remove('rv-wait');ro.unobserve(e.target)})},{rootMargin:'0px 0px -8% 0px'});cs.forEach(function(c){c.classList.add('rv-wait');ro.observe(c)})}}
 var q=d.getElementById('hp-q');
 d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.px-search');if(!a||!q)return;e.preventDefault();q.scrollIntoView({block:'center',behavior:rm?'auto':'smooth'});q.focus({preventScroll:true})});
@@ -741,7 +739,7 @@ try {
           extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin>`,
           css: css + i18nCss,
           barOpts: { nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
-          script: /class="(dial|chip|pnl)|\sdata-t="/.test(body) ? C.TERMINAL_JS : null,
+          script: /class="(dial|chip|pnl|cs|chap|fs-all|st-section scard)|\sdata-t="/.test(body) ? C.TERMINAL_JS : null,
           progress: true,
           og: { type: 'article', title: pageTitle, image, published: c.published_at, modified: c.updated_at },
           jsonld: {
@@ -816,7 +814,7 @@ try {
       fontsHead: fonts.head,
       css: alternates ? css + i18nCss : css,
       // Dials, drawers, chips and tooltips (charts/terminal.js).
-      script: /class="(dial|chip|pnl)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null,
+      script: /class="(dial|chip|pnl|cs|chap|fs-all|st-section scard)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null,
       progress: true,
       barOpts: { current: true },
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },

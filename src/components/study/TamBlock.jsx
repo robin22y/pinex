@@ -7,7 +7,7 @@ import { arr, hasText, sortedRows } from './data.js'
 import { formatAmount, formatNumber, toNum } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
 import { ESTIMATE_LABELS, LEVEL_LABELS } from './labels.js'
-import { enAttr, t as tl } from './uiText.js'
+import { enAttr, t as tl, tCount } from './uiText.js'
 
 function inputValue(inp) {
   const n = toNum(inp?.value)
@@ -15,11 +15,11 @@ function inputValue(inp) {
   return hasText(inp?.unit) ? `${v} ${inp.unit}` : v
 }
 
-export default function TamBlock({ title, tam, sourceNumbers }) {
+export default function TamBlock({ title, tam, sourceNumbers, card }) {
   const rows = sortedRows(tam).filter((t) => hasText(t?.market))
   if (!rows.length) return null
   return (
-    <Section id="market" title={title}>
+    <Section id="market" title={title} card={card ? { count: tCount('count_markets', rows.length), top: rows[0].market } : null}>
       <ul className="st-cards">
         {rows.map((t, i) => {
           const inputs = arr(t.inputs).filter((x) => x && hasText(x.label))

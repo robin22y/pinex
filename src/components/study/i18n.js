@@ -262,6 +262,7 @@ const LINK_RE = /\]\(\s*([^)\s]+)[^)]*\)|(https?:\/\/[^\s)<>"']+)/g
 
 const dataLines = (s) => (String(s ?? '').match(DATA_RE) || []).map((t) => t.replace(/\s+/g, ' ').trim())
 const headingCount = (s) => String(s ?? '').split(/\r?\n/).filter((l) => l.startsWith('### ')).length
+const summaryCount = (s) => String(s ?? '').split(/\r?\n/).filter((l) => /^\s{0,3}>>/.test(l)).length
 const numbers = (s) => (String(s ?? '').match(NUM_RE) || []).map((n) => n.replace(/,/g, '').replace(/[.,]+$/, ''))
 const links = (s) => [...String(s ?? '').matchAll(LINK_RE)].map((m) => (m[1] || m[2]).replace(/[.,;:]+$/, ''))
 const count = (s, ch) => String(s ?? '').split(ch).length - 1
@@ -303,6 +304,9 @@ export function validateTranslation(en, local, { banned = [], glossary = [], lan
   const hE = headingCount(E)
   const hL = headingCount(L)
   if (hE !== hL) errors.push(`The English has ${hE} "### " heading${hE === 1 ? '' : 's'}; the translation has ${hL}.`)
+  const sE = summaryCount(E)
+  const sL = summaryCount(L)
+  if (sE !== sL) errors.push(`The English has ${sE} ">> " summary line${sE === 1 ? '' : 's'}; the translation has ${sL}. Keep ">> " at the start of each chapter's summary line.`)
 
   const lL = links(L)
   const lostLinks = [...new Set(links(E))].filter((u) => !lL.includes(u))

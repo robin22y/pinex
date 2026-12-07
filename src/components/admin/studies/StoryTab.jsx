@@ -1,7 +1,9 @@
 /**
  * Story tab: story_md in a plain textarea with a live preview rendered by
- * the public page's StoryChapters (side by side on wide screens, stacked on
- * mobile), then the central question and Then / Now / Next.
+ * the public page's StoryCards strip and FullStory chapters (side by side on
+ * wide screens, stacked on mobile), then the central question and
+ * Then / Now / Next. Chapters without a ">> " summary line are listed as a
+ * warning (their card falls back to the first sentence).
  *
  * "Link data" inserts a {{data: …}} line at the cursor from a picker of the
  * study's dial codes and DATA panels. On the page that line becomes SEE
@@ -9,7 +11,7 @@
  * are dropped from the page and listed here as a warning.
  */
 import { useMemo, useRef, useState } from 'react'
-import { StoryChapters } from '../../study/Terminal.jsx'
+import { FullStory, StoryCards } from '../../study/Visual.jsx'
 import { terminalModel } from '../../study/charts/page.js'
 import { chartDef } from '../../study/charts/keys.js'
 import '../../../styles/study.css'
@@ -74,6 +76,7 @@ export default function StoryTab({ draft, setField, study }) {
   const [picking, setPicking] = useState(false)
   const merged = useMemo(() => ({ ...(study || {}), company: { ...(study?.company || {}), ...draft } }), [study, draft])
   const model = useMemo(() => terminalModel(merged), [merged])
+  const missingSummary = (model.story?.chapters || []).filter((ch) => ch.summarySource !== 'line')
 
   function insert(values) {
     const md = draft.story_md ?? ''
@@ -106,7 +109,7 @@ export default function StoryTab({ draft, setField, study }) {
           </div>
           <Field
             label="Story (Markdown)"
-            help="### Chapter title starts a numbered chapter. **bold**, *italic*, [links](https://…), lists and > quotes. A line {{data: CASH, balance}} adds SEE DATA chips. Raw HTML is shown as text."
+            help="### Chapter title starts a numbered chapter. Put a one-line plain-English summary on the line right under it, starting with >> (it shows on the story card and in the chapter's row). **bold**, *italic*, [links](https://…), lists and > quotes. A line {{data: CASH, balance}} adds SEE DATA chips. Raw HTML is shown as text."
             wide
           >
             <textarea ref={area} className="sa-input sa-story-input" value={draft.story_md ?? ''} onChange={(e) => setField('story_md', e.target.value)} rows={24} />
@@ -114,6 +117,18 @@ export default function StoryTab({ draft, setField, study }) {
         </div>
         <div className="sa-story-preview" aria-label="Story preview">
           <p className="sa-label">Preview</p>
+          {missingSummary.length > 0 && (
+            <Notice kind="warn">
+              {missingSummary.length === 1 ? '1 chapter has' : `${missingSummary.length} chapters have`} no "&gt;&gt; " summary line, so the card shows the first sentence instead:
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                {missingSummary.map((ch) => (
+                  <li key={ch.n}>
+                    {String(ch.n).padStart(2, '0')} · {ch.title}
+                  </li>
+                ))}
+              </ul>
+            </Notice>
+          )}
           {model.unknownLinks.length > 0 && (
             <Notice kind="warn">
               Not linked (no dial or panel with this name on this study): {model.unknownLinks.join(', ')}. These are left off the page.
@@ -121,7 +136,10 @@ export default function StoryTab({ draft, setField, study }) {
           )}
           <div className="study-surface">
             {model.story ? (
-              <StoryChapters story={model.story} title="Story" company={merged.company} firstDial={model.dials[0]?.code} />
+              <>
+                <StoryCards story={model.story} dials={model.dials} />
+                <FullStory story={model.story} company={merged.company} />
+              </>
             ) : (
               <p className="sa-muted">Nothing to preview yet.</p>
             )}

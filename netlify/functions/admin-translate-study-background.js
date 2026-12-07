@@ -53,6 +53,7 @@ Keep exactly as written:
 - tickers and exchange names
 - every {{data: ...}} line
 - markdown symbols (###, **, *, -, links) — keep the symbols, but DO translate the words after them, including every ### heading
+- a line that starts with ">> " (a chapter's one-line summary, right under its ### heading): keep ">> " at the very start of that line and keep it on its own line; translate the words after it
 
 Keep ALL financial and accounting terms in English, written in Latin script inside the Malayalam sentence, the way Kerala readers use them: revenue, profit, EBITDA, margin, cash flow, working capital, receivables, inventory, debt, order book, promoter, subsidiary, related party, crore, lakh and so on. The glossary below lists them; treat any similar financial term the same way even if it is not listed.
 Keep the labels "(${BRAND.calcLabel})" and "(company expectation)" in English.

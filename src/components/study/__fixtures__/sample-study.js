@@ -145,6 +145,7 @@ export const sampleStudyInr = {
     summary: `Fictional study used to test the ${BRAND.name} study components.`,
     story_md: [
       '### Where it started',
+      '>> A two-room workshop learned to make binders that survive **400 °C**.',
       '',
       'Example Materials began in 1998 as a **two-room workshop** making binders for local paint makers.',
       'For most of its first decade, *one customer* took more than half of what it made.',

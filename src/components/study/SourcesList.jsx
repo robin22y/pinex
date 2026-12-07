@@ -6,7 +6,7 @@
 import { hasText, numberSources } from './data.js'
 import { formatDate, isoDate, safeHref } from './format.js'
 import { Section } from './primitives.jsx'
-import { t } from './uiText.js'
+import { t, tCount } from './uiText.js'
 
 function SourceItem({ source: s, n }) {
   const url = safeHref(s.url)
@@ -44,11 +44,11 @@ function SourceItem({ source: s, n }) {
   )
 }
 
-export default function SourcesList({ title, sources, numbered }) {
+export default function SourcesList({ title, sources, numbered, card }) {
   const { groups } = numbered || numberSources(sources)
   if (!groups.length) return null
   return (
-    <Section id="sources" title={title} className="st-sources">
+    <Section id="sources" title={title} className="st-sources" card={card ? { count: tCount('count_sources', groups.reduce((a, g) => a + g.items.length, 0)), top: groups[0].items[0].source.title } : null}>
       {groups.map((g) => (
         <div key={g.kind}>
           <h3>{g.label}</h3>

@@ -3,7 +3,7 @@ import { Paras } from './markdown.jsx'
 import { hasText, sortedRows } from './data.js'
 import { Section, SourceRef } from './primitives.jsx'
 import MediaFigure from './MediaFigure.jsx'
-import { enAttr, enWrap, t } from './uiText.js'
+import { enAttr, enWrap, t, tCount } from './uiText.js'
 
 const FIELDS = [
   ['applications', 'used_for'],
@@ -42,11 +42,11 @@ export function ProductCard({ product, sourceNumbers }) {
   )
 }
 
-export default function ProductsList({ title, products, sourceNumbers }) {
+export default function ProductsList({ title, products, sourceNumbers, card }) {
   const rows = sortedRows(products).filter((p) => hasText(p?.name))
   if (!rows.length) return null
   return (
-    <Section id="products" title={title}>
+    <Section id="products" title={title} card={card ? { count: tCount('count_products', rows.length), top: rows[0].name } : null}>
       <ul className="st-cards">
         {rows.map((p, i) => (
           <ProductCard key={p.id ?? i} product={p} sourceNumbers={sourceNumbers} />

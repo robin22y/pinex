@@ -33,6 +33,36 @@ export const UI_DEFAULTS = {
   chapters: '{title} · {n} CHAPTERS',
   min_read: '{n} min read',
   updated: 'Updated',
+  // visual-first layout: 30-second card, story cards, full study, section cards
+  glance: 'In 30 seconds',
+  see_chart: 'See the chart',
+  cards_title: 'The story in {n} cards',
+  cards_label: 'Story cards',
+  card_of: '{n} / {total}',
+  card_prev: 'Previous card',
+  card_next: 'Next card',
+  read_part: 'Read this part',
+  full_study: 'Read the full study ({n} min)',
+  full_study_plain: 'Read the full study',
+  open_all: 'Open all',
+  close_all: 'Close all',
+  count_parts_one: '{n} part',
+  count_parts_many: '{n} parts',
+  count_people_one: '{n} person',
+  count_people_many: '{n} people',
+  count_products_one: '{n} product',
+  count_products_many: '{n} products',
+  count_markets_one: '{n} market',
+  count_markets_many: '{n} markets',
+  count_developments_one: '{n} development',
+  count_developments_many: '{n} developments',
+  count_risks_one: '{n} risk',
+  count_risks_many: '{n} risks',
+  count_watch_one: '{n} thing to watch',
+  count_watch_many: '{n} things to watch',
+  count_sources_one: '{n} source',
+  count_sources_many: '{n} sources',
+  count_high: '{n} high',
   // DATA grid and charts
   data_title: 'DATA · ALL PANELS',
   data_hint: 'Tap a panel header to collapse or expand',
@@ -133,6 +163,9 @@ export function t(key, vars, fallback) {
   const v = CUR.labels?.[key]
   return fill(has(v) ? v : (UI_DEFAULTS[key] ?? fallback ?? key), vars)
 }
+
+/** A count label: key_one for 1, key_many otherwise ("8 risks"). */
+export const tCount = (key, n) => t(`${key}_${n === 1 ? 'one' : 'many'}`, { n })
 
 /** True when key has a label for the current render (so an English default is not shown as local text). */
 export const hasLabel = (key) => has(CUR.labels?.[key])

@@ -216,16 +216,14 @@ try {
 
     const doc = page(`${name} — study preview`, html, css, home.TERMINAL_JS)
     if (Buffer.byteLength(doc) > 150 * 1024) fail(name, `page is ${(Buffer.byteLength(doc) / 1024).toFixed(1)} KB (limit 150 KB)`)
-    // No empty panels, drawers or dials.
+    // No empty panels.
     if (/<div class="bd">\s*<\/div>/.test(html)) fail(name, 'an empty DATA panel')
-    if (/<div class="tx">\s*<h3[^>]*>[\s\S]*?<\/h3>\s*<\/div>/.test(html)) fail(name, 'an empty drawer')
-    // Dials and chips are buttons with aria-expanded and a live aria-controls target.
-    for (const m of html.matchAll(/<button\b[^>]*class="(dial|chip)"[^>]*>/g)) {
-      const b = m[0]
-      if (!/aria-expanded="(true|false)"/.test(b)) fail(name, `${m[1]} without aria-expanded: ${b.slice(0, 90)}`)
-      const ctl = /aria-controls="([^"]+)"/.exec(b)?.[1]
-      if (!ctl || !html.includes(`id="${ctl}"`)) fail(name, `${m[1]} controls a missing id: ${b.slice(0, 90)}`)
+    // Every in-page link (tiles, chips, "Read this part", source refs) has a live target.
+    for (const m of html.matchAll(/href="#([^"]+)"/g)) {
+      if (!html.includes(`id="${m[1]}"`)) fail(name, `link to a missing id: #${m[1]}`)
     }
+    // A ">>" summary line never reaches the page as text or a quote.
+    if (/&gt;&gt;|<blockquote>\s*<p>\s*&gt;/.test(html)) fail(name, 'a ">>" line reached the page')
     if (/\{\{\s*data/i.test(html)) fail(name, 'a {{data: …}} token reached the page')
     const file = resolve(OUT_DIR, `study-preview-${name}.html`)
     writeFileSync(file, doc, 'utf8')
@@ -257,10 +255,9 @@ try {
   expect('byline', inr.includes('PineX Research'))
   expect('pull quote rendered', /<blockquote>/.test(inr))
   expect('indian grouping in tables', inr.includes('1,342.7') === false && inr.includes('1,343'))
-  expect('section title override from site_content', inr.includes('>THE STORY SO FAR · 2 CHAPTERS</b>'))
+  expect('full study heading with read time', /<h2 id="story-h">Read the full study \(\d+ min\)<\/h2>/.test(inr))
   expect('header bar: ticker code chip, exchange, basis, last filing', inr.includes('<span class="code">EXMAT</span>') && inr.includes('>NSE</span>') && inr.includes('Consolidated · ₹ crore') && inr.includes('Q2 FY27 · 6 Nov 2026'))
   expect('headline is the h1', /<h1>A small coatings supplier/.test(inr))
-  expect('read time from labels template', / min read/.test(inr))
   expect('no hero image: nothing high priority, every image lazy', !/fetchpriority="high"/i.test(inr) && !inr.includes('exmat-plant'))
   expect('srcset from variants', inr.includes('heatbind-sample-640.avif 640w, https://example.com/media/heatbind-sample-1280.avif 1280w'))
   expect('avif + webp sources, jpeg fallback', /<source type="image\/avif"/.test(inr) && /<source type="image\/webp"/.test(inr) && /heatbind-sample-640\.jpg 640w/.test(inr))
@@ -289,7 +286,7 @@ try {
     expect(`chart ${k} rendered`, inrCharts.includes(k))
   }
   const tape = /<div class="tape"[\s\S]*?<\/div>/.exec(inr)?.[0] || ''
-  expect('tape right under the headline, before the dials', inr.indexOf('class="tape"') > inr.indexOf('<h1') && inr.indexOf('class="tape"') < inr.indexOf('class="dials'))
+  expect('tape right under the headline, before the 30-second card', inr.indexOf('class="tape"') > inr.indexOf('<h1') && inr.indexOf('class="tape"') < inr.indexOf('id="glance"'))
   expect('tape: revenue with YoY, EBITDA, PAT, FY revenue, OCF, debt, headline KPI', tape.includes('<b>REV Q2</b>') && tape.includes('+12.6%') && tape.includes('<b>EBITDA Q2</b>') && tape.includes('<b>OCF FY26</b>') && tape.includes('<b>DEBT MAR26</b>') && tape.includes('<b>CAPACITY</b>'))
   expect('tape: no share-price data', !/price|market cap|valuation/i.test(tape))
   expect('PBT margin from PAT + tax', inr.includes('PBT margin'))
@@ -300,24 +297,39 @@ try {
   expect('tables kept under "See the numbers"', (inr.match(/<summary>See the numbers<\/summary>/g) || []).length >= 4)
   expect('full timeline (pull quote, image) in the closed HIST panel', /<details class="pnl wide" id="p-timeline" data-chart="timeline">/.test(inr) && /id="p-timeline"[\s\S]*?<blockquote>/.test(inr))
   expect('chart source captions resolve', /class="ch-src">Sources?: <a href="#src-/.test(inr))
-  // Dials: generated defaults, first open, rings by rule.
-  const dialCodes = [...inr.matchAll(/class="dial" id="dial-([A-Z0-9]+)"/g)].map((m) => m[1])
-  expect(`default dials REV MRGN CFO DEBT INT HDS CU (got ${dialCodes.join(' ')})`, dialCodes.join(' ') === 'REV MRGN CFO DEBT INT HDS CU')
-  expect('first dial open, the rest closed', /id="dial-REV"[^>]*aria-expanded="true"/.test(inr) && (inr.match(/class="dial"[^>]*aria-expanded="true"/g) || []).length === 1)
-  expect('one drawer per dial, only the first shown', (inr.match(/class="drawer"/g) || []).length === dialCodes.length && (inr.match(/class="drawer"[^>]*hidden=""/g) || []).length === dialCodes.length - 1)
-  expect('drawer links to its full panel', inr.includes('<a class="go" href="#p-revenue_quarters">'))
-  expect('drawers readable with JS off', inr.includes('<noscript><style>.drawer[hidden]{display:grid}'))
-  // Story: numbered chapters, chips, unknown values dropped.
-  expect('chapters numbered 01, 02', /<div class="cn m" aria-hidden="true">01<\/div>[\s\S]*?Where it started[\s\S]*?>02<\/div>/.test(inr))
-  const chips = [...inr.matchAll(/<button[^>]*class="chip"[^>]*>([^<]+)<\/button>/g)].map((m) => m[1])
+  // In 30 seconds: generated default dials as tiles that link to their charts.
+  const tileCodes = [...inr.matchAll(/class="tile" id="tile-([A-Z0-9]+)"/g)].map((m) => m[1])
+  expect(`default tiles REV MRGN CFO DEBT INT HDS CU (got ${tileCodes.join(' ')})`, tileCodes.join(' ') === 'REV MRGN CFO DEBT INT HDS CU')
+  expect('tile links to its chart panel', inr.includes('<a class="tile" id="tile-REV" href="#p-revenue_quarters"'))
+  expect('tiles are a list', /<ul class="tiles n4" role="list">/.test(inr))
+  expect('no dial drawers or dial buttons left', !inr.includes('class="drawer"') && !inr.includes('class="dial"'))
+  // Story cards: role=list strip, "n / N" on every card, summary, "Read this part".
+  const cardStrip = /<ol class="cs" role="list"[\s\S]*?<\/ol>/.exec(inr)?.[0] || ''
+  expect('story cards cardStrip with 2 cards', /<h2 id="cards-h">The story in 2 cards<\/h2>/.test(inr) && (cardStrip.match(/<li class="sc">/g) || []).length === 2)
+  expect('cardStrip is keyboard-scrollable', /<ol class="cs" role="list" aria-label="Story cards" tabindex="0">/.test(cardStrip))
+  expect('each card shows its "n / N"', cardStrip.includes('>1 / 2<') && cardStrip.includes('>2 / 2<'))
+  expect('card 1: ">>" summary, dial visual (REV)', /A two-room workshop learned to make binders that survive <strong>400 °C<\/strong>/.test(cardStrip) && /class="sc-v dial-v"/.test(cardStrip))
+  expect('card 2: fallback summary (first sentence of the first paragraph)', cardStrip.includes('The company describes its process in three steps:'))
+  expect('"Read this part" goes to the chapter, with its heading for screen readers', cardStrip.includes('<a class="sc-go" href="#where-it-started">Read this part<span class="sr-only">: Where it started</span>'))
+  expect('counter and arrows hidden without JS', /<div class="cs-nav" hidden="">/.test(inr))
+  // Full study: chapters as closed <details> with heading + summary, chips as links.
+  expect('chapters are closed details with slug ids', /<details class="chap" id="where-it-started" data-n="1"><summary>/.test(inr) && /<details class="chap" id="what-it-makes-today" data-n="2">/.test(inr) && !/<details class="chap"[^>]*open/.test(inr))
+  expect('chapter summary row: number, heading, ">>" line', /<span class="cn m" aria-hidden="true">01<\/span><span class="chap-t"><h3>Where it started<\/h3><span class="chap-s">A two-room/.test(inr))
+  expect('">>" line not repeated in the body', (inr.match(/A two-room workshop learned/g) || []).length === 2)
+  expect('Open all is progressive enhancement', /<button type="button" class="fs-all" hidden=""/.test(inr))
+  const chips = [...inr.matchAll(/<a class="chip" href="#([^"]+)"[^>]*>([^<]+)<\/a>/g)].map((m) => m[2])
   expect(`story chips REV CASH SEG HDS (got ${chips.join(' ')})`, chips.join(' ') === 'REV CASH SEG HDS')
-  expect('dial chip opens a dial, panel chip a panel', inr.includes('data-dial="REV"') && inr.includes('data-panel="p-profit_vs_cash"'))
+  expect('dial chip goes to its chart, panel chip to its panel', inr.includes('<a class="chip" href="#p-revenue_quarters" data-kind="dial">REV</a>') && inr.includes('href="#p-profit_vs_cash" data-kind="panel"'))
+  // Remaining sections: collapsed cards with count and top item; severity has an icon and a word.
+  expect('sections are collapsed details cards', /<details id="risks" class="st-section scard">/.test(inr) && /<details id="then-now-next" class="st-section scard">/.test(inr) && /<details id="sources" class="st-section scard st-sources">/.test(inr))
+  expect('risk card summary: count and top item', /id="risks"[\s\S]*?<span class="sc-count">\d+ risks?/.test(inr) && /id="risks"[\s\S]*?<span class="sc-top">/.test(inr))
+  expect('severity label: icon + word', /<span class="sev sev-(high|medium|low)"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">[\s\S]*?<\/svg>Severity: (High|Medium|Low)<\/span>/.test(inr))
   expect('unknown link value not on the page', !inr.includes('nope_chart'))
   const warn = home.unknownStoryLinks(fx.sampleStudyInr)
   expect(`unknown link reported to the admin (got ${warn.join()})`, warn.join() === 'nope_chart')
-  // Order: dials → story → sections → DATA → sources.
+  // Order: 30 seconds → cards → DATA → full study → sections → sources → disclaimer.
   const at = (s) => inr.indexOf(s)
-  expect('page order', at('class="dials') < at('id="story"') && at('id="story"') < at('id="then-now-next"') && at('id="central-question"') < at('id="data"') && at('id="data"') < at('id="sources"'))
+  expect('page order', at('id="glance"') < at('id="cards"') && at('id="cards"') < at('id="data"') && at('id="data"') < at('id="story"') && at('id="story"') < at('id="then-now-next"') && at('id="central-question"') < at('id="sources"') && at('id="sources"') < at('st-disclaimer'))
   expect('chart source captions resolve', /class="ch-src">Sources?: <a href="#src-/.test(inr))
   // A hidden chart and a custom title (study_chart_settings).
   const tuned = renderToStaticMarkup(
@@ -348,18 +360,18 @@ try {
   }
   if (!/<div class="tape"/.test(usd)) fail('usd', 'key-figures tape missing')
   // Editor dials replace the defaults, in sort_order; rings follow ring_kind.
-  const usdDials = [...usd.matchAll(/class="dial" id="dial-([A-Z0-9]+)"/g)].map((m) => m[1])
+  const usdDials = [...usd.matchAll(/class="tile" id="tile-([A-Z0-9]+)"/g)].map((m) => m[1])
   if (usdDials.join(' ') !== 'SVC DEBT BKLG') fail('usd', `editor dials expected SVC DEBT BKLG, got ${usdDials.join(' ')}`)
-  const dialSvg = (code) => new RegExp(`id="dial-${code}"[\\s\\S]*?</svg>`).exec(usd)?.[0] || ''
+  const dialSvg = (code) => new RegExp(`id="tile-${code}"[\\s\\S]*?</li>`).exec(usd)?.[0] || ''
   if (!/class="rg s1"/.test(dialSvg('SVC'))) fail('usd', 'SVC share ring not in slot 1')
   if (!/class="rg s2"/.test(dialSvg('DEBT'))) fail('usd', 'DEBT share ring not in slot 2')
   if (/class="rg/.test(dialSvg('BKLG'))) fail('usd', 'ring_kind none drew a ring')
-  if (!usd.includes('Ring: debt as a share of debt plus equity')) fail('usd', 'dial note missing from its drawer')
+  if (!usd.includes('Ring: debt as a share of debt plus equity')) fail('usd', 'dial note missing from its tile')
   const negCfo = renderToStaticMarkup(
     createElement(StudyPage, studyProps({ ...fx.sampleStudyUsd, dials: [{ code: 'CFO', label: 'Cash from operations', value_text: '−12', ring_kind: 'negative', chart_key: 'profit_vs_cash', note: 'A red ring marks a negative figure.' }] })),
   )
-  if (!/id="dial-CFO"[\s\S]*?class="rg dn"/.test(negCfo)) fail('usd', 'negative ring not drawn in the down colour')
-  if (!/data-panel="p-balance"/.test(usd) || !/data-dial="SVC"/.test(usd)) fail('usd', 'story chips SVC (dial) and balance (panel) missing')
+  if (!/id="tile-CFO"[\s\S]*?class="rg dn"/.test(negCfo)) fail('usd', 'negative ring not drawn in the down colour')
+  if (!/href="#p-balance" data-kind="panel"/.test(usd) || !/href="#p-kpi_trend" data-kind="dial">SVC</.test(usd)) fail('usd', 'story chips SVC (dial) and balance (panel) missing')
   if (usdCharts.includes('revenue_quarters') || usdCharts.includes('margins')) fail('usd', 'quarterly charts rendered without quarters')
   if (!usd.includes('1,234,568')) fail('usd', 'international grouping not applied (expected 1,234,568)')
   if (!usd.includes('US$ million')) fail('usd', 'unit label "US$ million" missing')

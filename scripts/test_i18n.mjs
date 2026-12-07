@@ -117,6 +117,19 @@ const v5 = validateTranslation(en, en, { banned, glossary })
 ok(v5.warnings.some((w) => /untranslated/.test(w)), 'English pasted as the translation warns "looks untranslated"', v5.warnings.join(' | '))
 const v6 = validateTranslation(en, good.replace('### വളർച്ച\n', ''), { banned, glossary })
 ok(v6.errors.some((e) => /heading/.test(e)), 'a dropped ### heading is an error')
+const enS = en.replace('### Growth\n', '### Growth\n>> Revenue grew in FY26.\n')
+const goodS = good.replace('### വളർച്ച\n', '### വളർച്ച\n>> FY26-ൽ revenue വളർന്നു.\n')
+const v7 = validateTranslation(enS, goodS, { banned, glossary })
+ok(v7.errors.length === 0, 'a kept ">> " summary line passes', v7.errors.join(' | '))
+const v8 = validateTranslation(enS, goodS.replace('>> ', ''), { banned, glossary })
+ok(v8.errors.some((e) => /">> " summary/.test(e)), 'a dropped ">> " marker is an error', v8.errors.join(' | '))
+
+// ">>" chapter summaries in the story parser
+const sc = storyChapters('### One\n>> The short version.\n\nBody text. More.\n\n### Two\n\nFirst sentence here. Second one.')
+ok(sc.chapters[0].summary === 'The short version.' && sc.chapters[0].summarySource === 'line' && !sc.chapters[0].body.includes('>>'), '">> " line is the summary and leaves the body')
+ok(sc.chapters[1].summary === 'First sentence here.' && sc.chapters[1].summarySource === 'fallback', 'no ">> " line: first sentence is the summary')
+const long = storyChapters(`### L\n\n${'word '.repeat(60)}end.`).chapters[0].summary
+ok(long.length <= 140 && long.endsWith('…'), `fallback summary cut at 140 characters (${long.length})`)
 
 // ── 4. units, classify, merge ──────────────────────────────────────────
 console.log('\n4. englishUnits / classify / applyTranslations')

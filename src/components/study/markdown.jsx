@@ -52,6 +52,11 @@ function renderInline(text, keyPrefix = 'i') {
   return out
 }
 
+/** One line of inline Markdown (bold, italic, links) — no block elements. */
+export function Inline({ text, keyPrefix = 'in' }) {
+  return <>{renderInline(text, keyPrefix)}</>
+}
+
 const HEADING = /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/
 const UL_ITEM = /^\s{0,3}[-*+]\s+(.*)$/
 const OL_ITEM = /^\s{0,3}\d{1,3}[.)]\s+(.*)$/

@@ -5,10 +5,12 @@
  * (SPA) and in the static prerender (react-dom/server). No window, no
  * fetching, no Date.now() — dates come from the data, so output is stable.
  *
- * Order: header bar · headline, summary, key-figures tape · dial row with
- * drawers · story chapters with SEE DATA chips · Then/Now/Next, people,
- * products, market, developments, risks, watching, central question ·
- * DATA grid of panels · sources · disclaimer.
+ * Order (visual first): header bar · headline, summary, key-figures tape ·
+ * "In 30 seconds" (story hook + dial tiles that jump to their charts) ·
+ * "The story in N cards" (scroll-snap strip) · DATA grid of charts ·
+ * "Read the full study" (each chapter a <details>) · Then/Now/Next, people,
+ * products, market, developments, risks, watching, central question as
+ * collapsed cards · sources (collapsed card) · disclaimer.
  *
  * Props
  *   study   { company, sources, founders, timeline, products, tam,
@@ -25,12 +27,14 @@
  *                  when another language version exists)
  *   notice         text under the header bar on a translated page
  *
- * The inline script for dials, drawers, chips and tooltips is
+ * The inline script (progressive enhancement: card counter and arrows,
+ * Open all, opening chapters from links and the URL hash, tooltips) is
  * charts/terminal.js (TERMINAL_JS); the prerender adds it to the page.
  */
 import { DEFAULT_SECTION_TITLES, numberSources, readingMinutes, sourceRows } from './data.js'
 import StudyLayout from './StudyLayout.jsx'
-import { DataGrid, DialRow, LangNotice, LangSwitch, StoryChapters, TermBar, TermHead } from './Terminal.jsx'
+import { DataGrid, LangNotice, LangSwitch, TermBar, TermHead } from './Terminal.jsx'
+import { FullStory, Glance, StoryCards } from './Visual.jsx'
 import { terminalModel } from './charts/page.js'
 import FoundersSection from './Founders.jsx'
 import ProductsList from './Products.jsx'
@@ -61,21 +65,20 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
       <TermBar company={c} study={s} switcher={<LangSwitch links={languages} />} />
       <LangNotice text={notice} />
       <TermHead company={c} tape={m.tape} />
-      <DialRow dials={m.dials} ctx={ctx} />
-      <StoryChapters story={m.story} title={T['story']} company={c} readingMinutes={readingMinutes(s)} labels={labels} firstDial={m.dials[0]?.code} />
-      <div className="wrap secs">
-        <ThenNowNext title={T['then-now-next']} then_text={c.then_text} now_text={c.now_text} next_text={c.next_text} />
-        <FoundersSection title={T['founders']} founders={s.founders} sourceNumbers={refs} />
-        <ProductsList title={T['products']} products={s.products} sourceNumbers={refs} />
-        <TamBlock title={T['market']} tam={s.tam} sourceNumbers={refs} />
-        <DevelopmentsTimeline title={T['developments']} developments={s.developments} sourceNumbers={refs} />
-        <RisksList title={T['risks']} risks={s.risks} sourceNumbers={refs} />
-        <WatchList title={T['watching']} watch_items={s.watch_items} />
-        <CentralQuestion title={T['central-question']} central_question={c.central_question} />
-      </div>
+      <Glance company={c} dials={m.dials} ctx={ctx} />
+      <StoryCards story={m.story} dials={m.dials} />
       <DataGrid items={m.items} p={p} />
-      <div className="wrap secs">
-        <SourcesList title={T['sources']} numbered={numbered} />
+      <FullStory story={m.story} company={c} readingMinutes={readingMinutes(s)} labels={labels} />
+      <div className="wrap secs" id="sections">
+        <ThenNowNext card title={T['then-now-next']} then_text={c.then_text} now_text={c.now_text} next_text={c.next_text} />
+        <FoundersSection card title={T['founders']} founders={s.founders} sourceNumbers={refs} />
+        <ProductsList card title={T['products']} products={s.products} sourceNumbers={refs} />
+        <TamBlock card title={T['market']} tam={s.tam} sourceNumbers={refs} />
+        <DevelopmentsTimeline card title={T['developments']} developments={s.developments} sourceNumbers={refs} />
+        <RisksList card title={T['risks']} risks={s.risks} sourceNumbers={refs} />
+        <WatchList card title={T['watching']} watch_items={s.watch_items} />
+        <CentralQuestion card title={T['central-question']} central_question={c.central_question} />
+        <SourcesList card title={T['sources']} numbered={numbered} />
         <StudyDisclaimer text={disclaimer} />
       </div>
     </StudyLayout>

@@ -72,7 +72,16 @@ export function terminalModel(study) {
       if (!block) return null
       const r = resolveDataLinks(block.links, dialsShown, linkTargets)
       unknownLinks.push(...r.unknown)
-      return { ...block, chips: r.chips.map((c) => (c.kind === 'panel' ? { ...c, id: linkTargets.find((t) => t.key === c.target).id } : c)) }
+      // href: where the chip goes — a panel, a dial's chart panel, or the dial's tile.
+      const chips = r.chips.map((c) => {
+        if (c.kind === 'panel') {
+          const id = linkTargets.find((t) => t.key === c.target).id
+          return { ...c, id, href: `#${id}` }
+        }
+        const d = dialsShown.find((x) => x.code === c.target)
+        return { ...c, href: d?.chart_key ? `#p-${d.chart_key}` : `#tile-${c.target}` }
+      })
+      return { ...block, chips }
     }
     story = { lead: withChips(lead), chapters: chapters.map(withChips) }
   }

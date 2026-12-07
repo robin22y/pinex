@@ -4,15 +4,15 @@ import { hasText, sortedRows } from './data.js'
 import { formatDate, isoDate } from './format.js'
 import { Section, SourceRef } from './primitives.jsx'
 import { DEVELOPMENT_LABELS } from './labels.js'
-import { enAttr, enWrap, t } from './uiText.js'
+import { enAttr, enWrap, t, tCount } from './uiText.js'
 
-export default function DevelopmentsTimeline({ title, developments, sourceNumbers }) {
+export default function DevelopmentsTimeline({ title, developments, sourceNumbers, card }) {
   const rows = sortedRows(developments)
     .filter((d) => hasText(d?.title))
     .sort((a, b) => String(b.event_date || '').localeCompare(String(a.event_date || '')))
   if (!rows.length) return null
   return (
-    <Section id="developments" title={title}>
+    <Section id="developments" title={title} card={card ? { count: tCount('count_developments', rows.length), top: [rows[0].event_date ? formatDate(rows[0].event_date) : null, rows[0].title].filter(Boolean).join(' · ') } : null}>
       <ol className="st-timeline">
         {rows.map((d, i) => (
           <li key={d.id ?? i}>

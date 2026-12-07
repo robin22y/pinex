@@ -9,9 +9,28 @@ import { SECTION_CODES, sectionLabel } from './data.js'
  * rendering this when empty. bare: just the children (the component's body
  * goes inside a DATA panel instead).
  */
-export function Section({ id, title, children, className, bare }) {
+export function Section({ id, title, children, className, bare, card }) {
   if (bare) return <>{children}</>
   const code = SECTION_CODES[id]
+  if (card) {
+    // Collapsed card: a native <details> whose summary row shows the title,
+    // a count ("8 risks") and the top item. Works with JS off.
+    return (
+      <details id={id} className={`st-section scard${className ? ` ${className}` : ''}`}>
+        <summary>
+          <h2 id={`${id}-h`}>{title ?? sectionLabel(id)}</h2>
+          {(card.count || card.extra) && (
+            <span className="sc-count">
+              {card.count}
+              {card.extra}
+            </span>
+          )}
+          {card.top && <span className="sc-top">{card.top}</span>}
+        </summary>
+        <div className="scard-b">{children}</div>
+      </details>
+    )
+  }
   return (
     <section id={id} className={`st-section${className ? ` ${className}` : ''}`} aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`}>
