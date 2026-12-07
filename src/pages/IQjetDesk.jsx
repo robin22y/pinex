@@ -2796,7 +2796,6 @@ function EarningsResultCard({ symbol, callDate, analysis }) {
 function Layer1Card({ layer1 }) {
   const km = layer1.key_metrics || null
   const qf = layer1.quarterly  || []
-  const ds = layer1.delivery   || null
 
   // Extended cashflow + balance-sheet columns are populated by the
   // nightly Python pipeline (scripts/iqjet/fetch_stock_fundamentals_extended.py).
@@ -2884,32 +2883,6 @@ function Layer1Card({ layer1 }) {
           </div>
         )}
       </SectionBlock>
-
-      {ds && (
-        <SectionBlock title="Delivery · institutional interest">
-          <Line label="Delivery % today"     value={ds.delivery_pct_today != null ? `${Number(ds.delivery_pct_today).toFixed(1)}%` : '—'} />
-          <Line label="Avg delivery 30d"     value={ds.avg_delivery_30d   != null ? `${Number(ds.avg_delivery_30d).toFixed(1)}%`   : '—'} />
-          {/* Single source of truth for the delivery story. We used
-              to also show is_accumulation / is_distribution booleans
-              alongside the signal label, but those are computed with
-              tighter thresholds and routinely contradict the label
-              (e.g. signal="Strong accumulation" + is_accumulation=false
-              when the price-rise floor isn't yet met). That looked like
-              a typo in shared PDFs. Drop them; the label below is the
-              clear, humanised verdict. */}
-          <Line
-            label="Delivery signal 30d"
-            value={humaniseDeliverySignal(ds.delivery_signal_30d)}
-            accessory={ds.high_conviction
-              ? <span style={{ marginLeft: 6, fontSize: 11, color: '#2ecc71', fontWeight: 700 }}>✓ HIGH CONVICTION</span>
-              : null}
-          />
-          {ds.delivery_signal_7d && ds.delivery_signal_7d !== ds.delivery_signal_30d && (
-            <Line label="Delivery signal 7d" value={humaniseDeliverySignal(ds.delivery_signal_7d)} />
-          )}
-          <Line label="% from 30W MA"        value={ds.pct_from_30w     != null ? `${Number(ds.pct_from_30w).toFixed(2)}%` : '—'} />
-        </SectionBlock>
-      )}
     </>
   )
 }
@@ -3170,18 +3143,14 @@ function enrichStock(row, setEnriched) {
   }))
 
   // Layer 1 — parallel Supabase reads (key_metrics, quarterly,
-  // delivery, AND shareholding history).
+  // AND shareholding history).
   ;(async () => {
-    let layer1 = { key_metrics: null, quarterly: [], delivery: null, shareholding: [] }
+    let layer1 = { key_metrics: null, quarterly: [], shareholding: [] }
     try {
-      const [kmRes, qfRes, dsRes, shRes] = await Promise.all([
+      const [kmRes, qfRes, shRes] = await Promise.all([
         supabase.from('key_metrics').select('*').eq('symbol', sym).maybeSingle(),
         supabase.from('quarterly_financials_yf').select('*').eq('symbol', sym)
           .order('quarter_end', { ascending: false }).limit(4),
-        cid
-          ? supabase.from('delivery_signals').select('*').eq('company_id', cid)
-              .order('date', { ascending: false }).limit(1).maybeSingle()
-          : Promise.resolve({ data: null }),
         cid
           // Pull the last 16 rows so chronological client-side sort has
           // enough headroom to surface a true rolling 6-quarter window.
@@ -3204,7 +3173,6 @@ function enrichStock(row, setEnriched) {
       layer1 = {
         key_metrics:  kmRes?.data || null,
         quarterly:    Array.isArray(qfRes?.data) ? qfRes.data : [],
-        delivery:     dsRes?.data || null,
         shareholding: sortedShareholding,
       }
     } catch (e) {
@@ -3398,22 +3366,6 @@ function quarterToMs(q) {
   const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec']
   const idx = months.indexOf(m[1].toLowerCase())
   return new Date(Number(m[2]), idx, 1).valueOf()
-}
-
-// Convert the delivery_signals snake_case enum to a Title Case label.
-// "strong_accumulation" → "Strong Accumulation". Returns the input
-// unchanged when it doesn't look like an enum value (already human).
-function humaniseDeliverySignal(v) {
-  if (!v) return '—'
-  const s = String(v).trim()
-  if (!s) return '—'
-  // Replace underscores with spaces, lowercase, Title Case each word.
-  if (/^[a-z_]+$/.test(s)) {
-    return s.split('_')
-      .map((w) => w ? w[0].toUpperCase() + w.slice(1) : '')
-      .join(' ')
-  }
-  return s
 }
 
 function fmtPct(v) {

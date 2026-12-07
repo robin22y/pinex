@@ -59,11 +59,6 @@ function normalizeStage(stage) {
   return s.startsWith('Stage') ? s : 'Unclassified'
 }
 
-function fmtDelivery(n) {
-  if (n == null || Number.isNaN(Number(n))) return '—'
-  return `${Number(n).toFixed(1)}%`
-}
-
 function overrideDaysLeft(exp) {
   if (!exp) return ''
   const t = new Date(exp).getTime()
@@ -94,7 +89,6 @@ export default function AdminStocks() {
   const [loading, setLoading] = useState(true)
   const [companies, setCompanies] = useState([])
   const [priceMap, setPriceMap] = useState({})
-  const [deliveryMap, setDeliveryMap] = useState({})
   const [search, setSearch] = useState('')
   const [sector, setSector] = useState('all')
   const [stageF, setStageF] = useState('all')
@@ -132,22 +126,16 @@ export default function AdminStocks() {
         return all
       }
 
-      const [cos, pRows, delRows] = await Promise.all([
+      const [cos, pRows] = await Promise.all([
         fetchAll(supabase.from('companies').select('*').order('symbol', { ascending: true })),
         fetchAll(supabase.from('price_data').select('company_id, stage').eq('is_latest', true)),
-        fetchAll(supabase.from('delivery_signals').select('company_id, avg_delivery_30d, date').order('date', { ascending: false })),
       ])
       const priceByCo = {}
       for (const p of pRows) {
         priceByCo[p.company_id] = p
       }
-      const delByCo = {}
-      for (const d of delRows) {
-        if (!(d.company_id in delByCo)) delByCo[d.company_id] = d
-      }
       setCompanies(cos)
       setPriceMap(priceByCo)
-      setDeliveryMap(delByCo)
     } finally {
       setLoading(false)
     }
@@ -611,7 +599,6 @@ export default function AdminStocks() {
                   <th className="p-2">Sector</th>
                   <th className="p-2">Stage</th>
                   <th className="p-2">Override</th>
-                  <th className="p-2">Delivery%</th>
                   <th className="p-2">Description</th>
                   <th className="p-2">Actions</th>
                 </tr>
@@ -620,7 +607,6 @@ export default function AdminStocks() {
                 {pageRows.map((r) => {
                   const p = priceMap[r.id]
                   const stLabel = normalizeStage(p?.stage)
-                  const dm = deliveryMap[r.id]?.avg_delivery_30d
                   const ovActive = activeOverride(r)
 
                   return (
@@ -647,7 +633,6 @@ export default function AdminStocks() {
                           <span style={{ color: MUTED }}>—</span>
                         )}
                       </td>
-                      <td className="p-2 font-data tabular-nums text-slate-300">{fmtDelivery(dm)}</td>
                       <td className="p-2 text-center">
                         <DescCell approved={r.description_approved} hasDesc={Boolean(String(r.description || '').trim())} />
                       </td>

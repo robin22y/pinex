@@ -124,28 +124,8 @@ def main() -> None:
 
     print(f"  {len(stage2_rows)} Stage 2 companies")
 
-    # ── Fetch delivery_signals for vol_ratio + pct_from_30w ────────────────
-    latest_sig_res = (
-        supabase.table("delivery_signals")
-        .select("date")
-        .order("date", desc=True)
-        .limit(1)
-        .execute()
-    )
-    sig_date = (latest_sig_res.data or [{}])[0].get("date", today)
-
-    ds_res = (
-        supabase.table("delivery_signals")
-        .select("company_id, vol_ratio, pct_from_30w")
-        .eq("date", sig_date)
-        .execute()
-    )
-    ds_map: dict[str, dict] = {r["company_id"]: r for r in (ds_res.data or [])}
-    print(f"  Loaded delivery_signals for {len(ds_map)} companies (date={sig_date})")
-
     # ── Classify ────────────────────────────────────────────────────────────
     price_upsert_rows: list[dict]  = []
-    signal_update_rows: list[dict] = []
     changed = 0
 
     for i, row in enumerate(stage2_rows, start=1):
@@ -154,14 +134,8 @@ def main() -> None:
         ma30w = _f(row.get("ma30w"))
         rs    = _f(row.get("rs_vs_nifty"))
 
-        ds          = ds_map.get(cid, {})
-        vol_ratio   = _f(ds.get("vol_ratio"))
-        # Prefer delivery_signals pct (computed from delivery history), else compute inline
-        pct_from_30w = (
-            _f(ds.get("pct_from_30w"))
-            if ds.get("pct_from_30w") is not None
-            else ((close - ma30w) / ma30w * 100 if (close and ma30w and ma30w > 0) else None)
-        )
+        vol_ratio   = None
+        pct_from_30w = (close - ma30w) / ma30w * 100 if (close and ma30w and ma30w > 0) else None
 
         # count_consecutive_stage2 returns SESSIONS — convert to weeks so the
         # column actually matches its name (and the StockDetail label).
@@ -173,10 +147,6 @@ def main() -> None:
         price_upsert_rows.append({
             "company_id":        cid,
             "weinstein_substage": new_sub,
-        })
-        signal_update_rows.append({
-            "company_id":    cid,
-            "weeks_in_stage2": weeks_in_s2,
         })
 
         if new_sub != old_sub:
@@ -213,36 +183,6 @@ def main() -> None:
             fail_p += 1
             print(f"  price_data update failed ({u['company_id']}): {e}")
     print(f"  price_data: {ok_p} updated, {fail_p} failed")
-
-    # ── Update delivery_signals.weeks_in_stage2 ─────────────────────────────
-    # Requires a `weeks_in_stage2 integer` column in delivery_signals.
-    # Add it via Supabase dashboard or: ALTER TABLE delivery_signals ADD COLUMN weeks_in_stage2 integer;
-    print("\nUpdating delivery_signals.weeks_in_stage2...")
-    ok_s = fail_s = skip_s = 0
-    for u in signal_update_rows:
-        try:
-            (
-                supabase.table("delivery_signals")
-                .update({"weeks_in_stage2": u["weeks_in_stage2"]})
-                .eq("company_id", u["company_id"])
-                .eq("date", sig_date)
-                .execute()
-            )
-            ok_s += 1
-        except Exception as e:
-            err = str(e)
-            if "column" in err.lower() and "does not exist" in err.lower():
-                if skip_s == 0:
-                    print(
-                        "  Note: weeks_in_stage2 column missing in delivery_signals.\n"
-                        "  Run: ALTER TABLE delivery_signals ADD COLUMN weeks_in_stage2 integer;\n"
-                        "  in Supabase SQL Editor, then re-run this script."
-                    )
-                skip_s += 1
-            else:
-                fail_s += 1
-                print(f"  delivery_signals update failed ({u['company_id']}): {e}")
-    print(f"  delivery_signals: {ok_s} updated, {fail_s} failed, {skip_s} skipped (missing column)")
 
     log_event("substage_updated", {
         "date":             today,

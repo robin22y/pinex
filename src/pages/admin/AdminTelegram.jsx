@@ -132,22 +132,15 @@ function StockSpotlightPanel() {
     setResult(null)
     setDetail(null)
     if (!hasSupabaseEnv) return
-    const [{ data: pd }, { data: del }] = await Promise.all([
+    const [{ data: pd }] = await Promise.all([
       supabase.from('price_data')
         .select('close, stage, weinstein_substage, rs_vs_nifty, ma30w, rsi, high_52w, low_52w')
         .eq('company_id', s.company_id)
         .eq('is_latest', true)
         .maybeSingle(),
-      supabase.from('delivery_signals')
-        .select('avg_delivery_7d, avg_delivery_30d, pct_from_30w, vol_ratio')
-        .eq('company_id', s.company_id)
-        .order('date', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
     ])
     const price = pd || {}
     setDetail({
-      delivery: del || null,
       close: price.close,
       stage: price.stage,
       weinstein_substage: price.weinstein_substage,
@@ -164,10 +157,6 @@ function StockSpotlightPanel() {
     const sub = p.weinstein_substage ? ` · ${p.weinstein_substage}` : ''
     const name = s.name || s.symbol
     const sector = s.sector || ''
-    const delivery = p.delivery
-    const del = delivery?.avg_delivery_7d ?? delivery?.avg_delivery_30d
-    const delLabel = delivery?.avg_delivery_7d != null ? '7D' : '30D'
-    const pledge = delivery?.promoter_pledge_pct
     const lines = [
       `🔦 *${s.symbol}* — Stock Spotlight`,
       ``,
@@ -179,8 +168,6 @@ function StockSpotlightPanel() {
       p.rs_vs_nifty != null ? `• RS vs Nifty (1Y): ${Number(p.rs_vs_nifty).toFixed(1)}%` : null,
       p.pct_from_ma != null ? `• % from 30W Trend Line: ${Number(p.pct_from_ma).toFixed(1)}%` : null,
       p.rsi != null ? `• RSI: ${Number(p.rsi).toFixed(0)}` : null,
-      del != null ? `• Delivery (${delLabel}): ${Number(del).toFixed(1)}%` : null,
-      pledge != null ? `• Promoter Pledge: ${Number(pledge).toFixed(1)}%` : null,
       ``,
       `[Add your analysis here]`,
       ``,
@@ -397,7 +384,6 @@ function StockSpotlightPanel() {
                 { label: 'RS vs Nifty', val: detail.rs_vs_nifty != null ? `${Number(detail.rs_vs_nifty).toFixed(1)}%` : null },
                 { label: '% from MA', val: detail.pct_from_ma != null ? `${Number(detail.pct_from_ma).toFixed(1)}%` : null },
                 { label: 'RSI', val: detail.rsi != null ? Number(detail.rsi).toFixed(0) : null },
-                { label: 'Delivery', val: detail.delivery?.avg_delivery_7d != null ? `${Number(detail.delivery.avg_delivery_7d).toFixed(1)}% (7D)` : detail.delivery?.avg_delivery_30d != null ? `${Number(detail.delivery.avg_delivery_30d).toFixed(1)}% (30D)` : null },
               ].filter(m => m.val).map(m => (
                 <div key={m.label} style={{ padding: '5px 10px', borderRadius: 8, background: C.surface2, border: '1px solid var(--border)' }}>
                   <p style={{ margin: 0, fontSize: 9, color: C.faint, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{m.label}</p>

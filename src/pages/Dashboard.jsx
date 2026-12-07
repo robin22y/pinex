@@ -124,16 +124,6 @@ function defaultWatchlistGroup(row) {
   return 'My Watchlist'
 }
 
-function firstRowPerCompany(rows, idKey = 'company_id') {
-  const m = {}
-  for (const r of rows || []) {
-    const id = r?.[idKey]
-    if (!id || m[id]) continue
-    m[id] = r
-  }
-  return m
-}
-
 const TH = {
   textAlign: 'left', fontSize: 11, fontWeight: 700,
   letterSpacing: '0.06em', textTransform: 'uppercase',
@@ -444,11 +434,7 @@ export default function Dashboard() {
 
       const mergedCompanyIds = [...new Set(mergedBase.map((m) => m.company_id).filter(Boolean))]
 
-      const [sigRes, holdingsRes, swingDateRes, swingsRes, changesRes] = await Promise.all([
-        mergedCompanyIds.length
-          ? supabase.from('delivery_signals').select('company_id,avg_delivery_30d,date')
-              .in('company_id', mergedCompanyIds).order('date', { ascending: false }).limit(4000)
-          : Promise.resolve({ data: [] }),
+      const [holdingsRes, swingDateRes, swingsRes, changesRes] = await Promise.all([
         supabase.from('portfolio').select('*').eq('user_id', userId).limit(200),
         supabase.from('swing_conditions').select('date').order('date', { ascending: false }).limit(1),
         mergedCompanyIds.length
@@ -464,7 +450,6 @@ export default function Dashboard() {
 
       if (!active) return
 
-      const sigByCompany = firstRowPerCompany(sigRes.data || [])
       const latestSwingDate = swingDateRes.data?.[0]?.date
       const latestSwingByCompany = {}
       for (const s of swingsRes.data || []) {
@@ -488,7 +473,6 @@ export default function Dashboard() {
           close: row.currentPrice ?? (pd?.close != null ? Number(pd.close) : null),
           pctMa: row.pctFromMa, gainSinceAddPct: row.gainPct,
           rsVsNifty: pd?.rs_vs_nifty != null && pd.rs_vs_nifty !== '' ? Number(pd.rs_vs_nifty) : null,
-          avgDelivery30d: sigByCompany[id]?.avg_delivery_30d != null ? Number(sigByCompany[id].avg_delivery_30d) : null,
           headline: changes?.headline_change || changes?.ai_summary || 'No major recent change',
           conditionsMet: Number(latestSwingByCompany[id]?.conditions_met) || 0,
           updatedAt: changes?.created_at || null, watchNext: changes?.watch_next || null,

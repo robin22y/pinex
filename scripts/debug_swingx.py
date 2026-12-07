@@ -66,26 +66,4 @@ for sym in symbols:
     else:
         print('  No price data')
 
-    # Delivery signals
-    ds = supabase.table('delivery_signals')\
-        .select(
-            'vol_ratio, avg_volume_7d, '
-            'avg_volume_30d, pct_from_30w, '
-            'high_conviction, date')\
-        .eq('company_id', cid)\
-        .order('date', desc=True)\
-        .limit(1)\
-        .execute()
-
-    if ds.data:
-        d = ds.data[0]
-        print(f'  vol_ratio:    {d.get("vol_ratio")}')
-        print(f'  avg_vol_7d:   {d.get("avg_volume_7d")}')
-        print(f'  avg_vol_30d:  {d.get("avg_volume_30d")}')
-        print(f'  ds_pct_30w:   {d.get("pct_from_30w")}')
-        print(f'  ds_date:      {d.get("date")}')
-        print(f'  ds_hc:        {d.get("high_conviction")}')
-    else:
-        print('  No delivery signals')
-    
     print()

@@ -314,45 +314,6 @@ async function fetchHorizonFromPriceData(supabaseClient, companyIds, tradingDayO
   return { pctByCompany, hasByCompany }
 }
 
-// NOTE: this still reads the delivery_signals TABLE, because that is
-// where price_change_7d..365d live and the Price mode needs them. The
-// delivery columns themselves (delivery_trend_*, avg_delivery_30d) are
-// no longer selected — the Delivery mode is gone. Renaming the table or
-// moving price_change_* out of it is a separate job.
-const DELIVERY_SIGNALS_SELECT =
-  'company_id, price_change_7d, price_change_30d, price_change_90d, price_change_180d, price_change_365d, unusual_accumulation, date'
-
-/**
- * Fire today + up to 6 prior days in parallel; use the most recent date with rows.
- */
-async function fetchDeliverySignalsForHeatMap(supabaseClient) {
-  const dates = []
-  for (let i = 0; i <= 6; i++) {
-    const d = new Date()
-    d.setDate(d.getDate() - i)
-    dates.push(d.toISOString().split('T')[0])
-  }
-
-  const results = await Promise.all(
-    dates.map((dateStr) =>
-      supabaseClient
-        .from('delivery_signals')
-        .select(DELIVERY_SIGNALS_SELECT)
-        .eq('date', dateStr)
-        .limit(12000)
-        .then((res) => ({ dateStr, rows: res.data || [], error: res.error }))
-    )
-  )
-
-  const best = results.find((r) => r.rows.length > 0)
-  if (!best) {
-    return { deliveryByCompany: {}, signalsDate: null, rowCount: 0 }
-  }
-
-  const deliveryByCompany = Object.fromEntries(best.rows.map((r) => [r.company_id, r]))
-  return { deliveryByCompany, signalsDate: best.dateStr, rowCount: best.rows.length }
-}
-
 // Cache heatmap rows per timeframe — keyed by build ID so deploys auto-bust it.
 const HM_CACHE_TTL = 15 * 60 * 1000
 const hmCacheKey = (tf) =>
@@ -436,10 +397,9 @@ export default function HeatMap({ navigate }) {
     async function load(background = false) {
       try {
         // Fire all three startup queries in parallel — saves ~2 serial round trips
-        const [companiesRes, latestPriceRes, { deliveryByCompany }] = await Promise.all([
+        const [companiesRes, latestPriceRes] = await Promise.all([
           supabase.from('companies').select('id,symbol,name,sector,exchange').limit(6000),
           supabase.from('price_data').select('company_id,close,stage,obv_trend,date').eq('is_latest', true).limit(8000),
-          fetchDeliverySignalsForHeatMap(supabase),
         ])
 
         const companies = companiesRes.data || []
@@ -460,16 +420,6 @@ export default function HeatMap({ navigate }) {
           return { pc, hb }
         }
 
-        // Map each timeframe to its pre-computed delivery_signals column.
-        // 1D has no pre-computed column so falls back to price_data.
-        const TF_SIGNAL_FIELD = {
-          '1W': 'price_change_7d',
-          '1M': 'price_change_30d',
-          '3M': 'price_change_90d',
-          '6M': 'price_change_180d',
-          '1Y': 'price_change_365d',
-        }
-
         if (tf === '1D') {
           const z = initAllUnknown()
           pctByCompany = z.pc
@@ -477,28 +427,14 @@ export default function HeatMap({ navigate }) {
           const oneD = await fetch1DPriceChanges(supabase, allIds)
           Object.assign(pctByCompany, oneD.pctByCompany)
           Object.assign(hasByCompany, oneD.hasByCompany)
-        } else if (TF_SIGNAL_FIELD[tf]) {
+        } else if (TF_TRADING_OFFSET[tf]) {
           const z = initAllUnknown()
           pctByCompany = z.pc
           hasByCompany = z.hb
-          const field = TF_SIGNAL_FIELD[tf]
-          let filledCount = 0
-          for (const c of companies) {
-            const s = deliveryByCompany[c.id]
-            const v = Number(s?.[field])
-            if (Number.isFinite(v)) {
-              pctByCompany[c.id] = v
-              hasByCompany[c.id] = true
-              filledCount++
-            }
-          }
-          // Pipeline gap or columns not yet migrated — fall back to price_data
-          if (filledCount === 0) {
-            const off = TF_TRADING_OFFSET[tf]
-            const horizon = await fetchHorizonFromPriceData(supabase, allIds, off)
-            Object.assign(pctByCompany, horizon.pctByCompany)
-            Object.assign(hasByCompany, horizon.hasByCompany)
-          }
+          const off = TF_TRADING_OFFSET[tf]
+          const horizon = await fetchHorizonFromPriceData(supabase, allIds, off)
+          Object.assign(pctByCompany, horizon.pctByCompany)
+          Object.assign(hasByCompany, horizon.hasByCompany)
         } else {
           const z = initAllUnknown()
           pctByCompany = z.pc
@@ -507,7 +443,6 @@ export default function HeatMap({ navigate }) {
 
         const merged = companies.map((c) => {
           const p = priceLatest[c.id]
-          const d = deliveryByCompany[c.id]
           const pct = pctByCompany[c.id] ?? null
           const hasData = Boolean(hasByCompany[c.id] && pct != null)
           const stageStep = parseStageStep(p?.stage)
@@ -521,7 +456,6 @@ export default function HeatMap({ navigate }) {
             close: p?.close ?? null,
             stage: p?.stage ?? null,
             obv_trend: p?.obv_trend ?? null,
-            unusual_accumulation: d?.unusual_accumulation ?? null,
             pct,
             hasData,
             stageStep,

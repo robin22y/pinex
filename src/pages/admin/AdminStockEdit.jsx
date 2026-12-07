@@ -65,7 +65,6 @@ export default function AdminStockEdit() {
   const [priceLatest, setPriceLatest] = useState(null)
   const [shareLatest, setShareLatest] = useState(null)
   const [financials4, setFinancials4] = useState([])
-  const [deliverySig, setDeliverySig] = useState(null)
   const [corpRows, setCorpRows] = useState([])
 
   const [coForm, setCoForm] = useState({
@@ -137,18 +136,16 @@ export default function AdminStockEdit() {
       const set = new Set((secRes.data || []).map((r) => r.sector).filter(Boolean))
       setSectors([...set].sort((a, b) => String(a).localeCompare(String(b))))
 
-      const [pRes, shRes, finRes, delRes, caRes] = await Promise.all([
+      const [pRes, shRes, finRes, caRes] = await Promise.all([
         supabase.from('price_data').select('*').eq('company_id', c.id).eq('is_latest', true).maybeSingle(),
         supabase.from('shareholding').select('*').eq('company_id', c.id).order('quarter', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('financials').select('*').eq('company_id', c.id).order('quarter', { ascending: false }).limit(4),
-        supabase.from('delivery_signals').select('*').eq('company_id', c.id).order('date', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('corporate_actions').select('*').eq('company_id', c.id).order('action_date', { ascending: false }).limit(50),
       ])
 
       setPriceLatest(pRes.data ?? null)
       setShareLatest(shRes.data ?? null)
       setFinancials4(finRes.data || [])
-      setDeliverySig(delRes.data ?? null)
       if (caRes.error) setCorpRows([])
       else setCorpRows(caRes.data || [])
     } finally {
@@ -870,7 +867,7 @@ export default function AdminStockEdit() {
             </ul>
             <p className="mt-3 text-[10px]" style={{ color: MUTED }}>
               Shareholding latest: {shareLatest ? shareLatest.quarter || '—' : 'none'} · Financials rows:{' '}
-              {financials4.length} · Delivery signals: {deliverySig?.date ? String(deliverySig.date) : 'none'}
+              {financials4.length}
             </p>
           </section>
 
