@@ -2,8 +2,9 @@
 //
 // Exactly five tabs. Drawn by the app (BottomNav.jsx) and by every static
 // page (scripts/prerender_studies.mjs: homepage, /company, study pages).
-// scripts/generate_screener.py is Python and keeps a hand-written copy of
-// the same five links: change both together.
+// scripts/generate_screener.py (the screener page, Python) reads BOTTOM_NAV
+// and NAV_ICON_PATHS from this file with a regex: keep both as plain
+// one-line object literals.
 //
 // Desktop navigation is separate: the app keeps APP_NAV_TABS /
 // DesktopSidebar.jsx; the static pages use site_content 'site.nav'.

@@ -98,7 +98,17 @@ THEME_JS = (
     "var nd=!dark();if(nd)r.removeAttribute('data-theme');else r.setAttribute('data-theme','sepia');"
     "try{localStorage.setItem(K,nd?'dark':'sepia')}catch(_){}sync()});sync();"
     "try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){"
-    "var a=d.querySelector('.pf');if(a)a.href='/account';break}}}catch(_){}})()"
+    "var a=d.querySelector('.pf');if(a)a.href='/account';break}}}catch(_){}"
+    # Visit beacon -> netlify/functions/track-visit (admin -> Visits). Same
+    # storage keys as src/lib/trackVisit.js and the study pages.
+    "try{var ls=localStorage,ss=sessionStorage,TV='/.netlify/functions/track-visit';"
+    "if(!navigator.webdriver&&!/^(localhost|127\\.|\\[::1\\])/.test(location.hostname)){"
+    "var rid=function(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return x.toString(36).padStart(2,'0')}).join('').slice(0,20)},"
+    "vid=function(s,k){try{var v=s.getItem(k);if(!v){v=rid();s.setItem(k,v)}return v}catch(_){return null}},tk;"
+    "for(var i=0;i<ls.length;i++){if(/^sb-.*-auth-token$/.test(ls.key(i))){try{tk=JSON.parse(ls.getItem(ls.key(i))).access_token}catch(_){}break}}"
+    "var bd=JSON.stringify({p:location.pathname+location.search,r:d.referrer,v:vid(ls,'" + brand.STORAGE_PREFIX + "_vid'),s:vid(ss,'" + brand.STORAGE_PREFIX + "_sid'),t:tk,a:'static'});"
+    "if(!(navigator.sendBeacon&&navigator.sendBeacon(TV,new Blob([bd],{type:'text/plain'}))))fetch(TV,{method:'POST',body:bd,keepalive:true}).catch(function(){})}}catch(_){}"
+    "})()"
 )
 THEME_BTN = (
     '<button type="button" class="th" aria-label="Dark mode" aria-pressed="false">'
@@ -333,68 +343,6 @@ CSS = """*{margin:0;padding:0;box-sizing:border-box}
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;
  font-display:swap;src:url(/fonts/inter-latin-wght-normal.woff2) format("woff2");
  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-body{background:var(--bg);color:var(--ink);font:13px/1.4 var(--sans);
- -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-.wrap{max-width:760px;margin:0 auto}
-.ph{display:flex;justify-content:space-between;align-items:baseline;
- gap:12px;padding:16px 14px 12px;border-bottom:1px solid var(--line)}
-.ph h1{font:650 20px/1.2 var(--sans);letter-spacing:-.02em}
-.ph time{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
-.bar{position:sticky;top:52px;z-index:20;background:var(--bg);
- border-bottom:1px solid var(--line);padding:8px 14px;
- display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.bar .chain{flex:1;min-width:0;font-size:11.5px;color:var(--ink-2);
- overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar .n{font-family:var(--mono);font-size:12px;color:var(--ink);
- flex-shrink:0}
-.bar .clear{font-size:11.5px;color:var(--ink-3);text-decoration:underline;
- background:none;border:0;cursor:pointer;flex-shrink:0;padding:4px;
- font-family:var(--sans)}
-.bar .clear[hidden]{display:none}
-/* Filters are always on screen. They were behind a full-screen sheet,
-   which hid the very thing the page is for AND hid the live count while
-   you were ticking — you had to close the sheet to see what you had
-   done, which reads as "nothing happened". */
-.filters{padding:2px 0 10px;border-bottom:1px solid var(--line)}
-.filters h2{font:600 10px/1 var(--sans);letter-spacing:.12em;
- text-transform:uppercase;color:var(--ink-3);padding:12px 14px 7px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px}
-/* PILLS, NOT ROWS. Each condition was a 56px full-width row with a
-   checkbox — fifteen of those is a settings screen that has to scroll.
-   Wrapping pills fit the same fifteen in about a third of the height and
-   read as a filter bar.
-   Selection INVERTS the fill. No checkbox chrome at all: the input is
-   removed from the flow entirely and the pill itself is the control. */
-.chip{display:inline-flex;align-items:center;gap:5px;min-height:44px;
- padding:0 12px;border:1px solid var(--line);border-radius:999px;
- background:var(--surface);cursor:pointer;font-size:12px;color:var(--ink-2);
- user-select:none;white-space:nowrap}
-.chip em{font-style:normal;font-family:var(--mono);font-size:10.5px;
- color:var(--ink-3)}
-/* Off-flow but still focusable, so keyboard and screen readers keep
-   working — visually-hidden, not display:none. */
-.chip input{position:absolute;width:1px;height:1px;opacity:0;
- pointer-events:none;margin:0}
-.chip:has(input:checked){background:var(--ink);border-color:var(--ink);
- color:var(--bg)}
-.chip:has(input:checked) em{color:var(--bg);opacity:.65}
-.chip:has(input:focus-visible){outline:2px solid var(--accent);
- outline-offset:1px}
-.note{padding:10px 14px 0;font-size:11px;color:var(--ink-3);line-height:1.6}
-#list a{display:block;padding:11px 14px;text-decoration:none;
- color:var(--ink);border-bottom:1px solid var(--line-soft);min-height:44px}
-#list a:active{background:var(--surface)}
-.r1,.r2{display:flex;justify-content:space-between;align-items:baseline;
- gap:12px}
-.r1 b{font-weight:600;font-size:13.5px;min-width:0;overflow:hidden;
- text-overflow:ellipsis;white-space:nowrap}
-.r1 span{flex-shrink:0;font-size:11px}
-.r2{margin-top:2px}
-.r2 i,.r2 u{font-style:normal;text-decoration:none;font-family:var(--mono);
- font-size:11px;color:var(--ink-2)}
-.r2 u{flex-shrink:0;color:var(--ink-3)}
-.s0{color:var(--s0)}.s1{color:var(--s1)}.s2{color:var(--s2)}
-.s3{color:var(--s3)}.sU{color:var(--sU)}
 /* SITE CHROME — the same header and mobile tab bar as the homepage and
    study pages (.px-bar / .px-tabs in src/styles/study.css): wordmark,
    site.nav links from 768px, search / theme / profile icons; under 768px
@@ -445,20 +393,95 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
  .ic,.th{width:40px;height:40px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-#msg,.empty{padding:24px 14px;font-size:12.5px;color:var(--ink-2);
- line-height:1.7}
-.empty b{color:var(--ink);font-weight:600}
-footer{padding:20px 14px 32px;border-top:1px solid var(--line);
- font-size:11px;line-height:1.7;color:var(--ink-3)}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);
+ -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+/* Same skip link and visually-hidden helper as the study pages. */
+.skip{position:absolute;left:-9999px;top:8px;z-index:100;padding:8px 12px;
+ border-radius:8px;background:var(--accent);color:var(--on-accent)}
+.skip:focus{left:8px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+ clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* PAGE — mirrors the homepage (src/styles/home.css): eyebrow + 28px
+   heading + lede, white cards with hairlines and 16px corners, pill
+   chips, badge rows. */
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+.ph{padding:24px 0 16px}
+.eyebrow{margin:0 0 6px;font:600 12px/1.3 var(--sans);letter-spacing:.06em;
+ text-transform:uppercase;color:var(--accent)}
+.ph h1{font:650 28px/1.15 var(--sans);letter-spacing:-.025em;text-wrap:balance}
+.lede{margin-top:8px;font-size:15px;line-height:1.55;color:var(--ink-2);max-width:62ch}
+.asof{display:inline-flex;align-items:center;height:28px;margin-top:12px;padding:0 10px;
+ border-radius:999px;border:1px solid var(--line);background:var(--surface);
+ font-size:13px;color:var(--ink-2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+/* The live count stays on screen while you tick. */
+.bar{position:sticky;top:52px;z-index:20;display:flex;align-items:center;gap:12px;
+ min-height:52px;padding:4px 8px 4px 16px;border-radius:12px;
+ background:var(--header);-webkit-backdrop-filter:saturate(180%) blur(12px);
+ backdrop-filter:saturate(180%) blur(12px);border:1px solid var(--line)}
+.bar .chain{flex:1;min-width:0;font-size:14px;color:var(--ink-2);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .n{flex:none;font-weight:600;font-size:14px;color:var(--ink)}
+.clear{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;
+ color:var(--accent);font:600 14px/1 var(--sans);cursor:pointer}
+.clear:hover{background:var(--raised)}
+.clear[hidden]{display:none}
+.filters{margin-top:12px;padding:0 16px 16px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:16px 0 10px;font:600 12px/1.3 var(--sans);letter-spacing:.06em;
+ text-transform:uppercase;color:var(--ink-3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+/* Each condition is a pill; the checkbox fills it (transparent), so the
+   whole pill is the control for mouse, touch, keyboard and screen
+   readers. Ticked: accent fill AND a check mark, not colour alone. */
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;
+ padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);
+ font:500 14px/1 var(--sans);color:var(--ink);white-space:nowrap;user-select:none}
+.chip:hover{border-color:var(--accent)}
+.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chip em{font-style:normal;font-size:12px;color:var(--ink-3)}
+.chip:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chip:has(input:checked)::before{content:"\\2713";font-weight:700}
+.chip:has(input:checked) em{color:var(--on-accent)}
+.chip:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.note{padding-top:14px;font-size:13px;line-height:1.6;color:var(--ink-3)}
+.results{margin-top:16px;overflow:hidden}
+#list{list-style:none}
+#list li+li{border-top:1px solid var(--line)}
+.row{display:flex;flex-direction:column;gap:4px;min-height:60px;padding:12px 16px;
+ color:var(--ink);text-decoration:none}
+.row:hover{background:var(--raised)}
+.row:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.r1,.r2{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.r1 b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ font-weight:600;font-size:15px}
+.r2{font-size:13px;color:var(--ink-2)}
+.r2 span+span{color:var(--ink-3)}
+.st{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;
+ font:600 12px/1 var(--sans);background:color-mix(in srgb,currentColor 10%,transparent)}
+.s0{color:var(--s0)}.s1{color:var(--s1)}.s2{color:var(--s2)}.s3{color:var(--s3)}.sU{color:var(--sU)}
+#msg,.empty{padding:24px 16px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+#msg[hidden],.empty[hidden]{display:none}
+footer{max-width:1200px;margin:24px auto 0;padding:20px 16px 32px;border-top:1px solid var(--line);
+ font-size:12px;line-height:1.7;color:var(--ink-3)}
 footer p+p{margin-top:8px}
-@media(min-width:761px){
- .wrap{border-left:1px solid var(--line);border-right:1px solid var(--line)}
- /* Wider at desktop so pills sit 5-6 to a line instead of 3, and the
-    numbers get room. Previously locked to the 760px mobile measure,
-    which left the block looking stranded beside the sidebar. */
- .wrap{max-width:1000px}
- .chips{padding:0 16px}
+@media(min-width:768px){
+ .wrap{padding:0 32px}
+ footer{padding:20px 32px 40px}
+ .ph{padding:32px 0 20px}
+ .ph h1{font-size:34px}
+ .lede{font-size:16px}
  .bar{top:56px}
+ .filters{padding:0 20px 20px}
+ #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #list li+li{border-top:0}
+ #list li{border-bottom:1px solid var(--line)}
+ #list li:nth-child(odd){border-right:1px solid var(--line)}
+}
+@media(min-width:1024px){
+ #list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #list li:nth-child(odd){border-right:0}
+ #list li:not(:nth-child(3n)){border-right:1px solid var(--line)}
 }"""
 
 DISCLAIMER = [
@@ -483,7 +506,8 @@ DISCLAIMER = [
 JS = """(function(){
 var $=function(i){return document.getElementById(i)};
 var list=$('list'),msg=$('msg'),bar=$('n'),chain=$('chain'),
-    clr=$('clear'),filters=$('filters');
+    clr=$('clear'),filters=$('filters'),results=$('results'),empty=$('empty');
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 var DATA=[],ST={},LBL=%(labels)s,MASK=%(masks)s;
 var SNAME=['Basing','Advancing','Topping','Declining'];
 
@@ -498,7 +522,7 @@ function pct(d){
   return d>=-0.05?'at high':d.toFixed(1)+'%% from high';
 }
 function scls(s){return s<0?'sU':'s'+s}
-function stxt(s){return s<0?'\\u2014':SNAME[s]}
+function stxt(s){return s<0?'Unclassified':SNAME[s]}
 function sname(s){return s<0?'Unclassified':SNAME[s]}
 
 // STAGE is OR; everything else is AND, within a heading and across.
@@ -529,9 +553,11 @@ function render(){
   // condition, so the page is not silent about what it holds — it
   // just does not list names unasked.
   if(!names.length){
-    list.innerHTML='<p class="empty">Pick a condition above to list'
-      +' stocks.<br>Each number is how many stocks meet that condition'
-      +' on its own.</p>';
+    list.innerHTML='';
+    results.hidden=false;
+    empty.hidden=false;
+    empty.innerHTML='Pick a condition above to list stocks.<br>Each number'
+      +' is how many stocks meet that condition on its own.';
     bar.textContent=DATA.length.toLocaleString('en-IN')+' stocks';
     return;
   }
@@ -541,12 +567,15 @@ function render(){
     r=DATA[i];
     if(!match(r)) continue;
     n++;
-    out.push('<a href="/stock/'+encodeURIComponent(r.t)+'">'
-      +'<span class="r1"><b>'+r.t+'</b>'
-      +'<span class="'+scls(r.s)+'">'+stxt(r.s)+'</span></span>'
-      +'<span class="r2"><i>'+pct(r.d)+'</i><u>'+fmt(r.v)+'</u></span></a>');
+    out.push('<li><a class="row" href="/stock/'+encodeURIComponent(r.t)+'">'
+      +'<span class="r1"><b>'+esc(r.t)+'</b> '
+      +'<span class="st '+scls(r.s)+'">'+stxt(r.s)+'</span></span> '
+      +'<span class="r2"><span>'+pct(r.d)+'</span> '
+      +'<span>Vol '+fmt(r.v)+'<span class="sr"> shares</span>/month</span></span></a></li>');
   }
   list.innerHTML=out.join('');
+  empty.hidden=n>0;
+  if(!n) empty.textContent='No stock meets all of these conditions. Untick one to widen the list.';
   bar.textContent=n.toLocaleString('en-IN')+' stock'+(n===1?'':'s');
 }
 
@@ -575,7 +604,7 @@ fetch('/screener.json').then(function(r){
   if(!r.ok) throw new Error(r.status);
   return r.json();
 }).then(function(d){
-  DATA=d; msg.hidden=true;
+  DATA=d; msg.hidden=true; results.hidden=false;
   ST={stage:[]}; for(var g in MASK) ST[g]=[];
   render();
 }).catch(function(){
@@ -596,7 +625,7 @@ def build_html(as_of, c, site_nav=None):
     def box(fid, label, group, value, count):
         return (f'<label class="chip"><input type="checkbox" id="{fid}" '
                 f'data-g="{group}" data-v="{value}">'
-                f"<span>{esc(label)}</span><em>{count:,}</em></label>")
+                f'<span>{esc(label)}</span> <em>{count:,}<span class="sr"> stocks</span></em></label>')
 
     stage_boxes = "".join(
         box(f"st{code}", name, "stage", code, c[f"st{code}"])
@@ -638,33 +667,40 @@ def build_html(as_of, c, site_nav=None):
         f'<meta name="theme-color" content="{esc(brand.THEME_COLOR)}">\n'
         f'<link rel="canonical" href="{esc(brand.URL)}/quickscanner">\n'
         f"<title>Screener · {esc(brand.NAME)}</title>\n"
+        '<meta name="description" content="Filter every NSE-listed stock by market-cycle stage, '
+        'price against its moving averages and 52-week range, and trading volume.">\n'
         '<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n'
         f"<style>{css}</style>\n</head>\n<body>\n"
+        '<a class="skip" href="#main">Skip to content</a>\n'
         f"{top_bar(site_nav or DEFAULT_SITE_NAV)}"
         '<main class="wrap" id="main">\n'
-        f'<div class="ph"><h1>Screener</h1><time>{esc(date_txt)}</time></div>\n'
-        # ONE bar, ONE button. Chain, live count and Clear on the first
-        # line; the button below it so a long chain cannot squeeze it.
+        '<header class="ph"><p class="eyebrow">Screens</p><h1>Stock screener</h1>'
+        '<p class="lede">Filter every NSE-listed stock by market-cycle stage, '
+        'where the price sits against its averages and 52-week range, and '
+        'trading volume.</p>'
+        + (f'<p class="asof">Data as of&nbsp;<time datetime="{esc(as_of[:10])}">{esc(date_txt)}</time></p>' if as_of else '')
+        + "</header>\n"
+        # The live count stays visible (sticky) while ticking; role=status
+        # announces it to screen readers after each change.
         '<div class="bar">'
         '<span class="chain" id="chain"></span>'
-        '<span class="n" id="n">—</span>'
-        '<button class="clear" id="clear" type="button" hidden>Clear</button>'
+        '<span class="n" id="n" role="status" aria-live="polite">—</span>'
+        '<button class="clear" id="clear" type="button" hidden>Clear all</button>'
         "</div>\n"
-        # Filters inline and always on screen. No button, no sheet: the
-        # sheet hid the live count while you were ticking, so you had to
-        # close it to find out what you had done.
-        '<div class="filters" id="filters">'
-        f'<h2>Stage</h2><div class="chips">{stage_boxes}</div>'
-        f'<h2>Price</h2><div class="chips">{price_boxes}</div>'
-        f'<h2>Volume</h2><div class="chips">{vol_boxes}</div>'
-        '<p class="note">Stages are combined with OR. '
-        "Everything else narrows further.</p>"
-        "</div>\n"
+        # Filters inline and always on screen, one fieldset per group.
+        '<form class="card filters" id="filters" aria-label="Screen conditions" onsubmit="return false">'
+        f'<fieldset><legend>Stage</legend><div class="chips">{stage_boxes}</div></fieldset>'
+        f'<fieldset><legend>Price</legend><div class="chips">{price_boxes}</div></fieldset>'
+        f'<fieldset><legend>Volume</legend><div class="chips">{vol_boxes}</div></fieldset>'
+        '<p class="note">Ticking two stages shows stocks in either. '
+        "Every other condition must all be true.</p>"
+        "</form>\n"
         # Never a spinner or a skeleton — real rows or a sentence.
-        '<p id="msg">Loading the stock list…</p>\n'
-        '<div id="list"></div>\n'
-        f"<footer>{disclaimer}</footer>\n"
+        '<p id="msg" role="status">Loading the stock list…</p>\n'
+        '<section class="card results" id="results" aria-label="Matching stocks" hidden>'
+        '<ul id="list"></ul><p class="empty" id="empty" hidden></p></section>\n'
         "</main>\n"
+        f"<footer>{disclaimer}</footer>\n"
         f"{tab_bar()}"
         f"<script>{script}</script>\n<script>{THEME_JS}</script>\n</body>\n</html>\n"
     )
