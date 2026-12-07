@@ -16,6 +16,10 @@
 --   unchanged     close = previous close
 --   net_advances  advances − declines (generated)
 --   ad_ratio      advances / declines, 2 dp; NULL when declines = 0
+--   new_52w_highs stocks whose intraday high is above the highest high of
+--                 the previous 252 sessions; NULL when too few stocks have
+--                 that much history (early days of a long backfill)
+--   new_52w_lows  the same for lows below the lowest low
 --
 -- Read: anyone (anon + authenticated). No INSERT / UPDATE / DELETE
 -- policy: only the service key writes.
@@ -33,9 +37,15 @@ CREATE TABLE IF NOT EXISTS public.global_breadth (
   unchanged     int         NOT NULL CHECK (unchanged >= 0),
   net_advances  int         GENERATED ALWAYS AS (advances - declines) STORED,
   ad_ratio      numeric(8,2),
+  new_52w_highs int         CHECK (new_52w_highs >= 0),
+  new_52w_lows  int         CHECK (new_52w_lows >= 0),
   updated_at    timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (market, trade_date)
 );
+
+-- For a table created by an earlier version of this file.
+ALTER TABLE public.global_breadth ADD COLUMN IF NOT EXISTS new_52w_highs int CHECK (new_52w_highs >= 0);
+ALTER TABLE public.global_breadth ADD COLUMN IF NOT EXISTS new_52w_lows  int CHECK (new_52w_lows >= 0);
 
 CREATE INDEX IF NOT EXISTS global_breadth_date_idx ON public.global_breadth (trade_date DESC);
 
@@ -67,6 +77,7 @@ SELECT policyname, cmd, roles FROM pg_policies
 WHERE schemaname = 'public' AND tablename = 'global_breadth';
 
 -- 2. After the first nightly run, the newest row per market.
-SELECT DISTINCT ON (market) market, trade_date, universe, advances, declines, unchanged, net_advances, ad_ratio
+SELECT DISTINCT ON (market) market, trade_date, universe, advances, declines, unchanged, net_advances, ad_ratio,
+       new_52w_highs, new_52w_lows
 FROM public.global_breadth
 ORDER BY market, trade_date DESC;

@@ -19,6 +19,12 @@ when equal (compared at 4 decimal places). Members without both closes are
 left out of that day's universe, and members yfinance has no prices for at
 all (often new or renamed listings) are left out of the coverage check.
 
+New 52-week highs / lows: a stock makes a new high when its intraday high is
+above the highest high of the previous 252 sessions, and a new low when its
+low is below the lowest low. Stocks with under 240 earlier sessions (recent
+listings) are not counted; when most of a day's stocks lack that history (the
+early days of a long backfill), both are written as NULL.
+
 Runs nightly at 22:15 UTC (.github/workflows/global_breadth.yml), after the
 US close. Safe to re-run: rows are upserted on (market, trade_date). After
 each write, rows older than 365 days are deleted, so the table holds one
@@ -178,23 +184,24 @@ def nyse_members() -> list[str]:
 # ── Breadth ─────────────────────────────────────────────────────────────
 
 
-def _period(days: int) -> str:
-    """A yfinance period with room for `days` trading days plus the day before."""
-    for most, period in ((10, "15d"), (40, "3mo"), (100, "6mo"), (230, "1y")):
-        if days <= most:
-            return period
-    return "2y"
+# A new 52-week high: today's intraday high is above the highest high of the
+# previous LOOKBACK sessions (low: below the lowest low). A stock needs
+# MIN_HISTORY earlier sessions to be counted (leaves out recent listings).
+LOOKBACK = 252
+MIN_HISTORY = 240
 
 
-def closes(tickers: list[str], days: int) -> pd.DataFrame:
-    """Daily closes, one column per ticker, rows = trading dates (oldest first).
-    Downloaded in batches: the NYSE and Nasdaq lists run to thousands."""
-    frames = []
+def prices(tickers: list[str]) -> dict[str, pd.DataFrame]:
+    """Daily Close, High and Low: one column per ticker, rows = dates (oldest
+    first). Always two years, so a 52-week window sits behind each of the
+    last MAX_DAYS sessions. Downloaded in batches: NYSE and Nasdaq run to
+    thousands of tickers."""
+    parts: dict[str, list[pd.DataFrame]] = {"Close": [], "High": [], "Low": []}
     for i in range(0, len(tickers), 500):
         batch = tickers[i : i + 500]
         data = yf.download(
             batch,
-            period=_period(days),
+            period="2y",
             interval="1d",
             auto_adjust=False,
             group_by="column",
@@ -203,43 +210,60 @@ def closes(tickers: list[str], days: int) -> pd.DataFrame:
         )
         if data is None or data.empty:
             continue
-        c = data["Close"] if isinstance(data.columns, pd.MultiIndex) else data[["Close"]].set_axis(batch[:1], axis=1)
-        frames.append(c)
-    if not frames:
-        return pd.DataFrame()
-    c = pd.concat(frames, axis=1).dropna(how="all").sort_index()
-    c.index = pd.to_datetime(c.index).date
-    return c
+        for f in parts:
+            x = data[f] if isinstance(data.columns, pd.MultiIndex) else data[[f]].set_axis(batch[:1], axis=1)
+            parts[f].append(x)
+    out = {}
+    for f, frames in parts.items():
+        if not frames:
+            return {}
+        x = pd.concat(frames, axis=1).sort_index()
+        x.index = pd.to_datetime(x.index).date
+        out[f] = x.round(4)
+    return out
 
 
 def breadth_rows(market: str, members: list[str], days: int) -> list[dict]:
-    c = closes(members, days)
-    if len(c) < 2:
-        log(f"{market}: not enough price history")
+    px = prices(members)
+    if not px:
+        log(f"{market}: no price data")
         return []
+    close, high, low = px["Close"], px["High"], px["Low"]
     # Members with no prices at all are not counted (often new or renamed
     # listings). Too many of them means something is wrong: stop.
-    c = c.loc[:, c.notna().any()]
-    priced = c.shape[1]
+    keep = close.columns[close.notna().any()]
+    close, high, low = close[keep], high[keep], low[keep]
+    priced = len(keep)
     if priced < len(members):
         log(f"{market}: {len(members) - priced} of {len(members)} members have no prices, left out")
     if priced < MIN_MEMBERS[market]:
         raise RuntimeError(f"only {priced} members have prices (expected at least {MIN_MEMBERS[market]})")
+
+    # Trading days only: a date needs at least MIN_COVERAGE of the usual
+    # (median) number of closes. Drops holidays and half-loaded days.
+    counts = close.notna().sum(axis=1)
+    valid = counts >= MIN_COVERAGE * counts.median()
+    if not valid.iloc[-1]:
+        d = close.index[-1]
+        log(f"{market}: {d} skipped (only {int(counts[d])} closes, usually {int(counts.median())})")
+    close, high, low = close[valid], high[valid], low[valid]
+    if len(close) < 2:
+        log(f"{market}: not enough price history")
+        return []
+
+    # Highest high / lowest low of the previous LOOKBACK sessions (today excluded).
+    prior_hi = high.shift(1).rolling(LOOKBACK, min_periods=MIN_HISTORY).max()
+    prior_lo = low.shift(1).rolling(LOOKBACK, min_periods=MIN_HISTORY).min()
+
     rows = []
-    # Skip a final date that most members have no close for yet (partial day).
-    dates = [d for d in c.index if c.loc[d].notna().mean() >= MIN_COVERAGE]
-    for i in range(len(c.index) - 1, 0, -1):
+    for i in range(len(close.index) - 1, 0, -1):
         if len(rows) >= days:
             break
-        d, prev = c.index[i], c.index[i - 1]
+        d, prev = close.index[i], close.index[i - 1]
         if not session_closed(market, d):
             log(f"{market}: {d} skipped (market not closed yet)")
             continue
-        if d not in dates:
-            log(f"{market}: {d} skipped (only {c.loc[d].notna().mean():.0%} of members have a close)")
-            continue
-        today = c.loc[d].round(4)
-        before = c.loc[prev].round(4)
+        today, before = close.loc[d], close.loc[prev]
         both = today.notna() & before.notna()
         universe = int(both.sum())
         if universe < MIN_COVERAGE * priced:
@@ -247,7 +271,10 @@ def breadth_rows(market: str, members: list[str], days: int) -> list[dict]:
             continue
         adv = int((today[both] > before[both]).sum())
         dec = int((today[both] < before[both]).sum())
-        unch = universe - adv - dec
+        # 52-week counts only when most of the day's stocks have a full
+        # window behind them (early days of a long backfill do not): NULL then.
+        eligible = int((prior_hi.loc[d].notna() & high.loc[d].notna()).sum())
+        enough = eligible >= MIN_COVERAGE * universe
         rows.append(
             {
                 "market": market,
@@ -255,8 +282,10 @@ def breadth_rows(market: str, members: list[str], days: int) -> list[dict]:
                 "universe": universe,
                 "advances": adv,
                 "declines": dec,
-                "unchanged": unch,
+                "unchanged": universe - adv - dec,
                 "ad_ratio": round(adv / dec, 2) if dec > 0 else None,
+                "new_52w_highs": int((high.loc[d] > prior_hi.loc[d]).sum()) if enough else None,
+                "new_52w_lows": int((low.loc[d] < prior_lo.loc[d]).sum()) if enough else None,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }
         )
@@ -305,7 +334,8 @@ def main() -> int:
             rows = breadth_rows(m, members, days)
             for r in rows:
                 ratio = "—" if r["ad_ratio"] is None else f"{r['ad_ratio']:.2f}"
-                log(f"{m} {r['trade_date']}: universe {r['universe']}, {r['advances']} up / {r['declines']} down / {r['unchanged']} unchanged, ratio {ratio}")
+                hl = "—" if r["new_52w_highs"] is None else f"{r['new_52w_highs']} / {r['new_52w_lows']}"
+                log(f"{m} {r['trade_date']}: universe {r['universe']}, {r['advances']} up / {r['declines']} down / {r['unchanged']} unchanged, ratio {ratio}, 52-week highs / lows {hl}")
             all_rows += rows
         except Exception as e:  # one market failing must not stop the others
             failed.append(m)

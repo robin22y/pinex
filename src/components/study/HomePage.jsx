@@ -269,14 +269,23 @@ function nseItems(m) {
 /** global_breadth figures use western digit grouping (India keeps Indian). */
 const fmtWest = (n) => formatNumber(n, { indian: false, decimals: 0 })
 
+/** "highs / lows" for a global_breadth row, or null when either is missing. */
+function highsLows(r) {
+  const hi = toNum(r.new_52w_highs)
+  const lo = toNum(r.new_52w_lows)
+  return hi == null || lo == null ? null : `${fmtWest(hi)} / ${fmtWest(lo)}`
+}
+
 /** UK panel items (global_breadth): breadth only. */
 function breadthItems(r) {
   const adv = toNum(r.advances)
   const dec = toNum(r.declines)
   const unch = toNum(r.unchanged)
   const ratio = toNum(r.ad_ratio)
+  const hl = highsLows(r)
   return [
     adv != null && dec != null && { k: 'Advances / declines', v: `${fmtWest(adv)} / ${fmtWest(dec)}` },
+    hl != null && { k: '52-week highs / lows', v: hl },
     unch != null && { k: 'Unchanged', v: fmtWest(unch) },
     ratio != null && { k: 'Advance/decline ratio', v: ratio.toFixed(2) },
   ].filter(Boolean)
@@ -289,7 +298,7 @@ const US_ROWS = [
   { key: 'US_NASDAQ', label: 'Nasdaq common stocks' },
 ]
 
-/** US rows that have figures: { key, label, date, ad, ratio, unch }. */
+/** US rows that have figures: { key, label, date, ad, hl, ratio, unch }. */
 function usRows(b) {
   return US_ROWS.map(({ key, label }) => {
     const r = b[key]
@@ -303,6 +312,7 @@ function usRows(b) {
       label,
       date: r.trade_date,
       ad: `${fmtWest(adv)} / ${fmtWest(dec)}`,
+      hl: highsLows(r),
       ratio: ratio == null ? null : ratio.toFixed(2),
       unch: unch == null ? null : fmtWest(unch),
     }
@@ -313,11 +323,14 @@ const BREADTH_NOTE =
   'A stock advances when it closes above the previous day’s close. NYSE and Nasdaq figures count common stocks only, so they differ from exchange totals that include funds and preferred shares.'
 
 /**
- * The US panel's body: label, advances / declines, ratio. Unchanged is in
- * each row's tooltip to keep the panel short. When the rows' dates differ,
+ * The US panel's body: label, advances / declines, 52-week highs / lows,
+ * ratio. The highs / lows column is left out when no row has it; a row
+ * without it (or without a ratio) has an empty cell. Unchanged is in each
+ * row's tooltip to keep the panel short. When the rows' dates differ,
  * each row carries its own date (sameDate false) instead of the heading.
  */
 function UsTable({ rows, sameDate }) {
+  const showHl = rows.some((r) => r.hl != null)
   return (
     <table className="hp-mtable">
       <thead>
@@ -326,6 +339,7 @@ function UsTable({ rows, sameDate }) {
             <span className="sr-only">Stocks counted</span>
           </th>
           <th scope="col">Advances / declines</th>
+          {showHl && <th scope="col">52-week highs / lows</th>}
           <th scope="col">Ratio</th>
         </tr>
       </thead>
@@ -343,6 +357,7 @@ function UsTable({ rows, sameDate }) {
             <td>
               <span className="hp-num">{r.ad}</span>
             </td>
+            {showHl && <td>{r.hl != null && <span className="hp-num">{r.hl}</span>}</td>}
             <td>{r.ratio != null && <span className="hp-num">{r.ratio}</span>}</td>
           </tr>
         ))}
