@@ -7,12 +7,12 @@
  */
 
 /** The markets global_breadth holds, in panel order. */
-export const BREADTH_MARKETS = ['US_SP500', 'UK_FTSE350']
+export const BREADTH_MARKETS = ['US_SP500', 'US_NYSE', 'US_NASDAQ', 'UK_FTSE350']
 
 /** PostgREST params for the newest rows (a few days, so every market has its newest). */
-export const BREADTH_QUERY = { select: '*', order: 'trade_date.desc', limit: '10' }
+export const BREADTH_QUERY = { select: '*', order: 'trade_date.desc', limit: '20' }
 
-/** rows (any order) → { US_SP500: newest row | null, UK_FTSE350: newest row | null } */
+/** rows (any order) → { US_SP500, US_NYSE, US_NASDAQ, UK_FTSE350 }: each the newest row, or null. */
 export function latestBreadth(rows) {
   const out = Object.fromEntries(BREADTH_MARKETS.map((m) => [m, null]))
   for (const r of rows || []) {

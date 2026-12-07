@@ -515,6 +515,8 @@ export const sampleHome = {
   breadth: [
     { market: 'US_SP500', trade_date: '2026-12-03', universe: 503, advances: 250, declines: 249, unchanged: 4, net_advances: 1, ad_ratio: 1.0 },
     { market: 'US_SP500', trade_date: '2026-12-05', universe: 503, advances: 279, declines: 223, unchanged: 1, net_advances: 56, ad_ratio: 1.25 },
+    { market: 'US_NYSE', trade_date: '2026-12-05', universe: 2115, advances: 1001, declines: 1036, unchanged: 78, net_advances: -35, ad_ratio: 0.97 },
+    { market: 'US_NASDAQ', trade_date: '2026-12-05', universe: 3402, advances: 1189, declines: 1942, unchanged: 271, net_advances: -753, ad_ratio: 0.61 },
     { market: 'UK_FTSE350', trade_date: '2026-12-04', universe: 350, advances: 163, declines: 169, unchanged: 18, net_advances: -6, ad_ratio: 0.96 },
   ],
   popular: ['example-materials'],

@@ -1,4 +1,4 @@
-name: Global breadth (US + UK, nightly)
+name: Global breadth (S&P 500, NYSE, Nasdaq, FTSE 350; nightly)
 
 # Advances / declines for S&P 500 and FTSE 350 members → public.global_breadth
 # (scripts/sql/global_breadth.sql), shown on the homepage Market Overview.
@@ -31,7 +31,7 @@ permissions:
 jobs:
   breadth:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY || secrets.SUPABASE_KEY }}

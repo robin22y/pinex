@@ -17,8 +17,9 @@
  *
  * Props: site (site_content values by key), studies, series, whatsNew,
  * labels (site.labels), disclaimer, market (latest market_internals row
- * or null), breadth ({ US_SP500, UK_FTSE350 }: the newest global_breadth
- * row per market, or null each — breadth.js latestBreadth()).
+ * or null), breadth ({ US_SP500, US_NYSE, US_NASDAQ, UK_FTSE350 }: the
+ * newest global_breadth row per market, or null each — breadth.js
+ * latestBreadth()).
  */
 import { arr, hasText } from './data.js'
 import { formatDate, formatNumber, isoDate, safeHref, toNum } from './format.js'
@@ -265,25 +266,90 @@ function nseItems(m) {
   ].filter(Boolean)
 }
 
-/** US / UK panel items (global_breadth): breadth only, western digit grouping. */
+/** global_breadth figures use western digit grouping (India keeps Indian). */
+const fmtWest = (n) => formatNumber(n, { indian: false, decimals: 0 })
+
+/** UK panel items (global_breadth): breadth only. */
 function breadthItems(r) {
   const adv = toNum(r.advances)
   const dec = toNum(r.declines)
   const unch = toNum(r.unchanged)
   const ratio = toNum(r.ad_ratio)
-  const fmt = (n) => formatNumber(n, { indian: false, decimals: 0 })
   return [
-    adv != null && dec != null && { k: 'Advances / declines', v: `${fmt(adv)} / ${fmt(dec)}` },
-    unch != null && { k: 'Unchanged', v: fmt(unch) },
+    adv != null && dec != null && { k: 'Advances / declines', v: `${fmtWest(adv)} / ${fmtWest(dec)}` },
+    unch != null && { k: 'Unchanged', v: fmtWest(unch) },
     ratio != null && { k: 'Advance/decline ratio', v: ratio.toFixed(2) },
   ].filter(Boolean)
 }
 
-const BREADTH_PANELS = [
-  { key: 'US_SP500', id: 'us', name: 'United States · S&P 500 members' },
-  { key: 'UK_FTSE350', id: 'uk', name: 'United Kingdom · FTSE 350 members' },
+/** United States: one row per measure, in this order. */
+const US_ROWS = [
+  { key: 'US_SP500', label: 'S&P 500 members' },
+  { key: 'US_NYSE', label: 'NYSE common stocks' },
+  { key: 'US_NASDAQ', label: 'Nasdaq common stocks' },
 ]
-const BREADTH_NOTE = 'Counted from index members: a stock advances when it closes above the previous day’s close.'
+
+/** US rows that have figures: { key, label, date, ad, ratio, unch }. */
+function usRows(b) {
+  return US_ROWS.map(({ key, label }) => {
+    const r = b[key]
+    const adv = toNum(r?.advances)
+    const dec = toNum(r?.declines)
+    if (!r?.trade_date || adv == null || dec == null) return null
+    const ratio = toNum(r.ad_ratio)
+    const unch = toNum(r.unchanged)
+    return {
+      key,
+      label,
+      date: r.trade_date,
+      ad: `${fmtWest(adv)} / ${fmtWest(dec)}`,
+      ratio: ratio == null ? null : ratio.toFixed(2),
+      unch: unch == null ? null : fmtWest(unch),
+    }
+  }).filter(Boolean)
+}
+
+const BREADTH_NOTE =
+  'A stock advances when it closes above the previous day’s close. NYSE and Nasdaq figures count common stocks only, so they differ from exchange totals that include funds and preferred shares.'
+
+/**
+ * The US panel's body: label, advances / declines, ratio. Unchanged is in
+ * each row's tooltip to keep the panel short. When the rows' dates differ,
+ * each row carries its own date (sameDate false) instead of the heading.
+ */
+function UsTable({ rows, sameDate }) {
+  return (
+    <table className="hp-mtable">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span className="sr-only">Stocks counted</span>
+          </th>
+          <th scope="col">Advances / declines</th>
+          <th scope="col">Ratio</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.key} title={r.unch != null ? `Unchanged: ${r.unch}` : undefined}>
+            <th scope="row">
+              {r.label}
+              {!sameDate && (
+                <time className="hp-mtable-date" dateTime={isoDate(r.date)}>
+                  As of {formatDate(r.date)} close
+                </time>
+              )}
+            </th>
+            <td>
+              <span className="hp-num">{r.ad}</span>
+            </td>
+            <td>{r.ratio != null && <span className="hp-num">{r.ratio}</span>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
 
 /**
  * Market Overview: one panel per market, each with its own heading line and
@@ -299,10 +365,23 @@ function MarketOverview({ sec, market, breadth }) {
   const panels = []
   const nse = nseItems(m)
   if (m.date && nse.length) panels.push({ id: 'in', name: 'India (NSE)', date: m.date, items: nse })
-  for (const p of BREADTH_PANELS) {
-    const r = b[p.key]
-    const items = r && r.trade_date ? breadthItems(r) : []
-    if (items.length) panels.push({ id: p.id, name: p.name, date: r.trade_date, items, note: BREADTH_NOTE })
+  const us = usRows(b)
+  if (us.length) {
+    const dates = [...new Set(us.map((r) => String(r.date)))]
+    const sameDate = dates.length === 1
+    panels.push({
+      id: 'us',
+      name: 'United States',
+      // One date for all rows goes in the heading; otherwise each row has its own.
+      date: sameDate ? us[0].date : null,
+      body: <UsTable rows={us} sameDate={sameDate} />,
+      note: BREADTH_NOTE,
+    })
+  }
+  const uk = b.UK_FTSE350
+  const ukItems = uk?.trade_date ? breadthItems(uk) : []
+  if (ukItems.length) {
+    panels.push({ id: 'uk', name: 'United Kingdom · FTSE 350 members', date: uk.trade_date, items: ukItems, note: BREADTH_NOTE })
   }
   if (!panels.length) return null
   return (
@@ -313,19 +392,21 @@ function MarketOverview({ sec, market, breadth }) {
           <div key={p.id} className="hp-panel" role="group" aria-labelledby={`hp-mk-${p.id}`}>
             <p className="hp-market-tab">
               <span id={`hp-mk-${p.id}`}>{p.name}</span>
-              <time dateTime={isoDate(p.date)}>As of {formatDate(p.date)} close</time>
+              {p.date && <time dateTime={isoDate(p.date)}>As of {formatDate(p.date)} close</time>}
             </p>
-            <dl className="hp-market">
-              {p.items.map((it) => (
-                <div key={it.k}>
-                  <dt>{it.k}</dt>
-                  <dd>
-                    <span className="hp-num">{it.v}</span>
-                    {it.extra}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            {p.body || (
+              <dl className="hp-market">
+                {p.items.map((it) => (
+                  <div key={it.k}>
+                    <dt>{it.k}</dt>
+                    <dd>
+                      <span className="hp-num">{it.v}</span>
+                      {it.extra}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             {p.note && <p className="st-note hp-market-note">{p.note}</p>}
           </div>
         ))}

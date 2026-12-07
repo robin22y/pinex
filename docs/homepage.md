@@ -62,12 +62,16 @@ The overview is read when the site is built. It has one panel per market, each w
 
 These figures refresh with each build. `daily.yml` step (12) commits the screener files after the data update, and that commit triggers the Netlify rebuild.
 
-**United States · S&P 500 members** and **United Kingdom · FTSE 350 members**: the newest `global_breadth` row per market (`scripts/sql/global_breadth.sql`, public read). Breadth only: advances / declines, unchanged, and the advance/decline ratio (left out when there were no declines). There are no index levels. Numbers use western digit grouping. A footnote under each panel says how a stock is counted.
+**United States** and **United Kingdom · FTSE 350 members**: the newest `global_breadth` row per market (`scripts/sql/global_breadth.sql`, public read). Breadth only, with no index levels. Numbers use western digit grouping, and there are no up/down colours.
 
-- **Table:** one row per market (`US_SP500`, `UK_FTSE350`) per trading day: `universe`, `advances`, `declines`, `unchanged`, `net_advances` (generated) and `ad_ratio`.
-- **Source:** `scripts/fetch_global_breadth.py`. Index members come from Wikipedia: the S&P 500 list, plus the FTSE 100 and FTSE 250 lists for the FTSE 350. Daily closes come from yfinance. A stock advances when it closes above the previous trading day's close. A day is written only after its market has closed and when at least 80% of members have both closes.
+- **United States** is a small table with one row per measure: S&P 500 members, NYSE common stocks, Nasdaq common stocks. Each row shows advances / declines and the advance/decline ratio (blank when there were no declines); unchanged is in the row's tooltip. A row with no data is left out. When all rows share a date it sits in the heading; otherwise each row shows its own.
+- **United Kingdom** shows advances / declines, unchanged, and the advance/decline ratio (left out when there were no declines).
+- A footnote under each says how a stock is counted, and that NYSE and Nasdaq count common stocks only, so they differ from exchange totals that include funds and preferred shares.
+
+- **Table:** one row per market (`US_SP500`, `US_NYSE`, `US_NASDAQ`, `UK_FTSE350`) per trading day: `universe`, `advances`, `declines`, `unchanged`, `net_advances` (generated) and `ad_ratio`.
+- **Source:** `scripts/fetch_global_breadth.py`. S&P 500 and FTSE 350 members come from Wikipedia (the S&P 500 list; the FTSE 100 and FTSE 250 lists). NYSE and Nasdaq common stocks come from the Nasdaq Trader symbol directory (`otherlisted.txt`, exchange N; `nasdaqlisted.txt`), leaving out ETFs, test issues, preferred shares, warrants, units, rights and notes; ADRs stay in. Daily closes come from yfinance; listings yfinance has no prices for are left out. A stock advances when it closes above the previous trading day's close. A day is written only after its market has closed and when at least 80% of members have both closes.
 - **Schedule:** `.github/workflows/global_breadth.yml`, at 22:15 UTC Monday to Friday, after the US close. Rows are upserted on (market, trade_date), so a re-run or a manual run with `days` (up to 250, about a year) is safe.
-- **Retention:** after each write the script deletes rows dated more than 365 days ago, so the table holds one rolling year. A backfill uses today's index members, so its older days leave out companies that have since left the index.
+- **Retention:** after each write the script deletes rows dated more than 365 days ago, so the table holds one rolling year. A backfill uses today's member lists, so its older days leave out companies that have since left the index or delisted.
 - **Rebuild:** the last step pings the Netlify build hook in the `NETLIFY_BUILD_HOOK_URL` secret, so new rows appear on the homepage that night. Without the secret they appear at the next build.
 
 ## Banned words

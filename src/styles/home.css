@@ -141,6 +141,15 @@
 /* One panel per market: stacked, then side by side from 1024px. */
 .study-surface .hp-markets { display: grid; gap: 12px; }
 .study-surface .hp-market-note { margin: 0; padding: 10px 16px 12px; border-top: 1px solid var(--rule); }
+/* United States: one row per measure; numbers right-aligned. */
+.study-surface .hp-mtable { width: 100%; border-collapse: collapse; }
+.study-surface .hp-mtable th, .study-surface .hp-mtable td { padding: 10px 16px; text-align: right; vertical-align: baseline; border-top: 1px solid var(--rule); }
+.study-surface .hp-mtable thead th { padding-block: 10px 6px; border-top: 0; font: 400 12px/1.35 var(--st-sans); color: var(--mute); }
+.study-surface .hp-mtable th:first-child { text-align: left; padding-right: 8px; }
+.study-surface .hp-mtable td + td { padding-left: 0; }
+.study-surface .hp-mtable tbody th { font: 500 13px/1.35 var(--st-sans); color: var(--ink); }
+.study-surface .hp-mtable td { font: 650 16px/1.2 var(--st-sans); color: var(--ink); white-space: nowrap; }
+.study-surface .hp-mtable-date { display: block; margin-top: 2px; font: 400 12px/1.35 var(--st-sans); color: var(--mute); }
 
 /* Research library card. */
 .study-surface .hp-lib {

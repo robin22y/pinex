@@ -8,7 +8,7 @@
  */
 import { supabase } from '../../../lib/supabase'
 import { withMediaBase } from '../../study/media.js'
-import { latestBreadth } from '../../study/breadth.js'
+import { BREADTH_QUERY, latestBreadth } from '../../study/breadth.js'
 
 export const BUCKET = 'study-media'
 export const MEDIA_BASE = `${String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')}/storage/v1/object/public/${BUCKET}/`
@@ -694,7 +694,7 @@ export async function loadHomePreviewData() {
     ),
     // US / UK panels: the newest global_breadth row per market. Optional
     // like the market read: an error just hides those panels.
-    wrap('Loading global breadth', supabase.from('global_breadth').select('*').order('trade_date', { ascending: false }).limit(10)),
+    wrap('Loading global breadth', supabase.from('global_breadth').select('*').order('trade_date', { ascending: false }).limit(Number(BREADTH_QUERY.limit))),
   ])
   for (const r of [ser, links]) if (r.error) errors.push(r.error)
   // home_whats_new is optional: a missing view shows as an empty list.

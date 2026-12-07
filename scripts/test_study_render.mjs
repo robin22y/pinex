@@ -448,24 +448,36 @@ try {
   hpx('market: hidden without data', !noMarket.includes('hp-market-h'))
   // US / UK panels from global_breadth (newest row per market, own dates).
   const mkOf = (market, rows) => sect(renderToStaticMarkup(createElement(home.HomePage, { ...homeProps(allStudies, homeSite, market), breadth: breadthLib.latestBreadth(rows) })), /<section[^>]*aria-labelledby="hp-market-h"[\s\S]*?<\/section>/)
-  const panelOf = (html, id) => (new RegExp(`<div class="hp-panel" role="group" aria-labelledby="hp-mk-${id}">[\\s\\S]*?</dl>(<p class="st-note hp-market-note">[^<]*</p>)?</div>`).exec(html) || [''])[0]
+  const panelOf = (html, id) => (new RegExp(`<div class="hp-panel" role="group" aria-labelledby="hp-mk-${id}">[\\s\\S]*?(?:</dl>|</table>)(<p class="st-note hp-market-note">[^<]*</p>)?</div>`).exec(html) || [''])[0]
+  const rowOf = (html, label) => (new RegExp(`<tr[^>]*><th scope="row">${label}[\\s\\S]*?</tr>`).exec(html) || [''])[0]
   const both = mkOf(H.market, H.breadth)
   const us = panelOf(both, 'us')
   const uk = panelOf(both, 'uk')
   hpx('market: three panels, India first', /hp-markets n3/.test(both) && both.indexOf('hp-mk-in') < both.indexOf('hp-mk-us') && both.indexOf('hp-mk-us') < both.indexOf('hp-mk-uk'))
-  hpx('market: US heading, newest row, its own date', us.includes('United States · S&amp;P 500 members') && us.includes('279 / 223') && /dateTime="2026-12-05"/i.test(us) && !us.includes('2026-12-03'))
+  hpx('market: US heading and one shared date in the heading', us.includes('>United States</span>') && /<\/span><time dateTime="2026-12-05"/i.test(us) && !us.includes('2026-12-03') && !us.includes('hp-mtable-date'))
+  hpx('market: US rows in order', us.indexOf('S&amp;P 500 members') < us.indexOf('NYSE common stocks') && us.indexOf('NYSE common stocks') < us.indexOf('Nasdaq common stocks'))
+  hpx('market: US rows show advances / declines and ratio', rowOf(us, 'S&amp;P 500 members').includes('279 / 223') && rowOf(us, 'S&amp;P 500 members').includes('>1.25<') && rowOf(us, 'NYSE common stocks').includes('1,001 / 1,036') && rowOf(us, 'Nasdaq common stocks').includes('>0.61<'))
+  hpx('market: US unchanged only in the row tooltip', rowOf(us, 'NYSE common stocks').startsWith('<tr title="Unchanged: 78">') && !us.includes('>Unchanged<'))
+  hpx('market: US table has column headers', us.includes('<th scope="col">Advances / declines</th>') && us.includes('<th scope="col">Ratio</th>'))
   hpx('market: UK heading and its own date', uk.includes('United Kingdom · FTSE 350 members') && uk.includes('163 / 169') && /dateTime="2026-12-04"/i.test(uk))
-  hpx('market: unchanged and ratio to 2 decimals', us.includes('>Unchanged<') && us.includes('>1<') && us.includes('Advance/decline ratio') && us.includes('>1.25<') && uk.includes('>0.96<'))
+  hpx('market: UK unchanged and ratio to 2 decimals', uk.includes('>Unchanged<') && uk.includes('>18<') && uk.includes('Advance/decline ratio') && uk.includes('>0.96<'))
   hpx('market: no up/down colours on US/UK', !/is-up|hp-chg|class="u"|class="d"/.test(us + uk))
-  hpx('market: footnote under US and UK only', us.includes('Counted from index members') && uk.includes('Counted from index members') && !panelOf(both, 'in').includes('Counted from'))
-  const usOnly = mkOf(H.market, H.breadth.filter((r) => r.market === 'US_SP500'))
-  hpx('market: US row only → India + US, no UK', /hp-markets n2/.test(usOnly) && usOnly.includes('hp-mk-us') && !usOnly.includes('hp-mk-uk'))
-  const nullRatio = mkOf(H.market, [{ market: 'UK_FTSE350', trade_date: '2026-12-04', universe: 350, advances: 300, declines: 0, unchanged: 50, ad_ratio: null }])
-  hpx('market: ad_ratio null → ratio item left out', panelOf(nullRatio, 'uk').includes('300 / 0') && !panelOf(nullRatio, 'uk').includes('Advance/decline ratio'))
+  hpx('market: footnote under US and UK only', us.includes('NYSE and Nasdaq figures count common stocks only') && uk.includes('A stock advances when it closes above') && !panelOf(both, 'in').includes('A stock advances'))
+  const spOnly = mkOf(H.market, H.breadth.filter((r) => r.market === 'US_SP500'))
+  hpx('market: S&P 500 row only → India + US with one row, no UK', /hp-markets n2/.test(spOnly) && spOnly.includes('S&amp;P 500 members') && !spOnly.includes('NYSE common stocks') && !spOnly.includes('Nasdaq common stocks') && !spOnly.includes('hp-mk-uk'))
+  const mixed = panelOf(mkOf(H.market, H.breadth.map((r) => (r.market === 'US_NYSE' ? { ...r, trade_date: '2026-12-04' } : r))), 'us')
+  hpx('market: US dates differ → each row has its own date, none in the heading', !/<\/span><time/.test(mixed) && /hp-mtable-date" dateTime="2026-12-04"/i.test(rowOf(mixed, 'NYSE common stocks')) && /hp-mtable-date" dateTime="2026-12-05"/i.test(rowOf(mixed, 'S&amp;P 500 members')))
+  const nullRatio = mkOf(H.market, [
+    { market: 'UK_FTSE350', trade_date: '2026-12-04', universe: 350, advances: 300, declines: 0, unchanged: 50, ad_ratio: null },
+    { market: 'US_NASDAQ', trade_date: '2026-12-05', universe: 3400, advances: 3400, declines: 0, unchanged: 0, ad_ratio: null },
+  ])
+  hpx('market: ad_ratio null → UK ratio item left out', panelOf(nullRatio, 'uk').includes('300 / 0') && !panelOf(nullRatio, 'uk').includes('Advance/decline ratio'))
+  hpx('market: ad_ratio null → US ratio cell empty', rowOf(nullRatio, 'Nasdaq common stocks').endsWith('<td></td></tr>') && rowOf(nullRatio, 'Nasdaq common stocks').includes('3,400 / 0'))
   const noNse = mkOf(null, H.breadth)
   hpx('market: no NSE row, US/UK present → section still shows', noNse.includes('hp-market-h') && !noNse.includes('India (NSE)') && noNse.includes('hp-mk-us') && noNse.includes('hp-mk-uk'))
-  const big = panelOf(mkOf(null, [{ market: 'US_SP500', trade_date: '2026-12-05', universe: 250000, advances: 123456, declines: 100000, unchanged: 0, ad_ratio: 1.23 }]), 'us')
+  const big = panelOf(mkOf(null, [{ market: 'US_NYSE', trade_date: '2026-12-05', universe: 250000, advances: 123456, declines: 100000, unchanged: 0, ad_ratio: 1.23 }]), 'us')
   hpx('market: US/UK use western digit grouping', big.includes('123,456 / 100,000'))
+  hpx('market: latestBreadth keys every market', JSON.stringify(Object.keys(breadthLib.latestBreadth([]))) === JSON.stringify(['US_SP500', 'US_NYSE', 'US_NASDAQ', 'UK_FTSE350']))
   hpx('market: India keeps Indian grouping', mkOf({ ...H.market, advances: 123456 }, []).includes('1,23,456'))
   // Library with the live count; sectors link to ?sector=.
   hpx('library: live study count', /hp-lib[\s\S]*?3 studies/.test(hp))
