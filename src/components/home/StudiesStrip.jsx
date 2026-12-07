@@ -12,8 +12,9 @@
  *   site_content_published  'home.sections'.studies_strip { title, more_label, visible }
  *                           and 'site.labels' (read time / Updated)
  *
- * Renders nothing while loading, on any error, with no studies, or when
- * studies_strip.visible === false — it never blocks the page.
+ * While loading it shows three card-shaped skeletons; it renders nothing
+ * on any error, with no studies, or when studies_strip.visible === false —
+ * it never blocks the page.
  * Links are plain <a href>: /company is static, outside the SPA.
  */
 import { useEffect, useState } from 'react'
@@ -22,6 +23,7 @@ import { hasText } from '../study/data.js'
 import { withMediaBase } from '../study/media.js'
 import { studyDials } from '../study/charts/dials.js'
 import DirCard from '../study/DirCard.jsx'
+import { SkeletonCard } from '../ui/Skeleton'
 import '../../styles/study.css'
 
 const MEDIA_BASE = `${String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')}/storage/v1/object/public/study-media/`
@@ -69,7 +71,8 @@ async function loadStrip() {
 }
 
 export default function StudiesStrip() {
-  const [data, setData] = useState(null)
+  // undefined = loading, null = nothing to show
+  const [data, setData] = useState(undefined)
 
   useEffect(() => {
     let live = true
@@ -81,6 +84,22 @@ export default function StudiesStrip() {
     }
   }, [])
 
+  if (data === undefined) {
+    return (
+      <section className="study-surface home-studies" aria-busy="true" aria-label={DEFAULTS.title}>
+        <div className="hs-head">
+          <span className="ui-skel" style={{ height: 14, width: 140 }} />
+        </div>
+        <ul className="hs-row" role="list">
+          {[0, 1, 2].map((i) => (
+            <li key={i}>
+              <SkeletonCard />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
   if (!data) return null
   const { strip, cards, labels } = data
   return (

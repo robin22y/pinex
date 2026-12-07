@@ -14,8 +14,10 @@
  * size; no credit needed, alt falls back to the name), else a DataTile at
  * the same ratio — never an empty box.
  *
- * Grid order: image · ticker/exchange/sector · h3 name · headline (2 lines)
- * · summary (3 lines) · one figure (value in amber, label muted) · meta.
+ * Layout: image 16:9 with the title on a soft gradient (a DataTile, and
+ * the title below it, when there is no image) · sector chip + ticker ·
+ * one-line hook (lead: the summary) · one figure · updated date + read
+ * time. The whole card lifts 2px on hover (study.css).
  */
 import { hasText } from './data.js'
 import { formatDate, isoDate } from './format.js'
@@ -68,35 +70,39 @@ export default function DirCard({ company, dial, labels, lead = false, sizes, he
   const href = c.slug ? `${uiPrefix()}${studyHref(c.slug)}` : null
   if (!href || !hasText(c.name)) return null
   const image = cardImage(c)
-  const line = [c.exchange, c.sector || c.industry].filter((x) => hasText(x)).join(' · ')
-  const headline = lead ? pick(c.card_title, c.headline, c.name) : pick(c.card_title, c.headline)
-  const summary = pick(c.card_summary, c.story_hook)
+  const sector = pick(c.sector, c.industry)
+  const code = [c.ticker, c.exchange].filter((x) => hasText(x)).join(' · ')
+  // Lead: the headline is the title, the summary sits below it.
+  // Others: the name is the title, the headline is a one-line hook.
+  const title = lead ? pick(c.card_title, c.headline, c.name) : c.name
+  const hook = lead ? null : pick(c.card_title, c.headline, c.card_summary, c.story_hook)
+  const summary = lead ? pick(c.card_summary, c.story_hook) : null
   const readTime = fillTemplate(labels?.min_read, c.read_time_minutes)
   const updated = c.updated_at || c.reviewed_at || c.published_at
   const showUpdated = updated && hasText(labels?.updated)
   const H = headingLevel ? `h${headingLevel}` : lead ? 'h2' : 'h3'
   const imgSizes = sizes || (lead ? '(min-width: 1040px) 60vw, 100vw' : '(min-width: 1040px) 33vw, (min-width: 640px) 50vw, 100vw')
+  const heading = <H className="dc-t">{title}</H>
 
   return (
-    <a className={`dc${lead ? ' is-lead' : ''}`} href={href}>
-      {image ? (
-        <CardImage media={image} alt={pick(image.alt_text, c.name)} sizes={imgSizes} priority={lead} />
-      ) : (
-        <DataTile code={pick(c.ticker, c.name)} dial={dial} wide className="dc-tile" />
-      )}
-      <div className="dc-body">
-        <p className="dc-sm">
-          {hasText(c.ticker) && <span className="k">{c.ticker}</span>}
-          {line && <span className="f">{line}</span>}
-        </p>
-        {lead ? (
-          <H className="dc-t">{headline}</H>
+    <a className={`dc${lead ? ' is-lead' : ''}${image ? ' has-img' : ''}`} href={href}>
+      <div className="dc-media">
+        {image ? (
+          <CardImage media={image} alt={pick(image.alt_text, c.name)} sizes={imgSizes} priority={lead} />
         ) : (
-          <>
-            <H className="dc-t">{c.name}</H>
-            {headline && <p className="dc-hl">{headline}</p>}
-          </>
+          <DataTile code={pick(c.ticker, c.name)} dial={dial} wide className="dc-tile" />
         )}
+        {image && <div className="dc-over">{heading}</div>}
+      </div>
+      <div className="dc-body">
+        {(sector || code) && (
+          <p className="dc-sm">
+            {sector && <span className="dc-chip">{sector}</span>}
+            {code && <span className="k">{code}</span>}
+          </p>
+        )}
+        {!image && heading}
+        {hook && <p className="dc-hl">{hook}</p>}
         {summary && <p className="dc-sum">{summary}</p>}
         {dial && hasText(dial.value_text) && (
           <p className="dc-fig">
@@ -105,14 +111,14 @@ export default function DirCard({ company, dial, labels, lead = false, sizes, he
         )}
         {(readTime || showUpdated) && (
           <p className="dc-meta">
-            {readTime}
-            {readTime && showUpdated ? ' · ' : null}
             {showUpdated && (
               <>
                 {`${labels.updated} `}
                 <time dateTime={isoDate(updated)}>{formatDate(updated)}</time>
               </>
             )}
+            {readTime && showUpdated ? ' · ' : null}
+            {readTime}
           </p>
         )}
       </div>

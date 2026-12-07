@@ -11,9 +11,12 @@
  * Summary: card_summary → summary
  * Image:   card_image → hero_image → DataTile (never an empty box)
  * Order:   image · label · sector · country · title · summary · one headline
- *          figure (first dial, amber value + muted label) · meta
+ *          figure (first dial) · meta + updated date. With an image, the
+ *          title sits on the image over a soft gradient and the whole card
+ *          is the link (study.css: grid overlay + stretched link).
  */
 import { hasText } from './data.js'
+import { formatDate, isoDate } from './format.js'
 import { countryName } from './labels.js'
 import { fillTemplate, hasMedia, studyHref } from './media.js'
 import DataTile from './DataTile.jsx'
@@ -33,6 +36,8 @@ export default function StudyCard({ study, labels, headingLevel = 3, lead = fals
   const chips = [s.sector, countryName(s.country)].filter((x) => hasText(x))
   const image = [s.card_image, s.hero_image].find((m) => hasMedia(m))
   const dial = s.first_dial || null
+  const updated = s.updated_at || s.reviewed_at || s.published_at
+  const showUpdated = updated && hasText(labels?.updated)
 
   return (
     <article className={`st-study-card${lead ? ' is-lead' : ''}`}>
@@ -52,7 +57,18 @@ export default function StudyCard({ study, labels, headingLevel = 3, lead = fals
           <b>{dial.value_text}</b> <span>{dial.label}</span>
         </p>
       )}
-      {meta.length > 0 && <p className="st-meta">{meta.join(' · ')}</p>}
+      {(meta.length > 0 || showUpdated) && (
+        <p className="st-meta">
+          {meta.join(' · ')}
+          {meta.length > 0 && showUpdated ? ' · ' : null}
+          {showUpdated && (
+            <>
+              {`${labels.updated} `}
+              <time dateTime={isoDate(updated)}>{formatDate(updated)}</time>
+            </>
+          )}
+        </p>
+      )}
     </article>
   )
 }

@@ -1,9 +1,9 @@
 const TAB_MUTED = 'var(--text-muted)'
 
 const DOT = {
-  green: '#22C55E',
-  amber: '#F59E0B',
-  red: '#EF4444',
+  green: 'var(--positive)',
+  amber: 'var(--warning)',
+  red: 'var(--negative)',
   neutral: 'var(--text-muted)',
 }
 
@@ -25,7 +25,7 @@ export default function AtAGlanceSignals({ rows = [] }) {
             <div
               key={`empty-${idx}`}
               className="border-b py-3 last:border-b-0"
-              style={{ borderColor: '#1E293B' }}
+              style={{ borderColor: 'var(--border)' }}
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: 'var(--text-hint)' }} />
@@ -43,7 +43,7 @@ export default function AtAGlanceSignals({ rows = [] }) {
           <div
             key={`${row.name}-${idx}`}
             className="border-b py-3 last:border-b-0"
-            style={{ borderColor: '#1E293B' }}
+            style={{ borderColor: 'var(--border)' }}
           >
             <div className="flex items-start gap-2">
               <span className="mt-1 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: dot }} />

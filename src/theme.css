@@ -1,340 +1,334 @@
 /* ============================================================
-   PineX Theme System
-   Imported at top of src/index.css
+   Theme tokens — the one place colours, type, space, shape and
+   motion are defined for the SPA. Imported at the top of
+   src/index.css; src/styles/tokens.js points the JS-side `C` object
+   at these same variables.
 
-   Usage:
-     background: var(--bg-primary)
-     color: var(--text-primary)
-     border-color: var(--border)
+   Two themes, switched with <html data-theme>:
+     (no attribute)        dark  — near-black #0E0F12
+     data-theme="sepia"    light — warm off-white #FAFAF7
+   The light theme keeps the attribute value "sepia" because that is
+   what users' saved choice (localStorage `${BRAND.storagePrefix}-theme`)
+   and every theme switch already write. The bootstrap in index.html
+   picks the theme before first paint: saved choice → OS
+   (prefers-color-scheme) → light.
 
-   Theme switching:
-     document.documentElement
-       .setAttribute('data-theme', 'sepia')
-     document.documentElement
-       .removeAttribute('data-theme')
+   The accent comes from src/brand.js (BRAND.accent → brandCss() →
+   --brand-accent*), injected into <head> before this file loads.
+
+   Rules
+   - Components use these variables, never raw hex.
+   - Greens and reds are for DATA only (up/down, stage colours);
+     interactive emphasis is --accent.
+   - All text tokens meet WCAG AA (4.5:1) on --bg-primary,
+     --bg-surface and --bg-elevated in their theme.
    ============================================================ */
 
-/* ── Dark Mode (default) ──────────────────────────────────── */
+/* ── Theme-independent: type, space, shape, motion ───────── */
 :root {
-  /* Backgrounds */
-  --bg-primary:     #0B0E11;
-  --bg-surface:     #0F1217;
-  --bg-elevated:    #141820;
-  --bg-overlay:     #1A2030;
-  --bg-input:       #0D1117;
-  --bg-hover:       #0D1117;
+  /* Type. Inter for UI + body, Newsreader for study headlines and
+     pull quotes, the system mono for figures only. Noto Sans
+     Malayalam (study-i18n.css) is in each stack for Malayalam text. */
+  --font-sans:  'Inter Variable', 'Noto Sans Malayalam', system-ui,
+                -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Newsreader', 'Noto Sans Malayalam', Georgia,
+                'Times New Roman', serif;
+  --font-mono:  ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono',
+                Menlo, Consolas, monospace;
 
-  /* Borders */
-  --border:         #1E2530;
-  --border-hover:   #2D3748;
-  --border-focus:   rgba(0,200,5,.35);
-  --border-strong:  #334155;
+  --text-xs:   12px;
+  --text-sm:   13px;
+  --text-ui:   15px;  /* app body */
+  --text-md:   17px;  /* study body */
+  --text-lg:   20px;
+  --text-xl:   28px;
+  --leading-ui:    1.5;
+  --leading-prose: 1.6;
+
+  /* Space — 8px scale (--space-half for hairline gaps only) */
+  --space-half: 4px;
+  --space-1:    8px;
+  --space-2:   16px;
+  --space-3:   24px;
+  --space-4:   32px;
+  --space-5:   48px;
+  --space-6:   64px;
+
+  /* Shape */
+  --radius-sm:    8px;   /* inputs, small buttons, chips in tables */
+  --radius-md:   12px;   /* cards */
+  --radius-lg:   16px;   /* feature cards, sheets, modals */
+  --radius-pill: 999px;
+  --hairline:    1px solid var(--border);
+
+  /* Motion — nothing bouncy. Zeroed under prefers-reduced-motion. */
+  --ease:        cubic-bezier(.2, 0, 0, 1);
+  --dur-fast:    150ms;
+  --dur:         200ms;
+  --transition-fast: color var(--dur-fast) ease,
+                     background-color var(--dur-fast) ease,
+                     border-color var(--dur-fast) ease,
+                     box-shadow var(--dur-fast) ease,
+                     transform var(--dur-fast) ease,
+                     opacity var(--dur-fast) ease;
+
+  /* Touch target floor on coarse pointers */
+  --tap: 44px;
+}
+
+/* ── Dark ─────────────────────────────────────────────────── */
+:root {
+  /* Surfaces */
+  --bg-primary:     #0E0F12;
+  --bg-surface:     #15171B;
+  --bg-elevated:    #1B1E23;
+  --bg-overlay:     #22252B;
+  --bg-input:       #121418;
+  --bg-hover:       #1B1E23;
+  --bg-header:      rgba(14, 15, 18, .78);   /* sticky header, under blur */
+  --scrim:          rgba(0, 0, 0, .6);       /* modal backdrop */
+
+  /* Hairlines */
+  --border:         #25282E;
+  --border-hover:   #33373E;
+  --border-strong:  #43474F;
 
   /* Text */
-  --text-primary:   #E2E8F0;
-  --text-secondary: #94A3B8;
-  --text-muted:     #64748B;
-  --text-hint:      #475569;
-  --text-disabled:  #334155;
+  --text-primary:   #ECEBE6;
+  --text-secondary: #B8B6AF;
+  --text-muted:     #9C9A92;
+  --text-hint:      #8E8C84;
+  --text-disabled:  #55575C;
 
-  /* Accent — PineX Green */
-  --accent:         #00C805;
-  --accent-dim:     rgba(0,200,5,.08);
-  --accent-border:  rgba(0,200,5,.25);
-  --accent-glow:    rgba(0,200,5,.15);
-  --accent-text:    #00C805;
+  /* Accent — from src/brand.js */
+  --accent:         var(--brand-accent-dark);
+  --accent-on:      var(--brand-accent-dark-on);
+  --accent-dim:     color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-border:  color-mix(in srgb, var(--accent) 40%, transparent);
+  --focus-ring:     var(--accent);
 
-  /* Semantic — Positive */
-  --positive:       #00C805;
-  --positive-dim:   rgba(0,200,5,.08);
-  --positive-soft:  #86EFAC;
-  --positive-border: rgba(0,200,5,.25);
+  /* Data — positive / negative (muted) */
+  --positive:        #5CB88A;
+  --positive-dim:    rgba(92, 184, 138, .10);
+  --positive-soft:   #8FCFAD;
+  --positive-border: rgba(92, 184, 138, .30);
+  --negative:        #E58078;
+  --negative-dim:    rgba(229, 128, 120, .10);
+  --negative-soft:   #EFA9A3;
+  --negative-border: rgba(229, 128, 120, .30);
 
-  /* Semantic — Negative */
-  --negative:       #FF3B30;
-  --negative-dim:   rgba(255,59,48,.08);
-  --negative-soft:  #FCA5A5;
-  --negative-border: rgba(255,59,48,.25);
+  /* Semantic */
+  --warning:        #D8A64E;
+  --warning-dim:    rgba(216, 166, 78, .10);
+  --warning-border: rgba(216, 166, 78, .30);
+  --info:           #7FAEDC;
+  --info-dim:       rgba(127, 174, 220, .10);
+  --info-border:    rgba(127, 174, 220, .30);
 
-  /* Semantic — Warning */
-  --warning:        #FBBF24;
-  --warning-dim:    rgba(251,191,36,.08);
-  --warning-border: rgba(251,191,36,.25);
+  /* Stage colours (data) */
+  --stage2-color:   var(--positive);
+  --stage2-bg:      var(--positive-dim);
+  --stage2-border:  var(--positive-border);
+  --stage1-color:   var(--info);
+  --stage1-bg:      var(--info-dim);
+  --stage1-border:  var(--info-border);
+  --stage3-color:   var(--warning);
+  --stage3-bg:      var(--warning-dim);
+  --stage3-border:  var(--warning-border);
+  --stage4-color:   var(--negative);
+  --stage4-bg:      var(--negative-dim);
+  --stage4-border:  var(--negative-border);
 
-  /* Semantic — Info */
-  --info:           #60A5FA;
-  --info-dim:       rgba(96,165,250,.08);
-  --info-border:    rgba(96,165,250,.25);
+  /* Chart series, fixed order (AA on surfaces) + chart chrome */
+  --chart-1:     #7FA2E8;
+  --chart-2:     #E0915F;
+  --chart-3:     #5DB8A5;
+  --chart-4:     #CFAE52;
+  --chart-5:     #D987B3;
+  --chart-neu:   #8F8D86;
+  --chart-grid:  #25282E;
+  --chart-axis:  #43474F;
 
-  /* Stage Colors */
-  --stage2-color:   #00C805;
-  --stage2-bg:      rgba(0,200,5,.1);
-  --stage2-border:  rgba(0,200,5,.25);
+  /* Skeleton shimmer */
+  --skeleton:       #1B1E23;
+  --skeleton-shine: #262930;
 
-  --stage1-color:   #60A5FA;
-  --stage1-bg:      rgba(96,165,250,.1);
-  --stage1-border:  rgba(96,165,250,.25);
-
-  --stage3-color:   #FBBF24;
-  --stage3-bg:      rgba(251,191,36,.1);
-  --stage3-border:  rgba(251,191,36,.25);
-
-  --stage4-color:   #FF3B30;
-  --stage4-bg:      rgba(255,59,48,.1);
-  --stage4-border:  rgba(255,59,48,.25);
-
-  /* Shadows */
-  --shadow-sm:      0 2px 8px rgba(0,0,0,.3);
-  --shadow-md:      0 4px 16px rgba(0,0,0,.4);
-  --shadow-lg:      0 8px 32px rgba(0,0,0,.5);
-  --shadow-search:  0 0 0 4px rgba(0,200,5,.06),
-                    0 8px 32px rgba(0,0,0,.4);
-
-  /* Gradients */
-  --gradient-hero:  linear-gradient(
-                      180deg,
-                      #0D1420 0%,
-                      #0B0E11 100%);
-  --gradient-swingx: linear-gradient(
-                      135deg,
-                      rgba(0,200,5,.1) 0%,
-                      rgba(0,200,5,.03) 100%);
-
-  --topbar-bg:      #0F1217;
-
-  /* Typography */
-  --font-mono:      'DM Mono', 'Fira Code',
-                    'JetBrains Mono', monospace;
-  --font-sans:      'DM Sans', -apple-system,
-                    BlinkMacSystemFont,
-                    'Segoe UI', sans-serif;
-
-  /* Transitions */
-  --transition-fast:   all 0.15s ease;
-  --transition-normal: all 0.2s ease;
-  --transition-theme:  background-color 0.2s ease,
-                       color 0.2s ease,
-                       border-color 0.2s ease;
+  /* The one shadow level: hover / raised / overlays */
+  --shadow-raised:  0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
 
   color-scheme: dark;
 }
 
-
-/* ── Sepia Mode ───────────────────────────────────────────── */
-/* Warm paper tone — reduces eye fatigue for long sessions    */
+/* ── Light (attribute value "sepia", see header) ─────────── */
 [data-theme="sepia"] {
+  --bg-primary:     #FAFAF7;
+  --bg-surface:     #FFFFFF;
+  --bg-elevated:    #F3F2EE;
+  --bg-overlay:     #ECEBE6;
+  --bg-input:       #FFFFFF;
+  --bg-hover:       #F3F2EE;
+  --bg-header:      rgba(250, 250, 247, .8);
+  --scrim:          rgba(26, 26, 23, .35);
 
-  /* Backgrounds */
-  --bg-primary:     #F2F0E9;
-  --bg-surface:     #EAE7DF;
-  --bg-elevated:    #E2DED4;
-  --bg-overlay:     #D8D4C8;
-  --bg-input:       #EDEAE2;
-  --bg-hover:       #E6E2D8;
+  --border:         #E6E4DE;
+  --border-hover:   #D6D3CB;
+  --border-strong:  #C4C0B6;
 
-  /* Borders */
-  --border:         #D4CFBF;
-  --border-hover:   #B8B3A0;
-  --border-focus:   rgba(120,90,20,.4);
-  --border-strong:  #A09880;
+  --text-primary:   #1A1A17;
+  --text-secondary: #44433E;
+  --text-muted:     #5C5A53;
+  --text-hint:      #66645C;
+  --text-disabled:  #A8A59C;
 
-  /* Text — sepia. text-muted darkened from #7A7060 (3.93:1 — failed WCAG
-     AA against bg-surface) → #6E5F4F (≈4.9:1). text-hint darkened from
-     #9A8E78 (2.62:1) → #665A48 (≈5.5:1). Hierarchy preserved by keeping
-     hint marginally darker than muted, since on a *light* background
-     "less prominent" still requires more depth — going lighter would
-     re-fail contrast. text-disabled stays at the original ~3:1 value
-     since disabled text is exempt from AA. */
-  --text-primary:   #1C1A14;
-  --text-secondary: #4A4030;
-  --text-muted:     #6E5F4F;
-  --text-hint:      #665A48;
-  --text-disabled:  #B8B0A0;
+  --accent:         var(--brand-accent);
+  --accent-on:      var(--brand-accent-on);
 
-  /* Accent — warm gold for sepia */
-  --accent:         #7B6010;
-  --accent-dim:     rgba(123,96,16,.08);
-  --accent-border:  rgba(123,96,16,.3);
-  --accent-glow:    rgba(123,96,16,.15);
-  --accent-text:    #6B5010;
+  --positive:        #1D7348;
+  --positive-dim:    rgba(29, 115, 72, .08);
+  --positive-soft:   #2F8159;
+  --positive-border: rgba(29, 115, 72, .28);
+  --negative:        #B23A2E;
+  --negative-dim:    rgba(178, 58, 46, .08);
+  --negative-soft:   #B5483D;
+  --negative-border: rgba(178, 58, 46, .28);
 
-  /* Semantic — Positive (muted green) */
-  --positive:       #2D6A30;
-  --positive-dim:   rgba(45,106,48,.08);
-  --positive-soft:  #4A8A4C;
-  --positive-border: rgba(45,106,48,.3);
+  --warning:        #855600;
+  --warning-dim:    rgba(133, 86, 0, .08);
+  --warning-border: rgba(133, 86, 0, .28);
+  --info:           #2A5A88;
+  --info-dim:       rgba(42, 90, 136, .08);
+  --info-border:    rgba(42, 90, 136, .25);
 
-  /* Semantic — Negative (muted red) */
-  --negative:       #B03020;
-  --negative-dim:   rgba(176,48,32,.08);
-  --negative-soft:  #C85040;
-  --negative-border: rgba(176,48,32,.3);
+  --chart-1:     #3B5BA9;
+  --chart-2:     #A84F24;
+  --chart-3:     #2D7A6B;
+  --chart-4:     #8A6A12;
+  --chart-5:     #A23E72;
+  --chart-neu:   #6E6C66;
+  --chart-grid:  #ECEBE6;
+  --chart-axis:  #C4C0B6;
 
-  /* Semantic — Warning (muted amber) */
-  --warning:        #8B6914;
-  --warning-dim:    rgba(139,105,20,.08);
-  --warning-border: rgba(139,105,20,.3);
+  --skeleton:       #F0EFEA;
+  --skeleton-shine: #F8F7F3;
 
-  /* Semantic — Info (muted blue) */
-  --info:           #2B5C8A;
-  --info-dim:       rgba(43,92,138,.08);
-  --info-border:    rgba(43,92,138,.25);
-
-  /* Stage Colors — muted for sepia */
-  --stage2-color:   #2D6A30;
-  --stage2-bg:      rgba(45,106,48,.1);
-  --stage2-border:  rgba(45,106,48,.25);
-
-  --stage1-color:   #2B5C8A;
-  --stage1-bg:      rgba(43,92,138,.1);
-  --stage1-border:  rgba(43,92,138,.25);
-
-  --stage3-color:   #8B6914;
-  --stage3-bg:      rgba(139,105,20,.1);
-  --stage3-border:  rgba(139,105,20,.25);
-
-  --stage4-color:   #B03020;
-  --stage4-bg:      rgba(176,48,32,.1);
-  --stage4-border:  rgba(176,48,32,.25);
-
-  /* Shadows — warm tones */
-  --shadow-sm:      0 2px 8px rgba(80,60,20,.12);
-  --shadow-md:      0 4px 16px rgba(80,60,20,.16);
-  --shadow-lg:      0 8px 32px rgba(80,60,20,.2);
-  --shadow-search:  0 0 0 4px rgba(123,96,16,.06),
-                    0 8px 32px rgba(80,60,20,.2);
-
-  /* Gradients */
-  --gradient-hero:  linear-gradient(
-                      180deg,
-                      #EEE9DF 0%,
-                      #F2F0E9 100%);
-  --gradient-swingx: linear-gradient(
-                      135deg,
-                      rgba(123,96,16,.08) 0%,
-                      rgba(123,96,16,.03) 100%);
-
-  --topbar-bg:      #EAE7DF;
+  --shadow-raised:  0 1px 2px rgba(26, 26, 23, .04), 0 8px 24px rgba(26, 26, 23, .08);
 
   color-scheme: light;
 }
 
-
-/* ── Admin panel — always dark ───────────────────────────── */
-[data-admin-panel],
-[data-admin-panel] * {
-  --bg-primary:     #0B0E11;
-  --bg-surface:     #0F1217;
-  --bg-elevated:    #141820;
-  --bg-overlay:     #1A2030;
-  --bg-input:       #0D1117;
-  --bg-hover:       #0D1117;
-  --border:         #1E2530;
-  --border-hover:   #2D3748;
-  --border-focus:   rgba(0,200,5,.35);
-  --border-strong:  #334155;
-  --text-primary:   #E2E8F0;
-  --text-secondary: #94A3B8;
-  --text-muted:     #64748B;
-  --text-hint:      #475569;
-  --text-disabled:  #334155;
-  --warning:        #FBBF24;
-  --warning-dim:    rgba(251,191,36,.08);
-  --info:           #60A5FA;
-  --info-dim:       rgba(96,165,250,.08);
-  --info-border:    rgba(96,165,250,.25);
-  --positive:       #00C805;
-  --negative:       #FF3B30;
-  --negative-dim:   rgba(255,59,48,.08);
-  --accent-dim:     rgba(0,200,5,.08);
-  --accent-border:  rgba(0,200,5,.25);
-  --positive:       #00C805;
-  --positive-dim:   rgba(0,200,5,.08);
-  --positive-border: rgba(0,200,5,.25);
-  --negative-border: rgba(255,59,48,.25);
-  --warning-border: rgba(251,191,36,.25);
-  --stage2-color:   #00C805; --stage2-bg: rgba(0,200,5,.1); --stage2-border: rgba(0,200,5,.25);
-  --stage1-color:   #60A5FA; --stage1-bg: rgba(96,165,250,.1); --stage1-border: rgba(96,165,250,.25);
-  --stage3-color:   #FBBF24; --stage3-bg: rgba(251,191,36,.1); --stage3-border: rgba(251,191,36,.25);
-  --stage4-color:   #FF3B30; --stage4-bg: rgba(255,59,48,.1); --stage4-border: rgba(255,59,48,.25);
+/* ── Admin panel — always dark, same values as the dark theme ── */
+[data-admin-panel] {
+  --bg-primary:     #0E0F12;
+  --bg-surface:     #15171B;
+  --bg-elevated:    #1B1E23;
+  --bg-overlay:     #22252B;
+  --bg-input:       #121418;
+  --bg-hover:       #1B1E23;
+  --border:         #25282E;
+  --border-hover:   #33373E;
+  --border-strong:  #43474F;
+  --text-primary:   #ECEBE6;
+  --text-secondary: #B8B6AF;
+  --text-muted:     #9C9A92;
+  --text-hint:      #8E8C84;
+  --text-disabled:  #55575C;
+  --accent:         var(--brand-accent-dark);
+  --accent-on:      var(--brand-accent-dark-on);
+  --positive:        #5CB88A;
+  --positive-dim:    rgba(92, 184, 138, .10);
+  --positive-border: rgba(92, 184, 138, .30);
+  --negative:        #E58078;
+  --negative-dim:    rgba(229, 128, 120, .10);
+  --negative-border: rgba(229, 128, 120, .30);
+  --warning:        #D8A64E;
+  --warning-dim:    rgba(216, 166, 78, .10);
+  --warning-border: rgba(216, 166, 78, .30);
+  --info:           #7FAEDC;
+  --info-dim:       rgba(127, 174, 220, .10);
+  --info-border:    rgba(127, 174, 220, .30);
+  --skeleton:       #1B1E23;
+  --skeleton-shine: #262930;
+  --shadow-raised:  0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+  /* Re-derive what :root computed from the page theme's values —
+     custom properties inherit as computed values. */
+  --accent-dim:     color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-border:  color-mix(in srgb, var(--accent) 40%, transparent);
+  --focus-ring:     var(--accent);
+  --stage2-color: var(--positive); --stage2-bg: var(--positive-dim); --stage2-border: var(--positive-border);
+  --stage1-color: var(--info);     --stage1-bg: var(--info-dim);     --stage1-border: var(--info-border);
+  --stage3-color: var(--warning);  --stage3-bg: var(--warning-dim);  --stage3-border: var(--warning-border);
+  --stage4-color: var(--negative); --stage4-bg: var(--negative-dim); --stage4-border: var(--negative-border);
   color-scheme: dark;
 }
 
-/* ── Apply transitions on theme switch ───────────────────── */
-*,
-*::before,
-*::after {
-  transition: var(--transition-theme);
-}
-
-/* Exclude transitions on elements where it causes flicker */
-input,
-button,
+/* ── Interaction defaults ────────────────────────────────── */
 a,
-[class*="ti-"] {
+button,
+input,
+select,
+textarea,
+summary,
+[role="button"],
+[role="tab"] {
   transition: var(--transition-fast);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
-/* ── Scrollbar styling ────────────────────────────────────── */
+/* ── Scrollbar ────────────────────────────────────────────── */
 :root {
   scrollbar-width: thin;
-  scrollbar-color: var(--border) var(--bg-primary);
+  scrollbar-color: var(--border-hover) transparent;
 }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: var(--radius-pill); }
+::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
+.scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
 
-::-webkit-scrollbar-track {
-  background: var(--bg-primary);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border-hover);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--border-strong);
-}
-
-/* Hide scrollbar utility */
-.scrollbar-none {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.scrollbar-none::-webkit-scrollbar {
-  display: none;
-}
-
-
-/* ── Selection color ──────────────────────────────────────── */
+/* ── Selection ────────────────────────────────────────────── */
 ::selection {
   background: var(--accent-dim);
   color: var(--text-primary);
 }
 
-
-/* ── Focus visible ────────────────────────────────────────── */
+/* ── Focus — always visible, 2px accent ring ─────────────── */
 :focus-visible {
-  outline: 2px solid var(--accent-border);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
-
-/* ── Base resets ──────────────────────────────────────────── */
+/* ── Base ─────────────────────────────────────────────────── */
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-size: var(--text-ui);
+  line-height: var(--leading-ui);
+  font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-/* Monospace numbers */
-.font-mono {
-  font-family: var(--font-mono);
+/* Every number lines up */
+table,
+input[type="number"],
+.font-mono,
+.num,
+[data-num] {
+  font-variant-numeric: tabular-nums;
 }
+.font-mono { font-family: var(--font-mono); }

@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import ErrorBoundary from './components/ErrorBoundary'
+import { LoadingSpinner } from './components/LoadingSpinner'
 // Eagerly imported, not lazy: these render when routing has ALREADY gone
 // wrong, and a lazy chunk that fails to load would leave the user with a
 // blank screen instead of the page explaining the problem.
@@ -237,46 +238,13 @@ function HomeGate() {
 }
 
 /**
- * PageFallback — shown while a lazy route's chunk downloads.
- *
- * Was a generic 28px spinner in two hardcoded hexes (#1E2530 track,
- * #38BDF8 head) — a shape that belongs to no particular product and,
- * being hardcoded, sat nearly invisible on sepia's paper background.
- *
- * Now five bars stepping through a wave: the same mark as the Today
- * tab's icon, which is what a market app's loading state should look
- * like. Colours are tokens, so it reads on both themes. The keyframes
- * live in index.css rather than a <style> tag remounted on every
- * navigation.
- *
- * prefers-reduced-motion drops the animation to a static row of bars —
- * handled in the stylesheet, not here.
+ * PageFallback — shown while a lazy route's chunk downloads: a
+ * page-shaped skeleton (src/components/LoadingSpinner.jsx), not a
+ * spinner. Tokens only, so it reads on both themes; the shimmer stops
+ * under prefers-reduced-motion (src/styles/ui.css).
  */
 function PageFallback() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading"
-      style={{
-        display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-        gap: 4, minHeight: '60vh',
-      }}
-    >
-      {[0, 1, 2, 3, 4].map((i) => (
-        <span
-          key={i}
-          className="pinex-loader-bar"
-          style={{
-            width: 5,
-            height: 28,
-            background: 'var(--accent)',
-            borderRadius: 1,
-            animationDelay: `${i * 0.09}s`,
-          }}
-        />
-      ))}
-    </div>
-  )
+  return <LoadingSpinner />
 }
 
 function RootLayout() {
@@ -313,8 +281,11 @@ function RootLayout() {
       <SignupPromptProvider>
         <DefaultSeo />
         <ScrollRestoration getKey={(location) => location.pathname} />
+        {/* Sticky app header (desktop only; mobile uses BottomNav). Sits
+            outside the overflow-hidden row below so position: sticky
+            holds against the viewport. */}
+        {showShellNav ? <DesktopSidebar /> : null}
         <div className="flex min-h-screen" style={{ maxWidth: '100vw', overflow: 'hidden' }}>
-          {showShellNav ? <DesktopSidebar /> : null}
           <main
             className={`flex min-h-screen flex-1 flex-col${showShellNav ? ' main-content' : ''}`}
             style={{
@@ -625,16 +596,10 @@ export default function App() {
         gutter={8}
         toastOptions={{
           duration: 3000,
-          style: {
-            background: 'var(--bg-card)',
-            color: 'var(--text)',
-            border: '1px solid var(--border)',
-            borderRadius: '6px',
-            fontSize: '13px',
-            fontFamily: 'inherit',
-          },
-          success: { iconTheme: { primary: '#16A34A', secondary: 'transparent' } },
-          error: { iconTheme: { primary: '#DC2626', secondary: 'transparent' } },
+          // Look comes from .ui-toast in src/styles/ui.css (theme tokens).
+          className: 'ui-toast',
+          success: { iconTheme: { primary: 'var(--positive)', secondary: 'var(--bg-surface)' } },
+          error: { iconTheme: { primary: 'var(--negative)', secondary: 'var(--bg-surface)' } },
         }}
       />
     </ErrorBoundary>

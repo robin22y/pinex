@@ -31,6 +31,7 @@ import LatestStudies from './LatestStudies.jsx'
 import WhatsNewList from './WhatsNewList.jsx'
 import SeriesList from './SeriesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
+import ThemeButton from './ThemeButton.jsx'
 
 const shown = (sec) => sec?.visible !== false
 
@@ -57,6 +58,7 @@ function SiteHeader({ brand, nav }) {
             </ul>
           </nav>
         )}
+        <ThemeButton />
       </div>
     </header>
   )

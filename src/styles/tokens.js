@@ -1,25 +1,10 @@
 /**
- * Dark UI tokens — Nexio-inspired: deep charcoal base, near-white headings,
- * teal primary actions, restrained borders.
+ * JS-side design tokens. Every value is a CSS variable from
+ * src/theme.css, so components using C.* follow the active theme
+ * (dark / light) and the brand accent from src/brand.js with no
+ * per-callsite work. Add no raw hex here: add a variable to
+ * theme.css and point at it.
  */
-// Background / border / text tokens now point at the CSS variables
-// defined in src/theme.css. The variables flip automatically when
-// the user switches between dark and sepia, so every component using
-// C.surface / C.text / C.border etc. gets the right theme value with
-// zero per-file edits.
-//
-// Accent + semantic colors (green/red/amber/blue/purple) stay as
-// fixed hex strings — they're brand colors and read correctly on
-// both backgrounds.
-// Every token here that referenced a hardcoded hex (greenBg, amber,
-// redBorder etc.) now resolves via the CSS variables defined in
-// src/theme.css. Sepia + dark each carry their own values, so any
-// component using e.g. C.amber inherits the right hue (bright #FBBF24
-// in dark / muted #8B6914 in sepia) with zero per-callsite edits.
-//
-// The previous "fixed hex strings, they read correctly on both
-// backgrounds" comment was wrong — bright dark-mode amber bled through
-// to /lab in sepia. The semantic-via-CSS-var indirection fixes it.
 export const C = {
   base: 'var(--bg-primary)',
   surface: 'var(--bg-surface)',
@@ -31,10 +16,10 @@ export const C = {
   textHeading: 'var(--text-primary)',
   textMuted: 'var(--text-muted)',
   textFaint: 'var(--text-hint)',
-  accent: '#2DD4BF',
-  accentMuted: '#115e54',
-  accentBg: '#0f2420',
-  accentOn: '#05070A',
+  accent: 'var(--accent)',
+  accentMuted: 'var(--accent-border)',
+  accentBg: 'var(--accent-dim)',
+  accentOn: 'var(--accent-on)',
   green:       'var(--positive)',
   greenBg:     'var(--positive-dim)',
   greenBorder: 'var(--positive-border)',
@@ -46,16 +31,20 @@ export const C = {
   redBorder:   'var(--negative-border)',
   blue:        'var(--info)',
   blueBg:      'var(--info-dim)',
-  purple:      'var(--info)', // closest semantic; sepia has no purple variant
+  purple:      'var(--info)', // closest semantic; the themes have no purple
 }
 
-// Font stacks. `mono` is loaded from Google Fonts in index.html and
-// also exposed as the `.num` utility in src/index.css — use either
-// (`style={{ fontFamily: FONTS.mono }}` or `className="num"`) to put
-// numeric values onto JetBrains Mono with tabular figures.
+// Space, radius, motion — mirror the CSS scale for inline styles.
+export const SPACE = { half: 4, 1: 8, 2: 16, 3: 24, 4: 32, 5: 48, 6: 64 }
+export const RADIUS = { sm: 8, md: 12, lg: 16, pill: 999 }
+export const SHADOW = { raised: 'var(--shadow-raised)' }
+
+// Font stacks (src/theme.css). `mono` is for figures only; `num`
+// gives tabular figures in the UI sans.
 export const FONTS = {
-  mono: "'JetBrains Mono', 'Fira Code', 'Courier New', monospace",
-  sans: 'inherit',
+  mono: 'var(--font-mono)',
+  serif: 'var(--font-serif)',
+  sans: 'var(--font-sans)',
 }
 
 export const statusColor = (status) => {

@@ -57,6 +57,18 @@ export const BRAND = {
 
   themeColor: '#863bff', // PWA manifest theme_color
 
+  // The one brand accent. brandCss() below turns it into CSS variables
+  // (--brand-accent*), which src/theme.css and src/styles/study.css map
+  // onto --accent / --st-accent, so a rename changes it here only.
+  // `on*` is the text colour drawn on top of the accent (buttons).
+  // Both pairs meet WCAG AA (4.5:1) on their theme's surfaces.
+  accent: {
+    light: '#4A43B0', // on #FAFAF7 / #FFFFFF
+    onLight: '#FFFFFF',
+    dark: '#ABA6F5', // on #0E0F12 / #15171B
+    onDark: '#121117',
+  },
+
   // Service-worker cache version. Bump (1 → 2 …) on a rename so installed
   // PWAs drop the old cached shell, icons and manifest.
   swVersion: 1,
@@ -69,6 +81,17 @@ export const BRAND = {
 /** Absolute URL for a site path, e.g. brandUrl('/pulse'). */
 export function brandUrl(path = '') {
   return `${BRAND.url}${path}`
+}
+
+/**
+ * The brand accent as CSS custom properties, for a <style> in <head>
+ * (index.html via vite.config.js, every static study page via
+ * prerender_studies.mjs). The theme files read these and never spell
+ * the colour themselves.
+ */
+export function brandCss() {
+  const a = BRAND.accent
+  return `:root{--brand-accent:${a.light};--brand-accent-on:${a.onLight};--brand-accent-dark:${a.dark};--brand-accent-dark-on:${a.onDark}}`
 }
 
 /** Lowercase, dash-separated name for download file names (e.g. "pinex"). */

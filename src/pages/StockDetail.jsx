@@ -977,8 +977,8 @@ export default function StockDetail() {
       }}>
         <div style={{
           maxWidth: 420,
-          background: '#0F1217',
-          border: `1px solid ${C.amberBorder}`,
+          background: C.surface,
+          border: `1px solid ${C.border}`,
           borderRadius: 14,
           padding: '28px 24px',
           textAlign: 'center',
@@ -1016,8 +1016,8 @@ export default function StockDetail() {
             to="/rewards"
             style={{
               display: 'inline-block',
-              background: C.amber,
-              color: '#0B0E11',
+              background: C.accent,
+              color: C.accentOn,
               padding: '12px 22px',
               borderRadius: 10,
               fontSize: 14,
@@ -1279,7 +1279,7 @@ export default function StockDetail() {
                         <div style={{
                           fontSize: 32,
                           fontWeight: 700,
-                          color: 'var(--text-primary, #E2E8F0)',
+                          color: 'var(--text-primary)',
                           letterSpacing: '-0.01em',
                           lineHeight: 1.1,
                           fontVariantNumeric: 'tabular-nums',
@@ -1291,7 +1291,7 @@ export default function StockDetail() {
                             marginTop: 4,
                             fontSize: 13,
                             fontWeight: 600,
-                            color: positive ? (C.green || '#22C55E') : (C.red || '#EF4444'),
+                            color: positive ? C.green : C.red,
                             fontVariantNumeric: 'tabular-nums',
                           }}>
                             {rupeeChg != null && (
@@ -1381,10 +1381,11 @@ export default function StockDetail() {
                         justifyContent: 'center',
                         gap: 8,
                         padding: '12px 16px',
-                        background: watching ? C.accentBg : C.green,
-                        color: watching ? C.amber : '#fff',
-                        border: 'none',
-                        borderRadius: 8,
+                        minHeight: 44,
+                        background: watching ? C.accentBg : C.accent,
+                        color: watching ? C.accent : C.accentOn,
+                        border: watching ? `1px solid ${C.accentMuted}` : '1px solid transparent',
+                        borderRadius: 10,
                         fontSize: 14,
                         fontWeight: 700,
                         cursor: watchLoading ? 'wait' : 'pointer',
@@ -1392,7 +1393,7 @@ export default function StockDetail() {
                         transition: 'all 0.2s',
                       }}
                     >
-                      <Star size={18} fill={watching ? C.amber : '#fff'} />
+                      <Star size={18} fill={watching ? C.accent : 'currentColor'} />
                       {watchLoading ? 'Saving…' : watching ? 'Saved to Watchlist' : 'Add to Watchlist'}
                     </button>
                   </div>
@@ -1593,7 +1594,7 @@ export default function StockDetail() {
                 <p style={{
                   margin: '6px 0 0',
                   fontSize: 13,
-                  color: phaseDuration.isExtended ? '#FBBF24' : '#64748B',
+                  color: phaseDuration.isExtended ? C.amber : C.textMuted,
                 }}>
                   Day <span className="num">{phaseDuration.daysInPhase}</span> of {phaseDuration.stageName} phase
                   {phaseDuration.avg
@@ -1724,12 +1725,12 @@ export default function StockDetail() {
                         </div>
                         {/* Quiet data-observation reminder. Copy is
                             product-legal text supplied verbatim — do
-                            not paraphrase. 11px / #64748B per spec. */}
+                            not paraphrase. Muted, small. */}
                         <div
                           style={{
                             marginTop: 4,
-                            fontSize: 11,
-                            color: '#64748B',
+                            fontSize: 12,
+                            color: C.textMuted,
                             lineHeight: 1.5,
                           }}
                         >
@@ -1900,10 +1901,10 @@ export default function StockDetail() {
                       style={{
                         marginTop: 8,
                         padding: '8px 12px',
-                        background: 'rgba(245,159,11,0.06)',
-                        border: `1px solid ${C.amberBorder || 'rgba(245,159,11,0.28)'}`,
+                        background: C.amberBg,
+                        border: `1px solid ${C.amberBorder}`,
                         borderRadius: 8,
-                        color: C.amber || '#F59E0B',
+                        color: C.amber,
                         fontSize: 12,
                         lineHeight: 1.5,
                       }}
@@ -1927,7 +1928,7 @@ export default function StockDetail() {
                     marginTop: 12,
                     padding: '10px 14px',
                     borderRadius: 10,
-                    background: 'rgba(34,197,94,0.06)',
+                    background: C.greenBg,
                     border: `1px solid ${C.green}`,
                     color: C.green,
                     fontSize: 13,
@@ -2130,8 +2131,8 @@ export default function StockDetail() {
                         height: hasGeminiKey ? 500 : 240,
                         borderRadius: 14,
                         background:
-                          'linear-gradient(180deg, rgba(245,159,11,0.04) 0%, rgba(245,159,11,0) 100%)',
-                        border: '1px solid rgba(245,159,11,0.10)',
+                          C.surface,
+                        border: `1px solid ${C.border}`,
                       }}
                     />
                   }

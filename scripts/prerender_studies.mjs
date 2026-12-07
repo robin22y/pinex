@@ -38,7 +38,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BRAND, applyBrand, applyBrandDeep } from '../src/brand.js'
+import { BRAND, applyBrand, applyBrandDeep, brandCss, storageKey } from '../src/brand.js'
+import { minifyCss } from './css-min.mjs'
 
 // Capitalised wordmark lead, e.g. 'pine' -> 'Pine'.
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -110,77 +111,62 @@ function shareImage(media) {
   return { url: absUrl(v.path), width: v.width || null, height: h, alt: media.alt_text, type: v.format === 'webp' ? 'image/webp' : v.format === 'png' ? 'image/png' : 'image/jpeg' }
 }
 
-// ── Fonts: inline Google Fonts CSS + preload the serif ───────────────
-
-const FONT_CSS_URL =
-  'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap'
-const FONT_LINKS =
-  '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-  `<link rel="stylesheet" href="${FONT_CSS_URL}">`
-
-// Preloading the body face (IBM Plex Sans 400) is OFF by default: preloaded
-// fonts compete with first paint, and text paints in the fallback either way
-// (font-display: swap). STUDIES_FONT_PRELOAD=1 turns it on.
-const PRELOAD_FONT = process.env.STUDIES_FONT_PRELOAD === '1'
-
-async function loadFonts() {
-  try {
-    const res = await fetch(FONT_CSS_URL, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36' },
-      signal: AbortSignal.timeout(8000),
-    })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const css = await res.text()
-    // The latin IBM Plex Sans 400 face is the one every page needs first.
-    let preload = null
-    for (const m of css.matchAll(/\/\*\s*([\w-]+)\s*\*\/\s*@font-face\s*\{([^}]*)\}/g)) {
-      if (m[1] === 'latin' && /IBM Plex Sans/.test(m[2]) && /font-weight:\s*400/.test(m[2])) {
-        preload = /url\((https:[^)]+\.woff2)\)/.exec(m[2])?.[1] || null
-        break
-      }
-    }
-    // Keep only the latin + latin-ext subsets: the pages are English.
-    const kept = [...css.matchAll(/\/\*\s*([\w-]+)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g)]
-      .filter((m) => m[1] === 'latin' || m[1] === 'latin-ext')
-      .map((m) => m[2])
-      .join('\n')
-    const head =
-      '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-      (preload && PRELOAD_FONT ? `<link rel="preload" as="font" type="font/woff2" href="${esc(preload)}" crossorigin>` : '') +
-      `<style>${kept || css}</style>`
-    return { head, inlined: true }
-  } catch (e) {
-    warn(`could not inline Google Fonts CSS (${e.message}); linking it instead.`)
-    return { head: FONT_LINKS, inlined: false }
-  }
+// ── Fonts: self-hosted, inlined ───────────────────────────────────────
+// src/styles/fonts.css (Inter + Newsreader, files in public/fonts/) — the
+// same faces and URLs the SPA uses, so the browser caches them once. No
+// third-party font request; font-display: swap.
+function loadFonts() {
+  const css = minifyCss(readFileSync(resolve(ROOT, 'src/styles/fonts.css'), 'utf8'))
+  return { head: `<style>${css}</style>`, inlined: true }
 }
 
 // ── Page chrome ───────────────────────────────────────────────────────
 
+// Page-level rules only; the header, progress bar and theme button are
+// styled in study.css (the <body> carries .study-surface, so its tokens
+// and both themes apply to the chrome too).
 const CHROME_CSS = `
 html{-webkit-text-size-adjust:100%}
 html,body{margin:0}
-body{background:#0a0c0d;color:#e8e8e4;color-scheme:dark;overflow-x:clip}
-.px-skip{position:absolute;left:-9999px;top:8px;background:#ffb020;color:#000;padding:8px 12px;z-index:10}
-.px-skip:focus{left:8px}
-.px-bar{background:#0a0c0d;color:#e8e8e4;border-bottom:1px solid #262b2f;font:500 14px/1 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
-.px-bar nav{max-width:1240px;margin:0 auto;padding:0 14px;height:44px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.px-bar a{color:#e8e8e4;text-decoration:none;padding:12px 0}
-.px-bar a:focus-visible{outline:2px solid #ffb020;outline-offset:2px}
-.px-bar a:hover,.px-bar a:focus-visible{text-decoration:underline}
-.px-mark{font-weight:800;font-size:17px;letter-spacing:-.02em}
-.px-mark span{color:#ffb020}
+body{min-height:100vh}
 .px-intro{color:var(--st-muted);max-width:640px}
-.px-page{max-width:1240px;margin:0 auto;padding:24px 14px}
+.px-page{max-width:1200px;margin:0 auto;padding:24px 20px}
 `
+
+// Before first paint: light unless the visitor saved "dark" (same key and
+// values as the app: 'dark' | 'sepia'), or, with no saved choice, the OS
+// prefers dark. The markup ships data-theme="sepia" (light) for no-JS.
+const THEME_KEY = storageKey('theme', '-')
+const THEME_HEAD_JS = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');if(t==='dark'||(t!=='sepia'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.removeAttribute('data-theme')}catch(e){}})()`
+
+// After the body: theme switch, reading progress, chapter rail, and the
+// fade-in for cards below the fold. No dependencies, ~1.5 KB.
+const PAGE_JS = `(function(){var d=document,r=d.documentElement,K='${THEME_KEY}';
+function dark(){return r.getAttribute('data-theme')!=='sepia'}
+function sync(){var on=dark()?'true':'false';d.querySelectorAll('.px-theme').forEach(function(b){b.setAttribute('aria-pressed',on)})}
+d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.px-theme');if(!b)return;var nd=!dark();if(nd)r.removeAttribute('data-theme');else r.setAttribute('data-theme','sepia');try{localStorage.setItem(K,nd?'dark':'sepia')}catch(_){}sync()});sync();
+var IO='IntersectionObserver' in window,rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var bar=d.querySelector('.px-progress span'),art=d.getElementById('story')||d.getElementById('main');
+if(bar&&art){var q=0;var up=function(){q=0;var a=art.getBoundingClientRect(),h=innerHeight,p=(h*.3-a.top)/Math.max(1,a.height-h*.4);bar.style.transform='scaleX('+Math.min(1,Math.max(0,p))+')'};addEventListener('scroll',function(){if(!q){q=1;requestAnimationFrame(up)}},{passive:true});up()}
+var ls=d.querySelectorAll('.rail a[data-rail]');
+if(ls.length&&IO){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;ls.forEach(function(a){var on=a.getAttribute('data-rail')===e.target.id;a.classList.toggle('is-on',on);if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})})},{rootMargin:'-20% 0px -70% 0px'});ls.forEach(function(a){var el=d.getElementById(a.getAttribute('data-rail'));if(el)io.observe(el)})}
+if(IO&&!rm){var cs=[].slice.call(d.querySelectorAll('.dc,.st-study-card,.st-series-card')).filter(function(c){return c.getBoundingClientRect().top>innerHeight});if(cs.length){var ro=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;e.target.classList.add('rv-in');e.target.classList.remove('rv-wait');ro.unobserve(e.target)})},{rootMargin:'0px 0px -8% 0px'});cs.forEach(function(c){c.classList.add('rv-wait');ro.observe(c)})}}
+})()`
+
+// Set once the study components are loaded (ThemeButton.jsx rendered to
+// a string), so the string header and the React homepage header share it.
+let THEME_BUTTON = ''
 
 function topBar(o = {}) {
   const skip = o.skip || 'Skip to content'
+  const studies = o.company || '/company'
   return (
     `<a class="px-skip" href="#main">${esc(skip)}</a>` +
     '<header class="px-bar"><nav aria-label="Site">' +
     `<a class="px-mark" href="/" aria-label="${BRAND.name} home">${cap(BRAND.wordmark.lead)}<span>${BRAND.wordmark.accent}</span></a>` +
-    `<a href="${esc(o.company || '/company')}">${esc(o.companyLabel || 'Company studies')}</a>` +
+    `<a href="${esc(studies)}"${o.current ? ' aria-current="page"' : ''}>${esc(o.companyLabel || 'Company studies')}</a>` +
+    '<span class="px-grow"></span>' +
+    THEME_BUTTON +
     '</nav></header>'
   )
 }
@@ -189,7 +175,7 @@ function topBar(o = {}) {
 // lang: <html lang>; alternates: [{ hreflang, href }] (hreflang links, only
 // when a translated version exists); extraHead: preload + i18n CSS;
 // barOpts: topBar() text and links for a translated page.
-function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body, script, bar = true, lang = 'en', alternates, extraHead = '', barOpts }) {
+function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body, script, bar = true, lang = 'en', alternates, extraHead = '', barOpts, progress = false }) {
   const meta = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -198,7 +184,8 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
     canonical ? `<link rel="canonical" href="${esc(canonical)}">` : '',
     ...(alternates || []).map((a) => `<link rel="alternate" hreflang="${esc(a.hreflang)}" href="${esc(a.href)}">`),
     `<meta name="robots" content="${robots || 'index, follow, max-image-preview:large'}">`,
-    '<meta name="theme-color" content="#0B0F18">',
+    `<script>${THEME_HEAD_JS}</script>`,
+    `<meta name="theme-color" content="${BRAND.themeColor}">`,
     `<link rel="icon" href="${BRAND.logo.mark}" type="image/svg+xml">`,
   ]
   if (og) {
@@ -229,12 +216,14 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
   }
   if (jsonld) meta.push(`<script type="application/ld+json">${jsonLd(jsonld)}</script>`)
   return (
-    `<!doctype html><html lang="${lang}"><head>` +
+    `<!doctype html><html lang="${lang}" data-theme="sepia"><head>` +
     meta.filter(Boolean).join('') +
+    `<style>${brandCss()}</style>` +
     fontsHead +
     extraHead +
     `<style>${CHROME_CSS}${css}</style>` +
-    `</head><body>${bar ? topBar(barOpts) : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>${script ? `<script>${script}</script>` : ''}</body></html>`
+    `</head><body class="study-surface">${progress ? '<div class="px-progress" aria-hidden="true"><span></span></div>' : ''}${bar ? topBar(barOpts) : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>` +
+    `<script>${script ? `${script};` : ''}${PAGE_JS}</script></body></html>`
   )
 }
 
@@ -551,7 +540,7 @@ try {
   const { renderToStaticMarkup } = await import('react-dom/server')
   const { createElement } = await import('react')
   const C = await server.ssrLoadModule('/src/components/study/index.js')
-  const css = readFileSync(resolve(ROOT, 'src/styles/study.css'), 'utf8')
+  const css = minifyCss(readFileSync(resolve(ROOT, 'src/styles/study.css'), 'utf8'))
 
   let data
   try {
@@ -605,7 +594,8 @@ try {
     }
   }
 
-  const fonts = await loadFonts()
+  const fonts = loadFonts()
+  THEME_BUTTON = renderToStaticMarkup(createElement(C.ThemeButton))
 
   mkdirSync(resolve(OUT, 'company'), { recursive: true })
   const fatal = []
@@ -617,7 +607,7 @@ try {
   // translated pages that were actually written. Nothing here is fatal: a
   // problem is a WARNING and that page is skipped; English is unaffected.
   const enLabels = C.resolveLabels(site, 'en')
-  const i18nCss = readFileSync(resolve(ROOT, 'src/styles/study-i18n.css'), 'utf8')
+  const i18nCss = minifyCss(readFileSync(resolve(ROOT, 'src/styles/study-i18n.css'), 'utf8'))
   const langs = (Array.isArray(site['i18n.languages']) ? site['i18n.languages'] : []).filter((l) => l?.enabled && C.i18n.I18N_LANGS.includes(l?.code))
   const trByStudy = groupBy(data.translations || [], 'study_company_id')
   const builtLang = new Map() // lang code → Set of slugs with a translated page
@@ -674,6 +664,7 @@ try {
           css: css + i18nCss,
           barOpts: { company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
           script: /class="(dial|chip|pnl)|\sdata-t="/.test(body) ? C.TERMINAL_JS : null,
+          progress: true,
           og: { type: 'article', title: pageTitle, image, published: c.published_at, modified: c.updated_at },
           jsonld: {
             '@context': 'https://schema.org',
@@ -748,6 +739,7 @@ try {
       css: alternates ? css + i18nCss : css,
       // Dials, drawers, chips and tooltips (charts/terminal.js).
       script: /class="(dial|chip|pnl)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null,
+      progress: true,
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
       jsonld: {
         '@context': 'https://schema.org',
@@ -808,6 +800,7 @@ try {
     alternates: dirAlternates,
     fontsHead: fonts.head,
     css: dirAlternates ? css + i18nCss : css,
+    barOpts: { current: true },
     og: { type: 'website', title: dirTitle, image: shareImage(cards[0]?.card_image) || shareImage(cards[0]?.hero_image) },
     jsonld: {
       '@context': 'https://schema.org',
@@ -928,7 +921,7 @@ try {
         fontsHead: fonts.head,
         extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin>`,
         css: css + i18nCss,
-        barOpts: { company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
+        barOpts: { current: true, company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
         og: { type: 'website', title, image: shareImage(sorted[0]?.company.card_image) || shareImage(sorted[0]?.company.hero_image) },
         jsonld: {
           '@context': 'https://schema.org',

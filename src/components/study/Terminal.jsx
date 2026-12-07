@@ -233,8 +233,28 @@ export function StoryChapters({ story, title, company, readingMinutes, labels, f
   const meta = [BYLINE, minutes ? t('min_read', { n: minutes }) : null, updated ? `${hasText(L.updated) ? L.updated : t('updated')} ${formatDate(updated)}` : null].filter(Boolean)
   const n = story.chapters.length
   const label = (hasText(title) ? title : t('story')).toUpperCase()
+  // Chapter rail: sticky contents on desktop (hidden below 1100px, see
+  // study.css .rail). Plain links, so it works without JS; the page
+  // script only marks the chapter in view.
+  const rail = n > 1 && (
+    <nav className="rail" aria-label={hasText(title) ? title : t('story')}>
+      <p className="rail-h">{hasText(title) ? title : t('story')}</p>
+      <ol>
+        {story.chapters.map((ch) => (
+          <li key={ch.n}>
+            <a href={`#ch${ch.n}`} data-rail={`ch${ch.n}`}>
+              <span className="rail-n m" aria-hidden="true">{pad2(ch.n)}</span>
+              <span>{ch.title}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
   return (
     <section className="wrap story" id="story" aria-label={hasText(title) ? title : t('story')}>
+      {rail}
+      <div className="story-main">
       <div className="sh">
         <b>{n > 1 ? t('chapters', { title: label, n }) : label}</b>
         <span>{meta.join(' · ')}</span>
@@ -260,6 +280,7 @@ export function StoryChapters({ story, title, company, readingMinutes, labels, f
           </div>
         </article>
       ))}
+      </div>
     </section>
   )
 }

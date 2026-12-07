@@ -1,0 +1,74 @@
+/* ============================================================
+   fonts.css — the self-hosted web fonts (public/fonts/, OFL)
+
+   Shared by the SPA (imported from src/index.css) and the static study
+   pages (inlined by scripts/prerender_studies.mjs), so both surfaces use
+   the same files at the same URLs and the browser caches them once.
+
+   Budget (~100 KB in all):
+     Inter Variable, latin, wght 100–900 ........ 48 KB  UI + body
+     Newsreader 500 latin, normal + italic ...... 49 KB  study headlines, pull quotes
+     ₹ / − / arrows subsets of both .............  3 KB  (the full latin-ext
+                                                         files are 85 KB; ₹ is
+                                                         the only glyph we need)
+   Figures use the system monospace stack (--font-mono): no download.
+   Malayalam: /fonts/NotoSansMalayalam-wght.woff2, declared in
+   src/styles/study-i18n.css and loaded only on Malayalam pages.
+   ============================================================ */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/inter-latin-wght-normal.woff2) format('woff2-variations'), url(/fonts/inter-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/inter-rupee-wght-normal.woff2) format('woff2-variations'), url(/fonts/inter-rupee-wght-normal.woff2) format('woff2');
+  unicode-range: U+20B9, U+2190, U+2192, U+00D7;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(/fonts/newsreader-latin-500-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 500;
+  src: url(/fonts/newsreader-latin-500-italic.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url(/fonts/newsreader-rupee-500-normal.woff2) format('woff2');
+  unicode-range: U+20B9, U+2190, U+2192, U+00D7;
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 500;
+  src: url(/fonts/newsreader-rupee-500-italic.woff2) format('woff2');
+  unicode-range: U+20B9, U+2190, U+2192, U+00D7;
+}
+/* Malayalam: downloaded only when Malayalam glyphs are on screen. */
+@font-face {
+  font-family: 'Noto Sans Malayalam';
+  src: url(/fonts/NotoSansMalayalam-wght.woff2) format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0307, U+0323, U+0951-0952, U+0964-0965, U+0D00-0D7F, U+1CDA, U+1CF2, U+200C-200D, U+25CC, U+A830-A832;
+}

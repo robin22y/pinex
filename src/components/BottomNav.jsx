@@ -1,12 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 
-// Latest spec colours — bright amber active, slate inactive. These
-// replace the previous sepia-safe palette: the redesign deliberately
-// wants the stronger visual hierarchy (weight + colour) as the
-// active affordance, no dot.
-const ACTIVE_COLOR   = '#FBBF24'
-const INACTIVE_COLOR = '#64748B'
-const TOP_BORDER     = '#1E2530'
+// Look lives in src/styles/ui.css (.app-tabbar / .app-tab): blurred
+// surface, hairline top border, accent for the current tab.
 
 // Five tabs: Today (home) → Health (/pulse) → Scanner (static screener)
 // → Journal (decision tracking) → Profile (account). Journal sits between
@@ -163,74 +158,25 @@ export default function BottomNav() {
   }
 
   return (
-    <nav
-      className="mobile-bottom-nav md:hidden"
-      style={{
-        position: 'fixed',
-        bottom: 0, left: 0, right: 0,
-        zIndex: 9999,
-        display: 'flex',
-        alignItems: 'stretch',
-        height: 64,
-        background: 'var(--bg-surface)',
-        borderTop: `1px solid ${TOP_BORDER}`,
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-        // iPhone home-bar inset — keeps the bar above the system
-        // gesture area on devices with no physical home button.
-        paddingBottom: 'env(safe-area-inset-bottom)',
-      }}
-    >
+    <nav className="mobile-bottom-nav md:hidden app-tabbar" aria-label="Main">
       {TABS.map((tab) => {
         const active = isActive(tab.key)
         const IconComp = ICONS[tab.key]
         return (
-          <button
+          <a
             key={tab.key}
-            type="button"
+            href={tab.path}
+            className="app-tab"
             aria-current={active ? 'page' : undefined}
-            onClick={() => {
-              // See the `external` note on the TABS entry — a static page
-              // outside React needs a real document load, not navigate().
-              if (tab.external) window.location.assign(tab.path)
-              else navigate(tab.path)
-            }}
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 4,
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer',
-              padding: '6px 0',
-              // 44 × 44 minimum per the accessibility brief — the
-              // tab fills the nav height so the visible target is
-              // always ≥ 56 px even before the safe-area inset.
-              minHeight: 44,
-              minWidth: 44,
-              // Icon + label both inherit this colour via
-              // currentColor / explicit color below.
-              color: active ? ACTIVE_COLOR : INACTIVE_COLOR,
+            onClick={(e) => {
+              if (tab.external || e.metaKey || e.ctrlKey) return
+              e.preventDefault()
+              navigate(tab.path)
             }}
           >
             {IconComp && <IconComp />}
-            <span style={{
-              fontSize: 12,
-              letterSpacing: 0,
-              textTransform: 'uppercase',
-              // Weight is the primary active affordance — 700
-              // against 400 reads as a clear difference without
-              // needing a dot beneath the label.
-              fontWeight: active ? 700 : 400,
-              color: 'inherit',
-              lineHeight: 1.1,
-            }}>
-              {tab.label}
-            </span>
-          </button>
+            <span>{tab.label}</span>
+          </a>
         )
       })}
     </nav>

@@ -1,6 +1,6 @@
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-const BORDER = '#1E293B'
+const BORDER = 'var(--border)'
 const MUTED = 'var(--text-muted)'
 
 function fmtMonth(iso) {
@@ -18,7 +18,7 @@ export default function MiniPriceChart({ priceHistory = [], latestClose = 0, ma1
     close: Number(r?.close) || 0,
   }))
   const above = ma150 > 0 && Number(latestClose) >= ma150
-  const stroke = above ? '#22c55e' : '#ef4444'
+  const stroke = above ? 'var(--positive)' : 'var(--negative)'
   const fillId = above ? 'miniGreen' : 'miniRed'
 
   if (!rows.length) {
@@ -54,7 +54,7 @@ export default function MiniPriceChart({ priceHistory = [], latestClose = 0, ma1
               if (!active || !payload?.[0]) return null
               const p = payload[0].payload
               return (
-                <div className="rounded-md border px-2 py-1 text-xs" style={{ background: '#0D1525', borderColor: BORDER, color: '#e2e8f0' }}>
+                <div className="rounded-md border px-2 py-1 text-xs" style={{ background: 'var(--bg-surface)', borderColor: BORDER, color: 'var(--text-primary)' }}>
                   <div style={{ color: MUTED }}>{String(p.t).slice(0, 10)}</div>
                   <div className="font-data font-semibold">₹{p.close.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
                 </div>

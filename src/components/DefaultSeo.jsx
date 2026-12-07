@@ -72,8 +72,6 @@ export default function DefaultSeo() {
           home page when no robots.txt sitemap directive exists. */}
       <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <script type="application/ld+json">{JSON.stringify(STRUCTURED_DATA)}</script>
     </Helmet>
   )

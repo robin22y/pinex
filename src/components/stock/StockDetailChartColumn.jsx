@@ -28,20 +28,25 @@ import { BRAND } from '../../brand.js'
 
 // ── Theme colours ───────────────────────────────────────────────
 // All resolved at render time from CSS vars so the chart honours
-// the active app theme (dark / sepia / light).
+// the active app theme (dark / light).
 function readCssVar(name, fallback) {
   if (typeof window === 'undefined') return fallback
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   return v || fallback
 }
 
-const UP_COLOR    = '#10B981'   // emerald  — bullish candle
-const DOWN_COLOR  = '#EF4444'   // red      — bearish candle
-const MA_SHORT    = '#60A5FA'   // blue     — 10W / 50D
-const MA_LONG     = '#F59E0B'   // amber    — 30W / 150D
-const RS_LINE     = '#FBBF24'   // gold     — Mansfield RS line
-const RS_POS_BG   = 'rgba(16,185,129,0.08)'
-const RS_NEG_BG   = 'rgba(239,68,68,0.08)'
+// Series colours come from the theme's data tokens (muted greens and
+// reds for candles, the fixed chart series for the overlays), read when
+// the chart is drawn. The hex values are only fallbacks for a missing
+// variable.
+const seriesColors = () => ({
+  up:      readCssVar('--positive', '#10B981'),  // bullish candle
+  down:    readCssVar('--negative', '#EF4444'),  // bearish candle
+  maShort: readCssVar('--chart-1', '#60A5FA'),   // 10W / 50D
+  maLong:  readCssVar('--chart-2', '#F59E0B'),   // 30W / 150D
+  rs:      readCssVar('--chart-4', '#FBBF24'),   // Mansfield RS line
+  axis:    readCssVar('--chart-axis', '#94A3B8'),
+})
 
 function valueNum(v) {
   const n = Number(v)
@@ -302,6 +307,7 @@ export default function StockDetailChartColumn({ priceHistoryNewestFirst, delive
     const BG_RESOLVED   = readCssVar('--bg-primary', '#0B0E14')
     const GRID_RESOLVED = readCssVar('--border', '#1E2530')
     const MUTED_RESOLVED = readCssVar('--text-muted', '#94A3B8')
+    const SC = seriesColors()
 
     const chart = createChart(el, {
       layout: {
@@ -332,17 +338,17 @@ export default function StockDetailChartColumn({ priceHistoryNewestFirst, delive
 
     // ── PANE 0: Candles + MAs ──────────────────────────────────
     const cand = chart.addSeries(CandlestickSeries, {
-      upColor: UP_COLOR,
-      downColor: DOWN_COLOR,
-      wickUpColor: UP_COLOR,
-      wickDownColor: DOWN_COLOR,
+      upColor: SC.up,
+      downColor: SC.down,
+      wickUpColor: SC.up,
+      wickDownColor: SC.down,
       borderVisible: false,
       priceLineVisible: false,
     })
     cand.setData(bars)
 
     const maShort = chart.addSeries(LineSeries, {
-      color: MA_SHORT,
+      color: SC.maShort,
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -351,7 +357,7 @@ export default function StockDetailChartColumn({ priceHistoryNewestFirst, delive
     maShort.setData(maShortData)
 
     const maLong = chart.addSeries(LineSeries, {
-      color: MA_LONG,
+      color: SC.maLong,
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -364,7 +370,7 @@ export default function StockDetailChartColumn({ priceHistoryNewestFirst, delive
     // to addSeries; the new pane is created lazily.
     if (rsBars.length > 0) {
       const rs = chart.addSeries(LineSeries, {
-        color: RS_LINE,
+        color: SC.rs,
         lineWidth: 2,
         priceLineVisible: false,
         lastValueVisible: true,
@@ -375,7 +381,7 @@ export default function StockDetailChartColumn({ priceHistoryNewestFirst, delive
 
       // Zero reference line in the RS pane.
       const zero = chart.addSeries(LineSeries, {
-        color: 'rgba(148,163,184,0.5)',
+        color: SC.axis,
         lineWidth: 1,
         lineStyle: 2, // dashed
         priceLineVisible: false,
@@ -422,15 +428,15 @@ export default function StockDetailChartColumn({ priceHistoryNewestFirst, delive
           </span>
           {/* Legend chips */}
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, color: MUTED }}>
-            <span style={{ width: 12, height: 2, background: MA_SHORT, display: 'inline-block' }} />
+            <span style={{ width: 12, height: 2, background: 'var(--chart-1)', display: 'inline-block' }} />
             {maShortLabel}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, color: MUTED }}>
-            <span style={{ width: 12, height: 2, background: MA_LONG, display: 'inline-block' }} />
+            <span style={{ width: 12, height: 2, background: 'var(--chart-2)', display: 'inline-block' }} />
             {maLongLabel}
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, color: MUTED }}>
-            <span style={{ width: 12, height: 2, background: RS_LINE, display: 'inline-block' }} />
+            <span style={{ width: 12, height: 2, background: 'var(--chart-4)', display: 'inline-block' }} />
             Mansfield RS
           </span>
         </div>
@@ -460,7 +466,7 @@ export default function StockDetailChartColumn({ priceHistoryNewestFirst, delive
                   borderRadius: 999,
                   border: 'none',
                   background: active ? ACCENT : 'transparent',
-                  color: active ? '#000' : MUTED,
+                  color: active ? readCssVar('--accent-on', '#000') : MUTED,
                   fontSize: 11,
                   fontWeight: 700,
                   textTransform: 'uppercase',

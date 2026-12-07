@@ -1,31 +1,35 @@
-import { C } from '../../styles/tokens'
+import { useEffect } from 'react'
 
+/** Modal — scrim + raised card from src/styles/ui.css. Escape closes it. */
 export default function Modal({ isOpen, onClose, title, children }) {
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') onClose?.() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen, onClose])
+
   if (!isOpen) return null
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      onClick={onClose}
-    >
+    <div className="ui-scrim" onClick={onClose}>
       <div
-        className="relative w-full max-w-lg rounded-2xl border p-6"
-        style={{
-          background: C.surfaceCard,
-          borderColor: C.border,
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
-        }}
+        className="ui-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={typeof title === 'string' ? title : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-3 top-3 rounded px-2 py-1 text-sm"
-          style={{ color: C.textMuted }}
+          aria-label="Close"
+          className="ui-btn ui-btn-ghost ui-btn-icon"
+          style={{ position: 'absolute', right: 8, top: 8 }}
         >
           ×
         </button>
-        <h3 className="mb-3 text-lg font-semibold tracking-tight" style={{ color: C.textHeading }}>
+        <h3 style={{ margin: '0 40px 12px 0', fontSize: 'var(--text-lg)', fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--text-primary)' }}>
           {title}
         </h3>
         <div>{children}</div>

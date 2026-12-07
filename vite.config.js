@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { BRAND, applyBrand, storageKey } from './src/brand.js'
+import { BRAND, applyBrand, brandCss, storageKey } from './src/brand.js'
 
 /**
  * Netlify/UI often exposes `SUPABASE_URL` + `SUPABASE_ANON_KEY` without `VITE_`.
@@ -53,10 +53,10 @@ export default defineConfig(({ mode }) => {
     name: 'inject-supabase-preconnect',
     transformIndexHtml(html) {
       const link = `<link rel="preconnect" href="${url}" crossorigin />\n    <link rel="dns-prefetch" href="${url}" />`
-      // Insert after the existing fonts.gstatic preconnect so the
-      // ordering reads naturally (fonts → supabase → other head).
+      // Insert right after the brand-tokens <style>, early in <head>
+      // (inject-brand runs first, order 'pre', so it is filled in).
       return html.replace(
-        /<link rel="preconnect" href="https:\/\/fonts\.gstatic\.com" crossorigin \/>/,
+        /<style id="brand-tokens">[^<]*<\/style>/,
         (m) => `${m}\n    ${link}`,
       )
     },
@@ -132,6 +132,7 @@ export default defineConfig(({ mode }) => {
     '%BRAND_WORDMARK_ACCENT%': BRAND.wordmark.accent,
     '%BRAND_KEY_THEME%': storageKey('theme', '-'),
     '%BRAND_KEY_LANG%': storageKey('lang'),
+    '%BRAND_CSS%': brandCss(),
   }
   const brandHtml = {
     name: 'inject-brand',

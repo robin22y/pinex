@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
+import { minifyCss } from './css-min.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = resolve(ROOT, 'scratch')
@@ -136,7 +137,7 @@ try {
   const { default: StudyPage } = await server.ssrLoadModule('/src/components/study/StudyPage.jsx')
   const fx = await server.ssrLoadModule('/src/components/study/__fixtures__/sample-study.js')
   const fmt = await server.ssrLoadModule('/src/components/study/format.js')
-  const css = readFileSync(resolve(ROOT, 'src/styles/study.css'), 'utf8')
+  const css = minifyCss(readFileSync(resolve(ROOT, 'src/styles/study.css'), 'utf8'))
 
   // ── format.js unit checks ──────────────────────────────────────────
   const eq = (label, got, want) => {

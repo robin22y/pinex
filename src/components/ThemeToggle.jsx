@@ -1,7 +1,8 @@
 /**
  * ThemeToggle.jsx
  *
- * Switches between dark and sepia-dim modes.
+ * Switches between the dark and light themes (light is stored and set
+ * on <html> as data-theme="sepia" — see src/theme.css).
  *
  * First visit follows the OS (prefers-color-scheme); after that the
  * user's own choice is remembered. See the bootstrap in index.html —
@@ -123,92 +124,23 @@ export default function ThemeToggle() {
   }
 
   const isDark = theme === 'dark'
+  const label = isDark ? 'Dark mode is on — switch to light' : 'Dark mode is off — switch to dark'
 
+  // One quiet icon button: the moon is filled while dark mode is on.
+  // aria-pressed carries the state for screen readers.
   return (
-    /* THE SWITCH DESCRIBES ONE THING: is dark mode on?
-       It used to mix two conventions in one control. The icon and the
-       text named the TARGET ("Dark" while you were in sepia) but the pill
-       was lit and thrown right while you were in SEPIA. So the word
-       "Dark" sat next to a switch in its on position at the exact moment
-       dark mode was off — the control read as inverted, and clicking the
-       thing labelled Dark appeared to take you to sepia.
-
-       Now: constant moon, constant label, and the pill is on when the
-       theme IS dark. aria-pressed says the same thing to a screen
-       reader. */
     <button
+      type="button"
       onClick={toggle}
       aria-pressed={isDark}
-      title={isDark
-        ? 'Dark mode is on — switch to Sepia-Dim'
-        : 'Dark mode is off — switch to Dark'}
-      aria-label={isDark
-        ? 'Dark mode is on — switch to Sepia-Dim'
-        : 'Dark mode is off — switch to Dark'}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        padding: '5px 10px',
-        borderRadius: 20,
-        border: '1px solid var(--border)',
-        background: 'var(--bg-elevated)',
-        color: 'var(--text-muted)',
-        cursor: 'pointer',
-        fontSize: 11,
-        fontWeight: 600,
-        flexShrink: 0,
-        transition: 'var(--transition-fast)',
-        userSelect: 'none',
-      }}
-      onMouseEnter={e => {
-        e.currentTarget.style.borderColor
-          = 'var(--border-hover)'
-        e.currentTarget.style.color
-          = 'var(--text-secondary)'
-      }}
-      onMouseLeave={e => {
-        e.currentTarget.style.borderColor
-          = 'var(--border)'
-        e.currentTarget.style.color
-          = 'var(--text-muted)'
-      }}
+      title={label}
+      aria-label={label}
+      className="ui-btn ui-btn-ghost ui-btn-icon"
+      style={{ flexShrink: 0 }}
     >
-      {/* Icon and label both name what the switch CONTROLS, not what
-          it would switch to. They no longer change with state — the
-          pill is what carries the state. */}
-      <span style={{fontSize: 13}}>🌙</span>
-
-      {/* Label — hide on small screens */}
-      <span className="hidden md:inline">
-        Dark
-      </span>
-
-      {/* Toggle pill */}
-      <div style={{
-        width: 28,
-        height: 16,
-        borderRadius: 8,
-        // On when dark. This was backwards: accent (on) while sepia.
-        background: isDark
-          ? 'var(--accent)'
-          : 'var(--border-strong)',
-        position: 'relative',
-        transition: 'background 0.2s',
-        flexShrink: 0,
-      }}>
-        <div style={{
-          position: 'absolute',
-          top: 2,
-          left: isDark ? 14 : 2,
-          width: 12,
-          height: 12,
-          borderRadius: '50%',
-          background: '#fff',
-          transition: 'left 0.2s',
-          boxShadow: '0 1px 3px rgba(0,0,0,.3)',
-        }}/>
-      </div>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill={isDark ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" />
+      </svg>
     </button>
   )
 }

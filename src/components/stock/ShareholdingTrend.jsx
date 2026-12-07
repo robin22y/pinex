@@ -1,12 +1,12 @@
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-const BORDER = '#1E293B'
+const BORDER = 'var(--border)'
 const MUTED = 'var(--text-muted)'
 
 const COLORS = {
   promoter: 'var(--warning)',
-  fii: '#3B82F6',
-  dii: '#A855F7',
+  fii: 'var(--chart-1)',
+  dii: 'var(--chart-5)',
   public: 'var(--text-secondary)',
 }
 
@@ -30,7 +30,7 @@ function formatQ(row, idx) {
 function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-lg border px-3 py-2 text-xs" style={{ background: '#0D1525', borderColor: BORDER, color: '#e2e8f0' }}>
+    <div className="rounded-lg border px-3 py-2 text-xs" style={{ background: 'var(--bg-surface)', borderColor: BORDER, color: 'var(--text-primary)' }}>
       <p className="mb-1 font-semibold" style={{ color: MUTED }}>
         {label}
       </p>
@@ -113,8 +113,8 @@ export default function ShareholdingTrend({ data = [] }) {
                   key={q?.id ?? i}
                   className="py-2 px-2 text-right font-semibold"
                   style={{
-                    color: i === 0 ? '#F1F5F9' : MUTED,
-                    background: i === 0 ? 'rgba(56,189,248,0.08)' : undefined,
+                    color: i === 0 ? 'var(--text-primary)' : MUTED,
+                    background: i === 0 ? 'var(--accent-dim)' : undefined,
                   }}
                 >
                   {formatQ(q, i)}
@@ -128,7 +128,7 @@ export default function ShareholdingTrend({ data = [] }) {
                 key={cat.key}
                 style={{
                   borderBottom: `1px solid ${BORDER}`,
-                  background: ri % 2 === 0 ? 'rgba(15,23,42,0.5)' : 'transparent',
+                  background: ri % 2 === 0 ? 'var(--bg-elevated)' : 'transparent',
                 }}
               >
                 <td className="py-2.5 pr-2 font-medium" style={{ color: COLORS[cat.key === 'public' ? 'public' : cat.key] }}>
@@ -143,11 +143,11 @@ export default function ShareholdingTrend({ data = [] }) {
                     <td
                       key={`${cat.key}-${ci}`}
                       className="font-data py-2.5 px-2 text-right tabular-nums text-white"
-                      style={{ background: ci === 0 ? 'rgba(56,189,248,0.06)' : undefined }}
+                      style={{ background: ci === 0 ? 'var(--accent-dim)' : undefined }}
                     >
                       {cur.toFixed(2)}%
                       {d != null && Math.abs(d) > 0.005 ? (
-                        <span className="ml-1 text-[11px]" style={{ color: d >= 0 ? '#34d399' : '#fb7185' }}>
+                        <span className="ml-1 text-[11px]" style={{ color: d >= 0 ? 'var(--positive)' : 'var(--negative)' }}>
                           {d >= 0 ? '↑' : '↓'}
                         </span>
                       ) : null}

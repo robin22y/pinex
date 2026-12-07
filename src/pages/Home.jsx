@@ -39,7 +39,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
-import { C } from '../styles/tokens'
+import { C, FONTS, RADIUS, SPACE } from '../styles/tokens'
 import ResearchTools from '../components/home/ResearchTools'
 import StudiesStrip from '../components/home/StudiesStrip'
 import { BRAND } from '../brand.js'
@@ -149,7 +149,7 @@ export default function Home() {
 
         {/* ── COMPANY STUDIES ─────────────────────────────────────────
             The main product, above the stage counts. Self-loading;
-            renders nothing while loading or on error, so it never
+            card skeletons while loading, nothing on error, so it never
             blocks the page. Replaces the old "Company Studies" text
             link in block 5. */}
         <StudiesStrip />
@@ -161,6 +161,7 @@ export default function Home() {
               key={s.key}
               to={`/screener?stage=${encodeURIComponent(s.stage)}`}
               style={S.tile}
+              className="ui-card-link"
             >
               <span style={S.tileLabel}>{s.label}</span>
               <span style={S.tileCount}>{internals?.[s.key] ?? '—'}</span>
@@ -209,7 +210,8 @@ export default function Home() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search stock"
             aria-label="Search stock"
-            style={S.search}
+            className="ui-input"
+            style={{ minHeight: 44 }}
           />
         </form>
 
@@ -231,94 +233,75 @@ export default function Home() {
 }
 
 // ── styles ──────────────────────────────────────────────────────────
-// Inline objects, matching the rest of the codebase — this project does
-// not use CSS modules. Grouped here so the JSX above reads as structure.
-// The app body font is DM Sans (index.css). The homepage opts out:
-// system stack for words, ui-monospace for every number on the page.
-// Scoped to S.page so no other route inherits the override.
-const SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-const MONO = 'ui-monospace, "SF Mono", Menlo, monospace'
-
+// Inline objects, matching the rest of the codebase. Every value is a
+// token (src/styles/tokens.js → src/theme.css): Inter for words, tabular
+// figures for every number, 8px spacing, 12px cards on hairlines.
 const S = {
   // No maxWidth / width here — .home-page owns both. <main> is
   // display:flex, so a block child with only `margin: 0 auto` shrinks to
-  // its content instead of filling: at 1280px this page rendered as a
-  // 332px column, narrower than it is on a phone. width:100% in the
-  // class is the fix; the media query then widens the cap for desktop.
-  page: { margin: '0 auto', padding: '14px 16px 8px', fontFamily: SANS },
+  // its content instead of filling. width:100% in the class is the fix.
+  page: { margin: '0 auto', padding: `${SPACE[3]}px ${SPACE[2]}px ${SPACE[2]}px`, fontFamily: FONTS.sans },
 
   header: {
-    fontSize: 15, fontWeight: 600, color: C.text, textAlign: 'left',
-    margin: '0 0 14px', letterSpacing: '-0.01em',
+    fontSize: 24, fontWeight: 650, color: C.text, textAlign: 'left',
+    margin: `0 0 ${SPACE[3]}px`, letterSpacing: '-0.02em', lineHeight: 1.2,
   },
-  // The date is a number, so it takes the mono face.
-  headerDate: { fontFamily: MONO, fontWeight: 400, color: C.textMuted },
+  headerDate: { fontWeight: 400, color: C.textMuted, fontVariantNumeric: 'tabular-nums' },
 
-  // Column count lives in .home-stages: 2 up on mobile, 4 across on
-  // desktop. auto-fit was wrong here — at a 1040px container a 140px
-  // floor yields seven columns, not four.
+  // Column count lives in .home-stages: 2 up on mobile, 4 across on desktop.
   grid: {
     display: 'grid',
-    // 1px gap over a border-coloured backdrop draws the grid rules —
-    // separation by hairline, not by shadow or radius.
-    gap: 1, background: C.border, border: `1px solid ${C.border}`,
-    marginBottom: 20,
+    gap: SPACE[1] + 4,
+    marginBottom: SPACE[4],
   },
   tile: {
-    display: 'flex', flexDirection: 'column', gap: 3,
-    padding: '12px 12px', background: C.surface,
+    display: 'flex', flexDirection: 'column', gap: SPACE.half,
+    padding: SPACE[2], background: C.surface,
+    border: `1px solid ${C.border}`, borderRadius: RADIUS.md,
     textDecoration: 'none', color: C.text,
   },
   tileLabel: {
-    fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
-    color: C.textMuted,
+    fontSize: 13, fontWeight: 500, color: C.textMuted,
   },
   // The largest text on the page, per spec.
   tileCount: {
-    fontFamily: MONO, fontSize: 34, lineHeight: 1.05, fontWeight: 700,
+    fontSize: 32, lineHeight: 1.1, fontWeight: 600,
     letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums',
   },
 
   tableHead: {
     display: 'flex', justifyContent: 'space-between',
-    fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase',
-    color: C.textMuted, paddingBottom: 8,
+    fontSize: 12, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
+    color: C.textMuted, paddingBottom: SPACE[1],
     borderBottom: `1px solid ${C.border}`,
   },
-  // A row is a link now, so it needs the anchor resets — without
-  // textDecoration the whole table renders underlined.
+  // A row is a link, so it needs the anchor resets.
   row: {
-    display: 'flex', justifyContent: 'space-between', gap: 12,
-    padding: '7px 0', borderBottom: `1px solid ${C.border}`,
-    fontSize: 14, color: C.text, textDecoration: 'none',
+    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: SPACE[2],
+    minHeight: 44, padding: `${SPACE[1]}px 0`, borderBottom: `1px solid ${C.border}`,
+    fontSize: 15, color: C.text, textDecoration: 'none',
   },
   // Long sector names truncate rather than push the percentage past the
-  // right edge — the 390px failure mode the audit was chasing.
+  // right edge at 390px.
   sectorName: {
     minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
   },
   pctCol: {
-    fontFamily: MONO, fontVariantNumeric: 'tabular-nums',
+    fontVariantNumeric: 'tabular-nums', textAlign: 'right',
     flexShrink: 0, color: C.text,
   },
   moreLink: {
-    display: 'inline-block', marginTop: 10, fontSize: 13,
-    color: C.accent, textDecoration: 'none',
+    display: 'inline-flex', alignItems: 'center', minHeight: 44, marginTop: SPACE.half, fontSize: 14,
+    fontWeight: 500, color: C.accent, textDecoration: 'none',
   },
 
-  searchWrap: { margin: '20px 0 16px' },
-  search: {
-    width: '100%', boxSizing: 'border-box', padding: '10px 12px',
-    fontSize: 15, fontFamily: SANS,
-    color: C.text, background: C.surface,
-    border: `1px solid ${C.border}`, borderRadius: 2,
-  },
+  searchWrap: { margin: `${SPACE[3]}px 0 ${SPACE[2]}px` },
 
   links: {
-    display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'baseline',
-    padding: '4px 0 8px', fontSize: 13,
+    display: 'flex', flexWrap: 'wrap', gap: SPACE[1], alignItems: 'center',
+    padding: `${SPACE.half}px 0 ${SPACE[1]}px`, fontSize: 14,
   },
-  link: { color: C.accent, textDecoration: 'none' },
+  link: { color: C.accent, textDecoration: 'none', minHeight: 44, display: 'inline-flex', alignItems: 'center' },
   dot: { color: C.textFaint },
 }
