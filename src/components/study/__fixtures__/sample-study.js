@@ -507,6 +507,10 @@ export const sampleHome = {
     whats_new: { title: "What's new", visible: true },
     popular_series: { title: 'Popular series', visible: true },
   },
+  // Fixture figures for the Market Overview (local tests only, never built
+  // into the live site: the live build reads market_internals).
+  market: { date: '2026-12-04', nifty_close: 25648.5, nifty_change_1d: 0.2, advances: 843, declines: 1254, new_52w_highs: 31, new_52w_lows: 64, above_ma30w_pct: 33.6 },
+  popular: ['example-materials'],
   studies: [
     { ...sampleStudyInr.company, read_time_minutes: 9, card_image: mediaProduct },
     { ...sampleStudyUsd.company, card_image: mediaNoCredit },

@@ -32,6 +32,7 @@ import PublicGate from './components/PublicGate'
 import { SignupPromptProvider } from './components/SignupPrompt'
 import TelegramSubscribePrompt from './components/TelegramSubscribePrompt'
 import FeedbackWidget from './components/FeedbackWidget'
+import { trackVisit } from './lib/trackVisit'
 import { AuthProvider, useAuth } from './context'
 import { CONFIG } from './config'
 
@@ -145,6 +146,7 @@ const IQjet                = lazy(() => import('./pages/IQjet'))
 const IQjetDesk            = lazy(() => import('./pages/IQjetDesk'))
 
 const AdminLayout          = lazy(() => import('./pages/admin/AdminLayout'))
+const AdminVisits          = lazy(() => import('./pages/admin/AdminVisits'))
 const AdminDashboard       = lazy(() => import('./pages/admin/AdminDashboard'))
 const AdminStocks          = lazy(() => import('./pages/admin/AdminStocks'))
 const AdminStockEdit       = lazy(() => import('./pages/admin/AdminStockEdit'))
@@ -248,7 +250,11 @@ function PageFallback() {
 }
 
 function RootLayout() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  // One page view per route change → admin → Visits (src/lib/trackVisit.js).
+  useEffect(() => {
+    trackVisit(pathname + search)
+  }, [pathname, search])
   // /pulse (latest) and /pulse/:date (historical archive) are fully
   // public landing surfaces — they bring their own header / footer
   // and shouldn't carry the in-app shell nav. Suppression is
@@ -552,6 +558,7 @@ const router = createBrowserRouter([
           { path: 'result-calendar', element: <AdminResultCalendar /> },
           { path: 'telegram', element: <AdminTelegram /> },
           { path: 'stats', element: <AdminStats /> },
+          { path: 'visits', element: <AdminVisits /> },
           { path: 'waitlist', element: <WaitlistAdmin /> },
           { path: 'academy', element: <AcademyAdmin /> },
           { path: 'flags',   element: <AdminFlags /> },

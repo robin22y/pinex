@@ -18,6 +18,8 @@
 import { hasText } from './data.js'
 import { studyDials } from './charts/dials.js'
 import DirCard from './DirCard.jsx'
+import { sectorKey, sectorOf, studySectors } from './homeConfig.js'
+import { studyHref } from './media.js'
 import { t } from './uiText.js'
 import { BRAND } from '../../brand.js'
 
@@ -25,13 +27,6 @@ const byLead = (a, b) =>
   Number(Boolean(b.company.featured)) - Number(Boolean(a.company.featured)) ||
   String(b.company.updated_at || '').localeCompare(String(a.company.updated_at || ''))
 
-const sectorOf = (c) => (hasText(c.sector) ? c.sector : hasText(c.industry) ? c.industry : null)
-const sectorKey = (name) =>
-  String(name)
-    .toLowerCase()
-    .replace(/&/g, 'and')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'x'
 
 function SectorFilter({ sectors, allLabel }) {
   // One rule per sector: when its radio is checked, hide grid items of
@@ -71,6 +66,7 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
     .map(([key, name]) => ({ key, name }))
     .sort((a, b) => a.name.localeCompare(b.name))
   const dialOf = (s) => studyDials(s)[0] || null
+  const sectorGroups = studySectors(rows)
 
   return (
     <>
@@ -96,9 +92,13 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
           <h2 id="dir-h">{(listTitle || t('all_studies')).toUpperCase()}</h2>
           <span>{t(rows.length === 1 ? 'study_count_one' : 'study_count_many', { n: rows.length })}</span>
         </div>
+        {/* Filled and shown by the page script for /company?sector=… */}
+        <p className="dsx-note" hidden>
+          {t('dir_showing')} <b /> · <a href="/company">{t('dir_show_all')}</a>
+        </p>
         {lead ? (
           <>
-            <div className="dlead">
+            <div className="dlead" data-sec={sectorOf(lead.company) ? sectorKey(sectorOf(lead.company)) : undefined}>
               <DirCard company={lead.company} dial={dialOf(lead)} labels={labels} lead />
             </div>
             {rest.length > 0 && (
@@ -121,6 +121,33 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
           <p className="empty">{empty || t('dir_empty')}</p>
         )}
       </section>
+      {sectorGroups.length > 0 && (
+        <section className="wrap data dsx" id="sectors" aria-labelledby="dsx-h">
+          <div className="sh">
+            <h2 id="dsx-h">{t('dir_sectors').toUpperCase()}</h2>
+            <span>{t(sectorGroups.length === 1 ? 'sector_count_one' : 'sector_count_many', { n: sectorGroups.length })}</span>
+          </div>
+          {/* Every study grouped by sector: the no-JS view of ?sector=
+              (the page script filters the grid above instead). */}
+          <ul className="dsx-list" role="list">
+            {sectorGroups.map((g) => (
+              <li key={g.key} className="dsx-g" id={`sector-${g.key}`} data-sec={g.key}>
+                <h3>
+                  <a href={`?sector=${encodeURIComponent(g.key)}`}>{g.name}</a>
+                  <span>{t(g.count === 1 ? 'study_count_one' : 'study_count_many', { n: g.count })}</span>
+                </h3>
+                <ul>
+                  {g.studies.map((c) => (
+                    <li key={c.slug}>
+                      <a href={studyHref(c.slug)}>{c.name}</a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {children}
     </>
   )

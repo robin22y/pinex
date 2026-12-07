@@ -20,8 +20,22 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import HomePage from '../../study/HomePage.jsx'
 import { featuredStudy, homeTapeItems } from '../../study/home.js'
+import {
+  DEFAULT_ORDER,
+  HERO_DEFAULTS,
+  LIBRARY_DEFAULTS,
+  NAV_CARD_DEFAULTS,
+  POPULAR_MAX,
+  SECTION_DEFAULTS,
+  SECTION_KEYS,
+  SECTION_NAMES,
+  popularStudies,
+} from '../../study/homeConfig.js'
+import fontsCss from '../../../styles/fonts.css?inline'
+import { brandCss } from '../../../brand.js'
 import { ICON_KEYS } from '../../study/icons.js'
 import studyCss from '../../../styles/study.css?inline'
+import homeCss from '../../../styles/home.css?inline'
 import {
   HOME_KEYS,
   discardHomeDraft,
@@ -37,7 +51,6 @@ import MediaField from './MediaPicker.jsx'
 import SiteTextSection from './SiteTextSection.jsx'
 import { Button, ErrorBox, Field, Modal, Notice, Spinner } from './ui.jsx'
 
-const FONTS_URL = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap'
 const MAX_VALUE_PROPS = 4
 const LIMIT_MIN = 3
 const LIMIT_MAX = 12
@@ -59,6 +72,9 @@ function shape(key, v) {
       const h = obj(v)
       return {
         ...h,
+        headline: str(h.headline),
+        supporting: str(h.supporting),
+        search_placeholder: str(h.search_placeholder),
         study_company_id: h.study_company_id || null,
         eyebrow: str(h.eyebrow),
         headline_override: str(h.headline_override),
@@ -69,6 +85,16 @@ function shape(key, v) {
     }
     case 'home.value_props':
       return list(v).map((p) => ({ ...obj(p), title: str(p?.title), text: str(p?.text), icon_key: str(p?.icon_key) }))
+    case 'home.popular':
+      return list(v).map((x) => str(typeof x === 'string' ? x : x?.slug)).filter(Boolean)
+    case 'home.nav_cards': {
+      const cards = list(v).length ? list(v) : NAV_CARD_DEFAULTS
+      return cards.map((c) => ({ ...obj(c), title: str(c?.title), subtitle: str(c?.subtitle), href: str(c?.href), visible: c?.visible !== false }))
+    }
+    case 'home.library': {
+      const l = obj(v)
+      return { ...l, title: str(l.title), text: str(l.text), button_label: str(l.button_label), href: str(l.href), image_id: l.image_id || null }
+    }
     case 'home.sections': {
       const s = obj(v)
       const sec = (k, extra = {}) => ({ ...obj(s[k]), title: str(obj(s[k]).title), visible: obj(s[k]).visible !== false, ...extra })
@@ -79,9 +105,16 @@ function shape(key, v) {
           more_label: str(obj(s.latest_studies).more_label),
           limit: obj(s.latest_studies).limit == null ? '' : String(obj(s.latest_studies).limit),
         }),
-        whats_new: sec('whats_new'),
+        whats_new: sec('whats_new', { more_label: str(obj(s.whats_new).more_label), more_href: str(obj(s.whats_new).more_href) }),
         popular_series: sec('popular_series'),
         method: sec('method', { text: str(obj(s.method).text) }),
+        popular: sec('popular'),
+        nav_cards: sec('nav_cards'),
+        market: sec('market', { more_label: str(obj(s.market).more_label), more_href: str(obj(s.market).more_href) }),
+        library: sec('library'),
+        sectors: sec('sectors', { more_label: str(obj(s.sectors).more_label) }),
+        value_props: sec('value_props'),
+        order: (Array.isArray(s.order) && s.order.length ? s.order : DEFAULT_ORDER).filter((k) => SECTION_KEYS.includes(k)),
       }
     }
     case 'site.footer':
@@ -106,6 +139,9 @@ function stored(key, v) {
     case 'home.hero':
       return {
         ...v,
+        headline: orNull(v.headline),
+        supporting: orNull(v.supporting),
+        search_placeholder: orNull(v.search_placeholder),
         study_company_id: v.study_company_id || null,
         eyebrow: t(v.eyebrow),
         headline_override: orNull(v.headline_override),
@@ -115,6 +151,12 @@ function stored(key, v) {
       }
     case 'home.value_props':
       return v.map((p) => ({ ...p, title: t(p.title), text: t(p.text), icon_key: orNull(p.icon_key) }))
+    case 'home.popular':
+      return v.filter(Boolean).slice(0, POPULAR_MAX)
+    case 'home.nav_cards':
+      return v.map((c) => ({ ...c, title: t(c.title), subtitle: t(c.subtitle), href: t(c.href), visible: c.visible !== false }))
+    case 'home.library':
+      return { ...v, title: orNull(v.title), text: orNull(v.text), button_label: orNull(v.button_label), href: orNull(v.href), image_id: v.image_id || null }
     case 'home.sections': {
       const sec = (k, extra = {}) => ({ ...v[k], title: t(v[k].title), visible: v[k].visible !== false, ...extra })
       const lim = t(v.latest_studies.limit)
@@ -122,9 +164,16 @@ function stored(key, v) {
         ...v,
         ticker: sec('ticker'),
         latest_studies: sec('latest_studies', { more_label: t(v.latest_studies.more_label), limit: lim === '' ? null : Number(lim) }),
-        whats_new: sec('whats_new'),
+        whats_new: sec('whats_new', { more_label: t(v.whats_new.more_label), more_href: t(v.whats_new.more_href) }),
         popular_series: sec('popular_series'),
         method: sec('method', { text: str(v.method.text).replace(/\s+$/, '') }),
+        popular: sec('popular'),
+        nav_cards: sec('nav_cards'),
+        market: sec('market', { more_label: t(v.market.more_label), more_href: t(v.market.more_href) }),
+        library: sec('library'),
+        sectors: sec('sectors', { more_label: t(v.sectors.more_label) }),
+        value_props: sec('value_props'),
+        order: v.order.slice(),
       }
     }
     case 'site.footer':
@@ -162,6 +211,17 @@ function validate(form) {
   if (lim !== '' && !(Number.isInteger(Number(lim)) && Number(lim) >= LIMIT_MIN && Number(lim) <= LIMIT_MAX)) {
     e['sections.limit'] = `A whole number from ${LIMIT_MIN} to ${LIMIT_MAX}.`
   }
+  form['home.nav_cards'].forEach((c, i) => {
+    if (!t(c.title) && t(c.href)) e[`card.${i}.title`] = 'Give this card a title, or remove it.'
+    if (t(c.title) && !t(c.href)) e[`card.${i}.href`] = 'Required.'
+    else if (t(c.href) && !goodHref(t(c.href))) e[`card.${i}.href`] = HREF_MSG
+  })
+  const lh = t(form['home.library'].href)
+  if (lh && !goodHref(lh)) e['library.href'] = HREF_MSG
+  for (const k of ['whats_new', 'market']) {
+    const h = t(form['home.sections'][k].more_href)
+    if (h && !goodHref(h)) e[`sections.${k}.href`] = HREF_MSG
+  }
   form['site.footer'].links.forEach((l, i) => {
     if (!t(l.label) && t(l.href)) e[`footer.${i}.label`] = 'Give this link a label, or remove the row.'
     if (t(l.label) && !t(l.href)) e[`footer.${i}.href`] = 'Required.'
@@ -177,6 +237,10 @@ function textFields(form) {
   out.push(['Brand · name', b.name], ['Brand · tagline', b.tagline])
   form['site.nav'].forEach((n, i) => out.push([`Navigation ${i + 1} · label`, n.label]))
   const h = form['home.hero']
+  out.push(['Intro · headline', h.headline], ['Intro · supporting line', h.supporting], ['Intro · search placeholder', h.search_placeholder])
+  form['home.nav_cards'].forEach((c, i) => out.push([`Section card ${i + 1} · title`, c.title], [`Section card ${i + 1} · subtitle`, c.subtitle]))
+  const lib = form['home.library']
+  out.push(['Library · title', lib.title], ['Library · text', lib.text], ['Library · button', lib.button_label])
   out.push(['Featured · eyebrow', h.eyebrow], ['Featured · headline', h.headline_override], ['Featured · intro', h.intro_override], ['Featured · button', h.cta_label])
   form['home.value_props'].forEach((p, i) => out.push([`Value strip ${i + 1} · title`, p.title], [`Value strip ${i + 1} · text`, p.text]))
   const s = form['home.sections']
@@ -184,7 +248,13 @@ function textFields(form) {
     ['Ticker · title', s.ticker.title],
     ['Latest studies · title', s.latest_studies.title],
     ['Latest studies · link label', s.latest_studies.more_label],
-    ["What's new · title", s.whats_new.title],
+    ["Updates · title", s.whats_new.title],
+    ['Updates · link label', s.whats_new.more_label],
+    ['Popular · title', s.popular.title],
+    ['Market overview · title', s.market.title],
+    ['Market overview · link label', s.market.more_label],
+    ['Sectors · title', s.sectors.title],
+    ['Sectors · link label', s.sectors.more_label],
     ['Series · title', s.popular_series.title],
     ['Method · title', s.method.title],
     ['Method · text', s.method.text],
@@ -250,14 +320,13 @@ function PreviewFrame({ width, children }) {
         title="Homepage preview"
         className="sa-hp-frame"
         style={{ width: `${width}px` }}
-        srcDoc='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base target="_blank"><style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style></head><body style="margin:0"></body></html>'
+        srcDoc='<!DOCTYPE html><html lang="en" data-theme="sepia"><head><meta charset="utf-8"><base target="_blank"><style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style></head><body style="margin:0"></body></html>'
         onLoad={(e) => setDoc(e.currentTarget.contentDocument)}
       />
       {doc?.body &&
         createPortal(
           <>
-            <link rel="stylesheet" href={FONTS_URL} />
-            <style>{studyCss}</style>
+            <style>{brandCss() + fontsCss + studyCss + homeCss}</style>
             {children}
           </>,
           doc.body,
@@ -274,6 +343,7 @@ export default function HomepageTab() {
   const [form, setForm] = useState(null)
   const [preview, setPreview] = useState(null)
   const [heroMedia, setHeroMedia] = useState(null)
+  const [libMedia, setLibMedia] = useState(null)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
   const [noticeKind, setNoticeKind] = useState('ok')
@@ -310,6 +380,16 @@ export default function HomepageTab() {
       live = false
     }
   }, [heroImageId])
+
+  const libImageId = form?.['home.library'].image_id
+  useEffect(() => {
+    let live = true
+    if (!libImageId) return
+    getMediaByIds([libImageId]).then((r) => live && setLibMedia(r.data.get(libImageId) || null))
+    return () => {
+      live = false
+    }
+  }, [libImageId])
 
   const values = useMemo(() => (form ? Object.fromEntries(HOME_KEYS.map((k) => [k, stored(k, form[k])])) : null), [form])
   const errors = useMemo(() => (form ? validate(form) : {}), [form])
@@ -443,10 +523,21 @@ export default function HomepageTab() {
     'site.brand': values['site.brand'],
     'site.nav': values['site.nav'],
     'home.hero': { ...values['home.hero'], image: hero.image_id && heroMedia?.id === hero.image_id ? heroMedia : null },
+    'home.popular': values['home.popular'],
+    'home.nav_cards': values['home.nav_cards'],
+    'home.library': {
+      ...values['home.library'],
+      image: form['home.library'].image_id && libMedia?.id === form['home.library'].image_id ? libMedia : null,
+    },
     'home.value_props': values['home.value_props'],
     'home.sections': values['home.sections'],
     'site.footer': values['site.footer'],
   }
+  const popularNow = popularStudies(studies, values['home.popular'])
+  const cards = form['home.nav_cards']
+  const lib = form['home.library']
+  const pop = form['home.popular']
+  const setCard = (i, patch) => set('home.nav_cards', (arr) => arr.map((x, j) => (j === i ? { ...x, ...patch } : x)))
 
   return (
     <div className="sa-page sa-hp">
@@ -543,7 +634,147 @@ export default function HomepageTab() {
             </div>
           </Panel>
 
-          <Panel title="Featured study" help="The large study at the top of the homepage.">
+          <Panel title="Intro" help="The top of the homepage: headline, supporting line and the search box. Empty fields use the defaults shown.">
+            <Field label="Headline">
+              <input className="sa-input" value={hero.headline} placeholder={HERO_DEFAULTS.headline} onChange={(e) => set('home.hero', { headline: e.target.value })} />
+            </Field>
+            <Field label="Supporting line">
+              <textarea className="sa-input" rows={2} value={hero.supporting} placeholder={HERO_DEFAULTS.supporting} onChange={(e) => set('home.hero', { supporting: e.target.value })} />
+            </Field>
+            <Field label="Search placeholder">
+              <input className="sa-input" value={hero.search_placeholder} placeholder={HERO_DEFAULTS.search_placeholder} onChange={(e) => set('home.hero', { search_placeholder: e.target.value })} />
+            </Field>
+          </Panel>
+
+          <Panel title="Popular" help={`Up to ${POPULAR_MAX} studies shown as chips under the search box. Empty slots fill with featured, then the newest studies.`}>
+            <div className="sa-grid2">
+              <Field label="Label">
+                <input className="sa-input" value={sec.popular.title} placeholder={SECTION_DEFAULTS.popular.title} onChange={(e) => setSec('popular', { title: e.target.value })} />
+              </Field>
+            </div>
+            <ol className="sa-hp-list">
+              {pop.map((slug, i) => (
+                <li key={i} className="sa-hp-item">
+                  <div className="sa-row sa-row-between">
+                    <select className="sa-input" value={slug} onChange={(e) => set('home.popular', (arr) => arr.map((x, j) => (j === i ? e.target.value : x)))}>
+                      {!published.some((c) => c.slug === slug) && <option value={slug}>Not published — skipped</option>}
+                      {published.map((c) => (
+                        <option key={c.id} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <RowTools
+                      i={i}
+                      n={pop.length}
+                      what="study"
+                      onMove={(a, d) => set('home.popular', (arr) => move(arr, a, d))}
+                      onRemove={(a) => set('home.popular', (arr) => arr.filter((_, j) => j !== a))}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div>
+              <Button
+                size="sm"
+                disabled={pop.length >= POPULAR_MAX || !published.length}
+                onClick={() => set('home.popular', (arr) => [...arr, (published.find((c) => !arr.includes(c.slug)) || published[0]).slug])}
+              >
+                + Add study
+              </Button>
+              <span className="sa-help"> Shown now: {popularNow.map((c) => c.name).join(', ') || 'none'}.</span>
+            </div>
+          </Panel>
+
+          <Panel title="Section cards" help="The cards under the search box (five fit one row on desktop). Addresses start with / or https://.">
+            <ol className="sa-hp-list">
+              {cards.map((c, i) => (
+                <li key={i} className="sa-hp-item">
+                  <div className="sa-hp-fields">
+                    <Field label="Title" error={err(`card.${i}.title`)}>
+                      <input className="sa-input" value={c.title} onChange={(e) => setCard(i, { title: e.target.value })} />
+                    </Field>
+                    <Field label="Address" error={err(`card.${i}.href`)}>
+                      <input className="sa-input" inputMode="url" value={c.href} onChange={(e) => setCard(i, { href: e.target.value })} />
+                    </Field>
+                  </div>
+                  <Field label="Subtitle">
+                    <input className="sa-input" value={c.subtitle} onChange={(e) => setCard(i, { subtitle: e.target.value })} />
+                  </Field>
+                  <div className="sa-row sa-row-between">
+                    <Check label="Visible" checked={c.visible !== false} onChange={(v) => setCard(i, { visible: v })} />
+                    <RowTools
+                      i={i}
+                      n={cards.length}
+                      what="card"
+                      onMove={(a, d) => set('home.nav_cards', (arr) => move(arr, a, d))}
+                      onRemove={(a) => set('home.nav_cards', (arr) => arr.filter((_, j) => j !== a))}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="sa-row">
+              <Button size="sm" onClick={() => set('home.nav_cards', (arr) => [...arr, { title: '', subtitle: '', href: '', visible: true }])}>
+                + Add card
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => set('home.nav_cards', () => NAV_CARD_DEFAULTS.map((c) => ({ ...c, visible: true })))}>
+                Reset to defaults
+              </Button>
+            </div>
+          </Panel>
+
+          <Panel title="Research library" help="The library card. It shows the live number of published studies.">
+            <div className="sa-grid2">
+              <Field label="Title">
+                <input className="sa-input" value={lib.title} placeholder={LIBRARY_DEFAULTS.title} onChange={(e) => set('home.library', { title: e.target.value })} />
+              </Field>
+              <Field label="Button label">
+                <input className="sa-input" value={lib.button_label} placeholder={LIBRARY_DEFAULTS.button_label} onChange={(e) => set('home.library', { button_label: e.target.value })} />
+              </Field>
+            </div>
+            <Field label="Text">
+              <textarea className="sa-input" rows={2} value={lib.text} placeholder={LIBRARY_DEFAULTS.text} onChange={(e) => set('home.library', { text: e.target.value })} />
+            </Field>
+            <Field label="Button address" error={err('library.href')}>
+              <input className="sa-input" inputMode="url" value={lib.href} placeholder={LIBRARY_DEFAULTS.href} onChange={(e) => set('home.library', { href: e.target.value })} />
+            </Field>
+            <Field label="Image" help="Leave empty for the built-in illustration.">
+              <MediaField value={lib.image_id} onChange={(id) => set('home.library', { image_id: id })} />
+            </Field>
+          </Panel>
+
+          <Panel title="Section order" help="Sections below the search box, top to bottom. Untick to hide. Popular always sits under the search box.">
+            <ol className="sa-hp-list">
+              {sec.order.map((k, i) => (
+                <li key={k} className="sa-hp-item">
+                  <div className="sa-row sa-row-between">
+                    <Check label={SECTION_NAMES[k] || k} checked={sec[k]?.visible !== false} onChange={(v) => setSec(k, { visible: v })} />
+                    <RowTools
+                      i={i}
+                      n={sec.order.length}
+                      what="section"
+                      onMove={(a, d) => set('home.sections', (x) => ({ ...x, order: move(x.order, a, d) }))}
+                      onRemove={(a) => set('home.sections', (x) => ({ ...x, order: x.order.filter((_, j) => j !== a) }))}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {SECTION_KEYS.some((k) => !sec.order.includes(k)) && (
+              <div className="sa-row">
+                <span className="sa-help">Add back:</span>
+                {SECTION_KEYS.filter((k) => !sec.order.includes(k)).map((k) => (
+                  <Button key={k} size="sm" onClick={() => set('home.sections', (x) => ({ ...x, order: [...x.order, k], [k]: { ...x[k], visible: true } }))}>
+                    + {SECTION_NAMES[k] || k}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="Featured study" help="Desktop: the study card beside the search box.">
             <Field label="Study">
               <select className="sa-input" value={hero.study_company_id || ''} onChange={(e) => set('home.hero', { study_company_id: e.target.value || null })}>
                 <option value="">Automatic (newest featured){autoPick ? ` — now ${autoPick.name}` : ''}</option>
@@ -675,11 +906,44 @@ export default function HomepageTab() {
               </div>
             </fieldset>
             <fieldset className="sa-fieldset">
-              <legend>What&rsquo;s new</legend>
-              <Check label="Show" checked={sec.whats_new.visible} onChange={(v) => setSec('whats_new', { visible: v })} />
-              <Field label="Title">
-                <input className="sa-input" value={sec.whats_new.title} onChange={(e) => setSec('whats_new', { title: e.target.value })} />
-              </Field>
+              <legend>Updates</legend>
+              <div className="sa-grid2">
+                <Field label="Heading">
+                  <input className="sa-input" value={sec.whats_new.title} placeholder={SECTION_DEFAULTS.whats_new.title} onChange={(e) => setSec('whats_new', { title: e.target.value })} />
+                </Field>
+                <Field label="“View all” label">
+                  <input className="sa-input" value={sec.whats_new.more_label} placeholder={SECTION_DEFAULTS.whats_new.more_label} onChange={(e) => setSec('whats_new', { more_label: e.target.value })} />
+                </Field>
+                <Field label="“View all” address" error={err('sections.whats_new.href')}>
+                  <input className="sa-input" inputMode="url" value={sec.whats_new.more_href} placeholder={SECTION_DEFAULTS.whats_new.more_href} onChange={(e) => setSec('whats_new', { more_href: e.target.value })} />
+                </Field>
+              </div>
+            </fieldset>
+            <fieldset className="sa-fieldset">
+              <legend>Market overview</legend>
+              <p className="sa-help">Latest NSE figures from market_internals, as of the last site build. Hidden when there is no data.</p>
+              <div className="sa-grid2">
+                <Field label="Heading">
+                  <input className="sa-input" value={sec.market.title} placeholder={SECTION_DEFAULTS.market.title} onChange={(e) => setSec('market', { title: e.target.value })} />
+                </Field>
+                <Field label="Link label">
+                  <input className="sa-input" value={sec.market.more_label} placeholder={SECTION_DEFAULTS.market.more_label} onChange={(e) => setSec('market', { more_label: e.target.value })} />
+                </Field>
+                <Field label="Link address" error={err('sections.market.href')}>
+                  <input className="sa-input" inputMode="url" value={sec.market.more_href} placeholder={SECTION_DEFAULTS.market.more_href} onChange={(e) => setSec('market', { more_href: e.target.value })} />
+                </Field>
+              </div>
+            </fieldset>
+            <fieldset className="sa-fieldset">
+              <legend>Explore by sector</legend>
+              <div className="sa-grid2">
+                <Field label="Heading">
+                  <input className="sa-input" value={sec.sectors.title} placeholder={SECTION_DEFAULTS.sectors.title} onChange={(e) => setSec('sectors', { title: e.target.value })} />
+                </Field>
+                <Field label="“More” label">
+                  <input className="sa-input" value={sec.sectors.more_label} placeholder={SECTION_DEFAULTS.sectors.more_label} onChange={(e) => setSec('sectors', { more_label: e.target.value })} />
+                </Field>
+              </div>
             </fieldset>
             <fieldset className="sa-fieldset">
               <legend>Series</legend>
@@ -768,6 +1032,7 @@ export default function HomepageTab() {
                 studies={studies}
                 series={preview.series}
                 whatsNew={preview.whatsNew}
+                market={preview.market}
                 labels={labels}
                 disclaimer={values['site.disclaimer'].text}
               />

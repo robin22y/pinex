@@ -326,6 +326,13 @@ textarea {
 .app-tab:hover { color: var(--text-primary); }
 .app-tab[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .app-tab svg { width: 22px; height: 22px; }
+.app-tab-ic { display: inline-flex; }
+/* Active tab: accent icon + label and a short bar on the top edge. */
+.app-tab { position: relative; }
+.app-tab[aria-current="page"]::before {
+  content: ''; position: absolute; top: 0; left: 50%; width: 28px; height: 2px;
+  margin-left: -14px; border-radius: 0 0 2px 2px; background: var(--accent);
+}
 
 /* Show on one side of the 768px app breakpoint only (the header is
    desktop-only, the tab bar mobile-only). */

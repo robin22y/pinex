@@ -30,16 +30,16 @@
 
 .study-surface {
   color-scheme: light;
-  --bg: #FAFAF7; --pn: #FFFFFF; --pn2: #F3F2EE; --rule: #E6E4DE;
-  --ink: #1A1A17; --mute: #5C5A53; --amb: var(--brand-accent); --on-acc: var(--brand-accent-on);
+  --bg: #F9FAFB; --pn: #FFFFFF; --pn2: #F2F4F7; --rule: #E4E7EC;
+  --ink: #141B34; --mute: #545B70; --amb: var(--brand-accent); --on-acc: var(--brand-accent-on);
   --up: #1D7348; --dn: #B23A2E;
   --c1: #3B5BA9; --c2: #A84F24; --c3: #2D7A6B; --c4: #8A6A12; --c5: #A23E72; --neu: #6E6C66;
   --plate: #FFFFFF; /* logo plate: logos assume a white ground in both themes */
-  --st-header-bg: rgba(250, 250, 247, .8);
-  --st-shadow: 0 1px 2px rgba(26, 26, 23, .04), 0 8px 24px rgba(26, 26, 23, .08);
+  --st-header-bg: rgba(249, 250, 251, .8);
+  --st-shadow: 0 1px 2px rgba(20, 27, 52, .04), 0 8px 24px rgba(20, 27, 52, .08);
   --st-scrim: linear-gradient(to top, rgba(12, 12, 10, .78) 0%, rgba(12, 12, 10, .42) 42%, rgba(12, 12, 10, 0) 72%);
-  --st-border-strong: #C4C0B6;
-  --st-text-2:        #44433E;
+  --st-border-strong: #C3C8D2;
+  --st-text-2:        #363D55;
   --st-info:          var(--amb);
 }
 :root:not([data-theme="sepia"]) .study-surface,
@@ -1381,3 +1381,41 @@
 }
 .study-surface .hm .st-study-card h3 a,
 .study-surface .hm .st-study-card h2 a { text-decoration: none; }
+
+/* ══ Static header icons + mobile tab bar (prerender topBar / tabBar) ══
+   Mobile: wordmark left; search, theme and profile icons right; the five
+   tabs fixed at the bottom (src/lib/siteNav.js). ≥768px: site.nav links in
+   the header and no tab bar, the same switch point as the app. */
+.study-surface .px-ic {
+  width: 40px; height: 40px; flex: none; display: inline-flex !important; align-items: center; justify-content: center;
+  border-radius: 8px; color: var(--st-text-2) !important; min-height: 0 !important;
+}
+.study-surface .px-ic:hover { background: var(--pn2); color: var(--ink) !important; }
+.study-surface .px-ic svg { width: 20px; height: 20px; }
+@media (pointer: coarse) { .study-surface .px-ic { width: 44px; height: 44px; } }
+.study-surface .px-bar .px-tools { display: flex; align-items: center; gap: 2px; margin-right: -6px; }
+@media (max-width: 767px) {
+  .study-surface .px-bar nav { height: 52px; gap: 8px; }
+  .study-surface .px-links { display: none; }
+}
+.study-surface .px-tabs { display: none; }
+@media (max-width: 767px) {
+  body.study-surface { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .study-surface .px-tabs {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+    background: var(--st-header-bg); -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+    border-top: 1px solid var(--rule);
+  }
+  .study-surface .px-tabs a {
+    flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-height: 44px; font: 500 11px/1 var(--st-sans); color: var(--mute); text-decoration: none;
+  }
+  .study-surface .px-tabs a svg { width: 22px; height: 22px; }
+  .study-surface .px-tabs a[aria-current="page"] { color: var(--amb); font-weight: 600; }
+  .study-surface .px-tabs a[aria-current="page"]::before {
+    content: ''; position: absolute; top: 0; left: 50%; width: 28px; height: 2px; margin-left: -14px;
+    border-radius: 0 0 2px 2px; background: var(--amb);
+  }
+  .study-surface .px-tabs a:focus-visible { outline: 2px solid var(--amb); outline-offset: -4px; }
+}

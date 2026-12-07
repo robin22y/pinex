@@ -578,7 +578,7 @@ export async function lastBuildInfo() {
 // ── Homepage content (site_content home.* / site.*) ─────────────────────
 
 /** Keys the Homepage tab edits. Each row: value (live), draft_value (unpublished edits). */
-export const HOME_KEYS = ['site.brand', 'site.nav', 'home.hero', 'home.value_props', 'home.sections', 'site.footer', 'site.disclaimer']
+export const HOME_KEYS = ['site.brand', 'site.nav', 'home.hero', 'home.popular', 'home.nav_cards', 'home.library', 'home.value_props', 'home.sections', 'site.footer', 'site.disclaimer']
 
 /**
  * → { data: { rows: { key: { value, status, draft_value, updated_at } }, labels }, error }
@@ -677,10 +677,20 @@ export async function loadHomePreviewData() {
     )
   ).filter(Boolean)
   const ids = new Set(published.map((s) => s.id))
-  const [ser, links, wn] = await Promise.all([
+  const [ser, links, wn, mk] = await Promise.all([
     wrap('Loading series', supabase.from('study_series').select('*').eq('is_active', true).order('sort_order')),
     wrap('Loading series links', supabase.from('study_company_series').select('series_id, study_company_id')),
     wrap("Loading what's new", supabase.from('home_whats_new').select('*').order('date', { ascending: false, nullsFirst: false }).limit(8)),
+    // Market Overview preview: the same latest row the prerender reads.
+    // Optional: an error just hides the section in the preview.
+    wrap(
+      'Loading market overview',
+      supabase
+        .from('market_internals')
+        .select('date,nifty_close,nifty_change_1d,advances,declines,new_52w_highs,new_52w_lows,above_ma30w_pct')
+        .order('date', { ascending: false })
+        .limit(1),
+    ),
   ])
   for (const r of [ser, links]) if (r.error) errors.push(r.error)
   // home_whats_new is optional: a missing view shows as an empty list.
@@ -692,7 +702,7 @@ export async function loadHomePreviewData() {
   const series = seriesRows
     .map((s) => ({ ...s, image: (s.image_id && media.get(s.image_id)) || null, study_count: counts.get(s.id) || 0 }))
     .filter((s) => s.study_count > 0)
-  return { data: { studies, series, whatsNew: wn.data || [] }, error: errors.length ? errors.join('\n') : null }
+  return { data: { studies, series, whatsNew: wn.data || [], market: mk.data?.[0] || null }, error: errors.length ? errors.join('\n') : null }
 }
 
 // ── Translations (scripts/sql/studies_v10_i18n.sql) ────────────────────

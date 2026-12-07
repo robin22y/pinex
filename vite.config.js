@@ -213,7 +213,7 @@ export default defineConfig(({ mode }) => {
           // them to /company, so the SW must let them reach the network.
           // "/" is the static studies homepage (netlify.toml rewrite to
           // studies-home.html), so it must reach the network too.
-          navigateFallbackDenylist: [/^\/$/, /^\/quickscanner/, /^\/company(\/|$)/, /^\/ml\//, /^\/learn\/compan/],
+          navigateFallbackDenylist: [/^\/$/, /^\/studies-home/, /^\/quickscanner/, /^\/company(\/|$)/, /^\/ml\//, /^\/learn\/compan/],
           // The precache route maps a request for "/" to the precached
           // index.html by default (directoryIndex: 'index.html'). That would
           // answer "/" with the SPA shell from the cache even though the

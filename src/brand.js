@@ -22,7 +22,7 @@ export const BRAND = {
   url: 'https://pinex.in',
   research: 'PineX Research', // study byline
   calcLabel: 'PineX calculation',
-  tagline: 'Careful studies of interesting companies',
+  tagline: 'Company Research • Market Cycles • Business Insights', // homepage hero subtitle
 
   // Styled wordmark: `lead` in the text colour, `accent` in the accent
   // colour (see src/components/PineXMark.jsx and the index.html loader).
@@ -63,7 +63,7 @@ export const BRAND = {
   // `on*` is the text colour drawn on top of the accent (buttons).
   // Both pairs meet WCAG AA (4.5:1) on their theme's surfaces.
   accent: {
-    light: '#4A43B0', // on #FAFAF7 / #FFFFFF
+    light: '#4A43B0', // on #F9FAFB / #FFFFFF
     onLight: '#FFFFFF',
     dark: '#ABA6F5', // on #0E0F12 / #15171B
     onDark: '#121117',

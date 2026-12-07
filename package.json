@@ -10,7 +10,7 @@
     "dev": "vite",
     "prebuild": "node scripts/check-brand.mjs --source",
     "build": "vite build && node scripts/prerender_pulse.mjs && node scripts/prerender_studies.mjs",
-    "postbuild": "node scripts/check-brand.mjs --dist",
+    "postbuild": "node scripts/check-brand.mjs --dist && node scripts/check-homepage-words.mjs",
     "check:brand": "node scripts/check-brand.mjs",
     "lint": "eslint .",
     "preview": "vite preview",

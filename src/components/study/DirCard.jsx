@@ -27,7 +27,7 @@ import { enAttr, uiPrefix } from './uiText.js'
 
 const pick = (...vals) => vals.find((v) => hasText(v)) ?? null
 
-function CardImage({ media, alt, sizes, priority }) {
+export function CardImage({ media, alt, sizes, priority }) {
   const { fallback, sources } = mediaSources(media)
   const img = (
     <img

@@ -1,99 +1,419 @@
 /**
- * HomePage — the static Company Studies homepage at "/" (prerendered to
- * dist/studies-home.html by scripts/prerender_studies.mjs). Pure, props-only,
- * zero client JS: the ticker is a CSS marquee.
+ * HomePage — the static homepage at "/" (scripts/prerender_studies.mjs
+ * writes it to dist/studies-home.html; netlify.toml serves it at "/").
  *
- * Props
- *   site       site_content values by key: 'site.brand', 'site.nav',
- *              'home.hero' (image resolved), 'home.value_props',
- *              'home.sections', 'site.footer'. No copy lives here: a
- *              missing string hides its element (defaults are filled in by
- *              the prerender script only).
- *   studies    published studies (full objects: company + data + dials)
- *   series     active series with study_count > 0
- *   whatsNew   home_whats_new rows, newest first
- *   labels     site_content 'site.labels'
- *   disclaimer site_content 'site.disclaimer' text
+ * Mobile-first: hero (brand line, headline, supporting line), the search
+ * box with Popular chips, then the sections in home.sections.order:
+ * section cards, latest studies, market overview, research library,
+ * sectors, updates (and the older ticker / value strip / series / method
+ * if an admin adds them back). Every text comes from site_content with
+ * the defaults in homeConfig.js; every figure is real data passed in.
+ * A section with no data renders nothing.
  *
- * Sections, each skipped when home.sections.<key>.visible === false or it
- * has no data: header · ticker · featured hero · value props · latest
- * studies · what's new · series · method · disclaimer + footer.
+ * The page is complete without JS: the search form submits to /search.
+ * The page script (PAGE_JS in the prerender) adds the dropdown of study
+ * matches from /studies-index.json, the header search icon focus and the
+ * profile link.
+ *
+ * Props: site (site_content values by key), studies, series, whatsNew,
+ * labels (site.labels), disclaimer, market (latest market_internals row
+ * or null).
  */
 import { arr, hasText } from './data.js'
-import { safeHref } from './format.js'
+import { formatDate, formatNumber, isoDate, safeHref, toNum } from './format.js'
+import { hasCardMedia, studyHref } from './media.js'
 import { Markdown } from './markdown.jsx'
-import { studyDials } from './charts/dials.js'
 import { byNewest, featuredStudy, homeTapeItems } from './home.js'
+import {
+  UPDATE_KIND_DEFAULTS,
+  brandLine,
+  heroCopy,
+  homeSections,
+  libraryCopy,
+  navCards,
+  popularStudies,
+  studySectors,
+} from './homeConfig.js'
+import { navIconSvg } from '../../lib/siteNav.js'
 import StudyLayout from './StudyLayout.jsx'
-import HomeHero from './HomeHero.jsx'
 import ValuePropStrip from './ValuePropStrip.jsx'
-import LatestStudies from './LatestStudies.jsx'
-import WhatsNewList from './WhatsNewList.jsx'
 import SeriesList from './SeriesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
-import ThemeButton from './ThemeButton.jsx'
-import { BRAND } from '../../brand.js'
+import DataTile from './DataTile.jsx'
+import { CardImage } from './DirCard.jsx'
 
-const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1)
+const pick = (...vals) => vals.find((v) => hasText(v)) ?? null
 
-const shown = (sec) => sec?.visible !== false
+/** Constant SVG markup from siteNav.js — no user input. */
+function Ic({ name, size = 20 }) {
+  return <span className="hp-ic" aria-hidden="true" dangerouslySetInnerHTML={{ __html: navIconSvg(name, size) }} />
+}
 
-// One header for every static page: the same markup topBar() in
-// scripts/prerender_studies.mjs writes for study and directory pages, so the
-// wordmark, links and theme button sit in the same place everywhere.
-// brand.tagline stays in site_content but is not drawn in the bar.
-function SiteHeader({ nav }) {
-  const links = arr(nav).filter((n) => n?.visible !== false && hasText(n?.label) && safeHref(n?.href))
+function SectionHead({ id, title, more }) {
   return (
-    <header className="px-bar">
-      <nav aria-label="Site">
-        <a className="px-mark" href="/" aria-label={`${BRAND.name} home`}>
-          {cap(BRAND.wordmark.lead)}<span>{BRAND.wordmark.accent}</span>
+    <div className="hp-sh">
+      <h2 id={id}>{title}</h2>
+      {more && hasText(more.label) && safeHref(more.href) && (
+        <a className="hp-more" href={safeHref(more.href)}>
+          {more.label} <span aria-hidden="true">→</span>
         </a>
-        <span className="px-links">
-          {links.map((n) => (
-            <a key={`${n.href}-${n.label}`} href={safeHref(n.href)}>{n.label}</a>
-          ))}
-        </span>
-        <span className="px-grow" />
-        <ThemeButton />
-      </nav>
-    </header>
+      )}
+    </div>
   )
 }
 
-function TickerItems({ items, hidden }) {
+function cardMedia(c) {
+  return [c?.card_image, c?.hero_image].find((m) => hasCardMedia(m, c?.name)) || null
+}
+
+// ── Hero + search ───────────────────────────────────────────────────────
+
+function Search({ placeholder }) {
   return (
-    <ul className="hm-tick-list" aria-hidden={hidden ? 'true' : undefined}>
-      {items.map((it) => (
-        <li key={it.slug}>
-          <a href={it.href} tabIndex={hidden ? -1 : undefined}>
-            <b>{it.code}</b>
-            {it.dials.map((d) => (
-              <span key={d.code}>
-                <i>{d.code}</i> {d.value_text} <em>{d.label}</em>
-              </span>
-            ))}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <form className="hp-search" action="/search" method="get" role="search" id="search">
+      <label htmlFor="hp-q" className="hp-sr-only">
+        {placeholder}
+      </label>
+      <div className="hp-search-box">
+        <Ic name="search" />
+        <input
+          id="hp-q"
+          name="q"
+          type="search"
+          placeholder={placeholder}
+          autoComplete="off"
+          enterKeyHint="search"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="hp-sr"
+        />
+        <button type="submit" className="hp-search-go">
+          <span className="hp-sr-only">Search</span>
+          <Ic name="chevron" />
+        </button>
+      </div>
+      <ul id="hp-sr" className="hp-sr" role="listbox" aria-label="Matching studies" hidden />
+    </form>
   )
 }
 
-/** One item per study (see homeTapeItems in home.js). Duplicated for the loop. */
-function Ticker({ section, studies }) {
+function Popular({ title, companies }) {
+  if (!companies.length) return null
+  return (
+    <div className="hp-popular">
+      {hasText(title) && <p className="hp-popular-t">{title}</p>}
+      <ul>
+        {companies.map((c) => (
+          <li key={c.slug}>
+            <a href={studyHref(c.slug)}>{c.name}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function FeatureCard({ hero, study }) {
+  const s = study || {}
+  const headline = pick(hero.headline_override, s.headline, s.card_title, s.name)
+  const href = studyHref(s.slug)
+  if (!headline || !href) return null
+  const media = [hero.image, s.hero_image, s.card_image].find((m) => hasCardMedia(m, s.name)) || null
+  return (
+    <aside className="hp-feature" aria-label={hasText(hero.eyebrow) ? hero.eyebrow : undefined}>
+      <a href={href} className="hp-feature-link">
+        <div className="hp-feature-media">
+          {media ? (
+            <CardImage media={media} alt={media.alt_text || s.name} sizes="(min-width: 1024px) 480px, 0px" />
+          ) : (
+            <DataTile code={pick(s.ticker, s.name)} />
+          )}
+        </div>
+        <div className="hp-feature-body">
+          {hasText(hero.eyebrow) && <p className="hp-eyebrow">{hero.eyebrow}</p>}
+          <p className="hp-feature-h">{headline}</p>
+          {headline !== s.name && <p className="hp-feature-name">{s.name}</p>}
+          {hasText(hero.cta_label) && (
+            <span className="hp-feature-cta">
+              {hero.cta_label} <span aria-hidden="true">→</span>
+            </span>
+          )}
+        </div>
+      </a>
+      {media && <Credits items={[media]} />}
+    </aside>
+  )
+}
+
+function Hero({ hero, featured, popular, showPopular, popularTitle }) {
+  return (
+    <section className="hp-hero" aria-labelledby="hp-h">
+      <div className="hp-hero-main">
+        <p className="hp-brandline">{brandLine()}</p>
+        <h1 id="hp-h">{hero.headline}</h1>
+        {hasText(hero.supporting) && <p className="hp-lede">{hero.supporting}</p>}
+        <Search placeholder={hero.search_placeholder} />
+        {showPopular && <Popular title={popularTitle} companies={popular} />}
+      </div>
+      {featured && <FeatureCard hero={hero} study={featured.company} />}
+    </section>
+  )
+}
+
+// ── Sections ────────────────────────────────────────────────────────────
+
+function NavCards({ cards }) {
+  if (!cards.length) return null
+  return (
+    <nav className="hp-sec hp-cards-sec" aria-label="Sections">
+      <ul className="hp-cards">
+        {cards.map((c) => (
+          <li key={`${c.href}-${c.title}`}>
+            <a className="hp-card" href={safeHref(c.href) || '#'}>
+              <Ic name={c.icon} size={22} />
+              <span className="hp-card-t">{c.title}</span>
+              {hasText(c.subtitle) && <span className="hp-card-s">{c.subtitle}</span>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+// One credit per image, gathered on one quiet line under the section so
+// the rows stay clean (media credits are required wherever an image shows).
+function Credits({ items }) {
+  const list = items.filter((m) => m && hasText(m.credit))
+  if (!list.length) return null
+  return (
+    <p className="hp-credits">
+      Images:{' '}
+      {list.map((m, i) => (
+        <span key={i}>
+          {i > 0 && ', '}
+          <span className="st-credit">{m.credit}</span>
+        </span>
+      ))}
+    </p>
+  )
+}
+
+function LatestStudies({ sec, studies }) {
+  if (!studies.length) return null
+  const media = studies.map(cardMedia)
+  return (
+    <section className="hp-sec hp-latest-sec" aria-labelledby="hp-latest-h">
+      <SectionHead id="hp-latest-h" title={sec.title} more={{ label: sec.more_label, href: '/company' }} />
+      <ol className="hp-latest">
+        {studies.map((c, i) => {
+          const img = media[i]
+          const desc = pick(c.card_summary, c.card_title, c.story_hook)
+          const date = c.updated_at || c.published_at
+          return (
+            <li key={c.slug} className={img ? 'has-img' : undefined}>
+              <a className="hp-row" href={studyHref(c.slug)}>
+                {img && (
+                  <span className="hp-row-img">
+                    <CardImage media={img} alt={hasText(img.alt_text) ? img.alt_text : c.name} sizes="(min-width: 1024px) 380px, 72px" />
+                  </span>
+                )}
+                <span className="hp-row-body">
+                  <span className="hp-row-name">{c.name}</span>
+                  {desc && <span className="hp-row-desc">{desc}</span>}
+                  <span className="hp-row-meta">
+                    {hasText(c.label) && <span className="hp-badge">{c.label}</span>}
+                    {date && <time dateTime={isoDate(date)}>{formatDate(date)}</time>}
+                  </span>
+                </span>
+                <span className="hp-row-go">
+                  <Ic name="chevron" size={18} />
+                </span>
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+      <Credits items={media} />
+    </section>
+  )
+}
+
+function Change({ value }) {
+  const n = toNum(value)
+  if (n == null) return null
+  const txt = `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(2)}%`
+  return <span className={n > 0 ? 'hp-chg is-up' : 'hp-chg'}>{txt}</span>
+}
+
+function MarketOverview({ sec, market }) {
+  const m = market || {}
+  const close = toNum(m.nifty_close)
+  const adv = toNum(m.advances)
+  const dec = toNum(m.declines)
+  const hi = toNum(m.new_52w_highs)
+  const lo = toNum(m.new_52w_lows)
+  const ma = toNum(m.above_ma30w_pct)
+  const fmt = (n, d = 0) => formatNumber(n, { indian: true, decimals: d })
+  const items = [
+    close != null && { k: 'Nifty 50', v: fmt(close, 2), extra: <Change value={m.nifty_change_1d} /> },
+    adv != null && dec != null && { k: 'Advances / declines', v: `${fmt(adv)} / ${fmt(dec)}` },
+    hi != null && lo != null && { k: '52-week highs / lows', v: `${fmt(hi)} / ${fmt(lo)}` },
+    ma != null && { k: 'Stocks above 30-week average', v: `${ma.toFixed(1)}%` },
+  ].filter(Boolean)
+  if (!m.date || !items.length) return null
+  return (
+    <section className="hp-sec hp-market-sec" aria-labelledby="hp-market-h">
+      <SectionHead id="hp-market-h" title={sec.title} more={{ label: sec.more_label, href: sec.more_href }} />
+      <div className="hp-panel">
+        {/* TODO: BSE and Global tabs once there is a data source for them
+            (docs/homepage.md). Until then India (NSE) is the only market. */}
+        <p className="hp-market-tab">
+          <span>India (NSE)</span>
+          <time dateTime={isoDate(m.date)}>As of {formatDate(m.date)} close</time>
+        </p>
+        <dl className="hp-market">
+          {items.map((it) => (
+            <div key={it.k}>
+              <dt>{it.k}</dt>
+              <dd>
+                <span className="hp-num">{it.v}</span>
+                {it.extra}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
+function LibraryMotif() {
+  // Plain decorative motif: stacked pages with a bar chart. No tickers.
+  return (
+    <svg className="hp-lib-motif" viewBox="0 0 160 120" aria-hidden="true" focusable="false">
+      <rect x="38" y="14" width="86" height="100" rx="10" className="m1" />
+      <rect x="26" y="8" width="86" height="100" rx="10" className="m2" />
+      <rect x="14" y="2" width="86" height="100" rx="10" className="m3" />
+      <rect x="28" y="20" width="44" height="6" rx="3" className="m4" />
+      <rect x="28" y="32" width="58" height="4" rx="2" className="m5" />
+      <rect x="28" y="41" width="50" height="4" rx="2" className="m5" />
+      <rect x="30" y="76" width="9" height="14" rx="2" className="m6" />
+      <rect x="44" y="66" width="9" height="24" rx="2" className="m6" />
+      <rect x="58" y="58" width="9" height="32" rx="2" className="m6" />
+      <rect x="72" y="50" width="9" height="40" rx="2" className="m7" />
+    </svg>
+  )
+}
+
+function Library({ lib, count }) {
+  if (!count) return null
+  const media = hasCardMedia(lib.image, lib.title) ? lib.image : null
+  return (
+    <section className="hp-sec" aria-labelledby="hp-lib-h">
+      <div className="hp-lib">
+        <div className="hp-lib-body">
+          <p className="hp-eyebrow">{count === 1 ? '1 study' : `${count} studies`}</p>
+          <h2 id="hp-lib-h">{lib.title}</h2>
+          {hasText(lib.text) && <p>{lib.text}</p>}
+          {safeHref(lib.href) && hasText(lib.button_label) && (
+            <a className="hp-btn" href={safeHref(lib.href)}>
+              {lib.button_label} <span aria-hidden="true">→</span>
+            </a>
+          )}
+        </div>
+        <div className="hp-lib-art">
+          {media ? <CardImage media={media} alt={hasText(media.alt_text) ? media.alt_text : lib.title} sizes="(min-width: 1024px) 420px, 100vw" /> : <LibraryMotif />}
+        </div>
+        {media && <Credits items={[media]} />}
+      </div>
+    </section>
+  )
+}
+
+function Sectors({ sec, sectors }) {
+  if (!sectors.length) return null
+  return (
+    <section className="hp-sec" aria-labelledby="hp-sectors-h">
+      <SectionHead id="hp-sectors-h" title={sec.title} more={{ label: sec.more_label, href: '/company#sectors' }} />
+      <ul className="hp-sectors">
+        {sectors.map((s) => (
+          <li key={s.key}>
+            <a className="hp-sector" href={`/company?sector=${encodeURIComponent(s.key)}`}>
+              <span className="hp-sector-n">{s.name}</span>
+              <span className="hp-sector-c">{s.count === 1 ? '1 study' : `${s.count} studies`}</span>
+            </a>
+          </li>
+        ))}
+        {hasText(sec.more_label) && (
+          <li>
+            <a className="hp-sector hp-sector-more" href="/company#sectors">
+              <span className="hp-sector-n">
+                {sec.more_label} <span aria-hidden="true">→</span>
+              </span>
+            </a>
+          </li>
+        )}
+      </ul>
+    </section>
+  )
+}
+
+function Updates({ sec, items, labels }) {
+  const rows = arr(items)
+    .filter((it) => hasText(it?.title))
+    .slice(0, 5)
+  if (!rows.length) return null
+  const L = { ...UPDATE_KIND_DEFAULTS, ...(labels || {}) }
+  return (
+    <section className="hp-sec" aria-labelledby="updates">
+      <SectionHead id="updates" title={sec.title} more={{ label: sec.more_label, href: sec.more_href }} />
+      <ol className="hp-updates hp-panel">
+        {rows.map((it, i) => {
+          const href = safeHref(it.link_href) || studyHref(it.study_slug)
+          const kind = L[`kind_${it.kind}`]
+          return (
+            <li key={it.id ?? i}>
+              <a href={href || '/company'} className="hp-up">
+                <span className="hp-up-meta">
+                  {it.date && <time dateTime={isoDate(it.date)}>{formatDate(it.date)}</time>}
+                  {hasText(kind) && <span className="hp-badge">{kind}</span>}
+                </span>
+                <span className="hp-up-t">
+                  {hasText(it.study_name) && <strong>{it.study_name}</strong>}
+                  {hasText(it.study_name) && ' — '}
+                  {it.title}
+                </span>
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+// Older sections, kept for admins who add them back to the order.
+function Ticker({ studies }) {
   const items = homeTapeItems(studies)
   if (!items.length) return null
   return (
-    <section className="hm-tick" aria-label={hasText(section?.title) ? section.title : undefined}>
-      {hasText(section?.title) && <p className="hm-tick-title">{section.title}</p>}
-      <div className="hm-tick-view">
-        <div className="hm-tick-track">
-          <TickerItems items={items} />
-          <TickerItems items={items} hidden />
-        </div>
-      </div>
+    <section className="hp-sec hm-tick">
+      <ul className="hm-tick-list">
+        {items.map((it) => (
+          <li key={it.slug}>
+            <a href={it.href}>
+              <b>{it.code}</b>
+              {it.dials.map((d) => (
+                <span key={d.code}>
+                  <i>{d.code}</i> {d.value_text} <em>{d.label}</em>
+                </span>
+              ))}
+            </a>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -118,44 +438,50 @@ function SiteFooter({ footer }) {
   )
 }
 
-export default function HomePage({ site, studies, series, whatsNew, labels, disclaimer }) {
+export default function HomePage({ site, studies, series, whatsNew, labels, disclaimer, market }) {
   const S = site || {}
-  const sec = S['home.sections'] || {}
-  const hero = S['home.hero'] || {}
-  const list = arr(studies).filter((s) => s?.company?.slug).slice().sort(byNewest)
-  const featured = featuredStudy(list, hero)
-  const latestSec = sec.latest_studies || {}
-  const limit = Number(latestSec.limit) > 0 ? Number(latestSec.limit) : 6
-  const latest = list
-    .filter((s) => s !== featured)
-    .slice(0, limit)
-    .map((s) => ({ ...s.company, first_dial: studyDials(s)[0] || null }))
-  const method = sec.method || {}
+  const { order, sec } = homeSections(S['home.sections'])
+  const hero = heroCopy(S['home.hero'])
+  const list = arr(studies).filter((s) => s?.company?.slug && hasText(s.company.name)).slice().sort(byNewest)
+  const featured = featuredStudy(list, S['home.hero'] || {})
+  const limit = Math.min(12, Math.max(3, Number(sec.latest_studies.limit) || 6))
+  const latest = list.slice(0, limit).map((s) => s.company)
+  const popular = popularStudies(list, S['home.popular'])
+  const sectors = studySectors(list)
+  const lib = libraryCopy(S['home.library'])
+
+  const render = {
+    nav_cards: () => <NavCards cards={navCards(S['home.nav_cards'])} />,
+    latest_studies: () => <LatestStudies sec={sec.latest_studies} studies={latest} />,
+    market: () => <MarketOverview sec={sec.market} market={market} />,
+    library: () => <Library lib={lib} count={list.length} />,
+    sectors: () => <Sectors sec={sec.sectors} sectors={sectors} />,
+    whats_new: () => <Updates sec={sec.whats_new} items={whatsNew} labels={labels} />,
+    popular_series: () => <SeriesList title={sec.popular_series.title} series={series} labels={labels} />,
+    value_props: () => <ValuePropStrip items={S['home.value_props']} title={sec.value_props.title} />,
+    ticker: () => <Ticker studies={list} />,
+    method: () =>
+      hasText(sec.method.text) ? (
+        <section className="hp-sec st-section hm-method" aria-labelledby={hasText(sec.method.title) ? 'hm-method-h' : undefined}>
+          {hasText(sec.method.title) && <h2 id="hm-method-h">{sec.method.title}</h2>}
+          <Markdown source={sec.method.text} keyPrefix="method" />
+        </section>
+      ) : null,
+  }
 
   return (
     <StudyLayout lang="en" width="wide">
-      <SiteHeader nav={S['site.nav']} />
-      {shown(sec.ticker) && <Ticker section={sec.ticker} studies={list} />}
-      <div className="wrap hm">
-        {featured && <HomeHero hero={hero} study={featured.company} dials={studyDials(featured)} labels={labels} />}
-        {shown(sec.value_props) && <ValuePropStrip items={S['home.value_props']} title={sec.value_props?.title} />}
-        {shown(latestSec) && (
-          <LatestStudies
-            title={latestSec.title}
-            studies={latest}
-            labels={labels}
-            lead
-            more={{ label: latestSec.more_label, href: '/company' }}
-          />
-        )}
-        {shown(sec.whats_new) && <WhatsNewList title={sec.whats_new?.title} items={whatsNew} labels={labels} />}
-        {shown(sec.popular_series) && <SeriesList title={sec.popular_series?.title} series={series} labels={labels} />}
-        {method.visible !== false && hasText(method.text) && (
-          <section className="st-section hm-method" aria-labelledby={hasText(method.title) ? 'hm-method-h' : undefined}>
-            {hasText(method.title) && <h2 id="hm-method-h">{method.title}</h2>}
-            <Markdown source={method.text} keyPrefix="method" />
-          </section>
-        )}
+      <div className="wrap hp">
+        <Hero hero={hero} featured={featured} popular={popular} showPopular={order.includes('popular')} popularTitle={sec.popular.title} />
+        <div className="hp-body">
+          {order
+            .filter((k) => k !== 'popular' && render[k])
+            .map((k) => (
+              <div key={k} className={`hp-slot hp-slot-${k}`}>
+                {render[k]()}
+              </div>
+            ))}
+        </div>
         <StudyDisclaimer text={disclaimer} />
         <SiteFooter footer={S['site.footer']} />
       </div>

@@ -40,6 +40,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BRAND, applyBrand, applyBrandDeep, brandCss, storageKey } from '../src/brand.js'
 import { minifyCss } from './css-min.mjs'
+import { BOTTOM_NAV, navIconSvg } from '../src/lib/siteNav.js'
 
 // Capitalised wordmark lead, e.g. 'pine' -> 'Pine'.
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -137,6 +138,9 @@ body{min-height:100vh}
 // values as the app: 'dark' | 'sepia'), or, with no saved choice, the OS
 // prefers dark. The markup ships data-theme="sepia" (light) for no-JS.
 const THEME_KEY = storageKey('theme', '-')
+// Visit beacon ids — the same keys as src/lib/trackVisit.js (the app).
+const VISITOR_KEY = storageKey('vid')
+const SESSION_KEY = storageKey('sid')
 const THEME_HEAD_JS = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');if(t==='dark'||(t!=='sepia'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.removeAttribute('data-theme')}catch(e){}})()`
 
 // After the body: theme switch, reading progress, chapter rail, and the
@@ -151,21 +155,54 @@ if(bar&&art){var q=0;var up=function(){q=0;var a=art.getBoundingClientRect(),h=i
 var ls=d.querySelectorAll('.rail a[data-rail]');
 if(ls.length&&IO){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;ls.forEach(function(a){var on=a.getAttribute('data-rail')===e.target.id;a.classList.toggle('is-on',on);if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})})},{rootMargin:'-20% 0px -70% 0px'});ls.forEach(function(a){var el=d.getElementById(a.getAttribute('data-rail'));if(el)io.observe(el)})}
 if(IO&&!rm){var cs=[].slice.call(d.querySelectorAll('.dc,.st-study-card,.st-series-card')).filter(function(c){return c.getBoundingClientRect().top>innerHeight});if(cs.length){var ro=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;e.target.classList.add('rv-in');e.target.classList.remove('rv-wait');ro.unobserve(e.target)})},{rootMargin:'0px 0px -8% 0px'});cs.forEach(function(c){c.classList.add('rv-wait');ro.observe(c)})}}
+var q=d.getElementById('hp-q');
+d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.px-search');if(!a||!q)return;e.preventDefault();q.scrollIntoView({block:'center',behavior:rm?'auto':'smooth'});q.focus({preventScroll:true})});
+if(q&&location.hash==='#search')setTimeout(function(){q.focus()},0);
+try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){d.querySelectorAll('.px-profile').forEach(function(a){a.href='/account'});break}}}catch(_){}
+if(q){var box=d.getElementById('hp-sr'),idx=null,ld=0,act=-1,hits=[];
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var load=function(){if(idx||ld)return;ld=1;fetch('/studies-index.json').then(function(r){return r.json()}).then(function(j){idx=j;if(q.value.trim())show()}).catch(function(){ld=0})};
+var close=function(){box.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant');act=-1};
+var show=function(){var v=q.value.trim(),l=v.toLowerCase();if(!v){close();return}
+hits=idx?idx.map(function(s){var n=s.n.toLowerCase(),t=s.t.toLowerCase(),p=n.indexOf(l)===0||t===l?0:(' '+n).indexOf(' '+l)>=0||t.indexOf(l)===0?1:(n+' '+t+' '+s.s.toLowerCase()).indexOf(l)>=0?2:-1;return[p,s]}).filter(function(x){return x[0]>=0}).sort(function(a,b){return a[0]-b[0]}).slice(0,6).map(function(x){return x[1]}):[];
+var h=hits.map(function(s,i){return'<li role="option" id="hp-o'+i+'" aria-selected="false"><a href="'+esc(s.u)+'"><b>'+esc(s.n)+'</b><span>'+esc([s.t,s.s].filter(Boolean).join(' · '))+'</span></a></li>'}).join('');
+if(idx&&!hits.length)h='<li class="hp-sr-none" role="presentation">No study yet for “'+esc(v)+'”</li>';
+h+='<li class="hp-sr-all" role="option" id="hp-oall" aria-selected="false"><a href="/search?q='+encodeURIComponent(v)+'">Search all listed stocks for “'+esc(v)+'”</a></li>';
+box.innerHTML=h;box.hidden=false;q.setAttribute('aria-expanded','true');act=-1};
+var mark=function(n){var os=box.querySelectorAll('[role=option]');if(!os.length)return;act=(n+os.length)%os.length;os.forEach(function(o,i){o.setAttribute('aria-selected',i===act?'true':'false')});q.setAttribute('aria-activedescendant',os[act].id)};
+q.addEventListener('focus',load);q.addEventListener('input',function(){load();show()});
+q.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();if(box.hidden)show();mark(act+1)}else if(e.key==='ArrowUp'){e.preventDefault();mark(act-1)}else if(e.key==='Escape'){close()}else if(e.key==='Enter'){var os=box.querySelectorAll('[role=option] a'),a=act>=0?os[act]:hits.length?os[0]:null;if(a){e.preventDefault();location.href=a.href}}});
+d.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.hp-search')))close()})}
+var sp=(new URLSearchParams(location.search).get('sector')||'').replace(/[^a-z0-9-]/g,''),g=sp&&d.getElementById('sector-'+sp);
+if(sp||location.hash==='#sectors')d.querySelectorAll('.px-tabs a').forEach(function(a){if(/#sectors$/.test(a.getAttribute('href')))a.setAttribute('aria-current','page');else if(a.getAttribute('href')==='/company')a.removeAttribute('aria-current')});
+if(g){var rd=d.getElementById('dsec-'+sp),nt=d.querySelector('.dsx-note');if(rd)rd.checked=true;
+d.querySelectorAll('.dlead,.dgrid>li').forEach(function(el){if(el.getAttribute('data-sec')!==sp)el.hidden=true});
+g.classList.add('is-on');if(nt){var nm=g.querySelector('h3 a');nt.querySelector('b').textContent=nm?nm.textContent:sp;nt.hidden=false}
+var top=d.querySelector('.dir-sec');if(top)top.scrollIntoView()}
+try{var ls=localStorage,ss=sessionStorage,TV='/.netlify/functions/track-visit';if(!navigator.webdriver&&!/^(localhost|127\\.|\\[::1\\])/.test(location.hostname)){
+var rid=function(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return x.toString(36).padStart(2,'0')}).join('').slice(0,20)},
+vid=function(s,k){try{var v=s.getItem(k);if(!v){v=rid();s.setItem(k,v)}return v}catch(_){return null}},tk;
+for(var i=0;i<ls.length;i++){if(/^sb-.*-auth-token$/.test(ls.key(i))){try{tk=JSON.parse(ls.getItem(ls.key(i))).access_token}catch(_){}break}}
+var bd=JSON.stringify({p:location.pathname+location.search,r:d.referrer,v:vid(ls,'${VISITOR_KEY}'),s:vid(ss,'${SESSION_KEY}'),t:tk,a:'static'});
+if(!(navigator.sendBeacon&&navigator.sendBeacon(TV,new Blob([bd],{type:'text/plain'}))))fetch(TV,{method:'POST',body:bd,keepalive:true}).catch(function(){})}}catch(_){}
 })()`
 
 // Set once the study components are loaded (ThemeButton.jsx rendered to
 // a string), so the string header and the React homepage header share it.
 let THEME_BUTTON = ''
 
-// Site links for the shared header, from site_content 'site.nav' (set in
-// main). The homepage's SiteHeader (HomePage.jsx) draws the same markup.
+// Site links for the desktop header, from site_content 'site.nav' (set in
+// main). Hidden under 768px, where the tab bar (tabBar) takes over.
 let SITE_NAV = []
 const navHref = (h) => (typeof h === 'string' && /^(\/|https?:\/\/)/.test(h) ? h : null)
 
 const trimSlash = (h) => (h.length > 1 ? h.replace(/\/$/, '') : h)
 
 // o.nav: links for a translated page (the English site.nav labels would be
-// wrong there); o.current: href of the link to mark aria-current.
+// wrong there); o.current: href of the link to mark aria-current;
+// o.home: this is the homepage (the search icon jumps to its search box).
+// The profile icon points at /login; the page script swaps it to /account
+// when a signed-in session is cached.
 function topBar(o = {}) {
   const skip = o.skip || 'Skip to content'
   const studies = o.company || '/company'
@@ -178,18 +215,30 @@ function topBar(o = {}) {
     `<a class="px-mark" href="/" aria-label="${BRAND.name} home">${cap(BRAND.wordmark.lead)}<span>${BRAND.wordmark.accent}</span></a>` +
     '<span class="px-links">' +
     links.map((n) => `<a href="${esc(navHref(n.href))}"${cur && trimSlash(n.href) === trimSlash(cur) ? ' aria-current="page"' : ''}>${esc(n.label)}</a>`).join('') +
-    '</span><span class="px-grow"></span>' +
+    '</span><span class="px-grow"></span><span class="px-tools">' +
+    `<a class="px-ic px-search" href="${o.home ? '#search' : '/#search'}" aria-label="Search companies">${navIconSvg('search')}</a>` +
     THEME_BUTTON +
-    '</nav></header>'
+    `<a class="px-ic px-profile" href="/login" aria-label="Your account">${navIconSvg('profile')}</a>` +
+    '</span></nav></header>'
   )
 }
 
-// bar: false leaves out the site top bar (the homepage draws the same
-// header itself, in HomePage.jsx SiteHeader).
+// The mobile tab bar: the same five tabs as the app (src/lib/siteNav.js).
+// tab: the key to mark current ('home' | 'companies' | 'sectors' | …).
+function tabBar(tab) {
+  return (
+    '<nav class="px-tabs" aria-label="Main">' +
+    BOTTOM_NAV.map((t) => `<a href="${t.path}"${t.key === tab ? ' aria-current="page"' : ''}>${navIconSvg(t.key)}<span>${esc(t.label)}</span></a>`).join('') +
+    '</nav>'
+  )
+}
+
+// bar: false leaves out the site top bar and the mobile tab bar; tab: the
+// tab-bar key to mark current.
 // lang: <html lang>; alternates: [{ hreflang, href }] (hreflang links, only
 // when a translated version exists); extraHead: preload + i18n CSS;
 // barOpts: topBar() text and links for a translated page.
-function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body, script, bar = true, lang = 'en', alternates, extraHead = '', barOpts, progress = false }) {
+function documentHtml({ title, description, canonical, robots, og, jsonld, fontsHead, css, body, script, bar = true, lang = 'en', alternates, extraHead = '', barOpts, progress = false, tab = 'companies' }) {
   const meta = [
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -236,7 +285,7 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
     fontsHead +
     extraHead +
     `<style>${CHROME_CSS}${css}</style>` +
-    `</head><body class="study-surface">${progress ? '<div class="px-progress" aria-hidden="true"><span></span></div>' : ''}${bar ? topBar(barOpts) : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>` +
+    `</head><body class="study-surface">${progress ? '<div class="px-progress" aria-hidden="true"><span></span></div>' : ''}${bar ? topBar(barOpts) : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>${bar ? tabBar(tab) : ''}` +
     `<script>${script ? `${script};` : ''}${PAGE_JS}</script></body></html>`
   )
 }
@@ -362,7 +411,7 @@ async function loadLive(withMediaBase) {
   const entries = await Promise.all(Object.entries(tables).map(async ([k, [t, p, load = all]]) => [k, groupBy((await load(t, p)).filter((r) => ids.has(r.study_company_id)), 'study_company_id')]))
   const child = Object.fromEntries(entries)
 
-  const [mediaRows, seriesRows, links, siteRows, whatsNew, translations] = await Promise.all([
+  const [mediaRows, seriesRows, links, siteRows, whatsNew, translations, marketRows] = await Promise.all([
     all('study_media'),
     all('study_series', { is_active: 'eq.true', order: 'sort_order,id' }),
     all('study_company_series', { order: 'series_id' }),
@@ -371,6 +420,7 @@ async function loadLive(withMediaBase) {
       body: JSON.stringify({
         p_keys: [
           'site.labels', 'study.sections', 'site.disclaimer', 'home.sections', 'company.directory', 'home.hero', 'home.value_props', 'site.brand', 'site.nav', 'site.footer',
+          'home.popular', 'home.nav_cards', 'home.library',
           // Translations: the published 'i18n.*' keys (one set per supported language).
           'i18n.languages', ...I18N_SITE_KEYS,
         ],
@@ -380,11 +430,20 @@ async function loadLive(withMediaBase) {
     allIfExists('home_whats_new', { select: '*', order: 'date.desc.nullslast,id', limit: '8' }, rest),
     // Published translations only (RLS returns published rows of public studies).
     allIfExists('study_translations', { status: 'eq.published' }),
+    // Homepage Market Overview: the latest market_internals row. Figures are
+    // as of this build; the daily pipeline's publish commit rebuilds the site
+    // after market_internals updates, and the page prints the as-of date.
+    allIfExists(
+      'market_internals',
+      { select: 'date,nifty_close,nifty_change_1d,advances,declines,new_52w_highs,new_52w_lows,above_ma30w_pct', order: 'date.desc', limit: '1' },
+      rest,
+    ),
   ])
   const media = new Map(mediaRows.map((m) => [m.id, withMediaBase(m, MEDIA_BASE)]))
   const site = Object.fromEntries(siteRows.map((r) => [r.key, r.value]))
   const m0 = (id) => (id ? media.get(id) || null : null)
   if (site['home.hero']) site['home.hero'] = { ...site['home.hero'], image: m0(site['home.hero'].image_id) }
+  if (site['home.library']) site['home.library'] = { ...site['home.library'], image: m0(site['home.library'].image_id) }
 
   const m = (id) => (id ? media.get(id) || null : null)
   const studies = companies.map((c) => {
@@ -413,7 +472,7 @@ async function loadLive(withMediaBase) {
   const counts = new Map()
   for (const l of links) if (ids.has(l.study_company_id)) counts.set(l.series_id, (counts.get(l.series_id) || 0) + 1)
   const series = seriesRows.map((s) => ({ ...s, image: m(s.image_id), study_count: counts.get(s.id) || 0 })).filter((s) => s.study_count > 0)
-  return { studies, series, site, whatsNew, translations: translations.filter((r) => ids.has(r.study_company_id)) }
+  return { studies, series, site, whatsNew, market: marketRows[0] || null, translations: translations.filter((r) => ids.has(r.study_company_id)) }
 }
 
 // ── Data: fixtures (local test) ───────────────────────────────────────
@@ -473,9 +532,11 @@ async function loadFixtures(server) {
       'site.brand': fx.sampleHome.brand,
       'site.nav': fx.sampleHome.nav,
       'site.footer': fx.sampleHome.footer,
+      'home.popular': fx.sampleHome.popular,
       ...fx.sampleI18nSite,
     },
     whatsNew: fx.sampleHome.whatsNew,
+    market: fx.sampleHome.market || null,
     // One study fully translated, one partly (its /ml page must be skipped).
     translations: JSON.parse(readFileSync(resolve(ROOT, 'src/components/study/__fixtures__/sample-translations.json'), 'utf8')),
   }
@@ -555,6 +616,8 @@ try {
   const { createElement } = await import('react')
   const C = await server.ssrLoadModule('/src/components/study/index.js')
   const css = minifyCss(readFileSync(resolve(ROOT, 'src/styles/study.css'), 'utf8'))
+  // Homepage + sector index styles: only on the homepage and /company pages.
+  const homeCss = minifyCss(readFileSync(resolve(ROOT, 'src/styles/home.css'), 'utf8'))
 
   let data
   try {
@@ -573,7 +636,7 @@ try {
     }
     throw Object.assign(new Error('data'), { handled: true })
   }
-  const { studies, series, site, whatsNew = [] } = data
+  const { studies, series, site, whatsNew = [], market = null } = data
   SITE_NAV = Array.isArray(site['site.nav']) ? site['site.nav'] : []
   const labels = site['site.labels'] || undefined
   const sectionTitles = site['study.sections'] || undefined
@@ -815,7 +878,7 @@ try {
     canonical: `${SITE}/company`,
     alternates: dirAlternates,
     fontsHead: fonts.head,
-    css: dirAlternates ? css + i18nCss : css,
+    css: css + homeCss + (dirAlternates ? i18nCss : ''),
     barOpts: { current: true },
     og: { type: 'website', title: dirTitle, image: shareImage(cards[0]?.card_image) || shareImage(cards[0]?.hero_image) },
     jsonld: {
@@ -836,22 +899,25 @@ try {
   // Copy comes from site_content; these defaults only cover keys that are
   // missing or empty, the same pattern as dirTitle / dirIntro above.
   const brand = { name: `${BRAND.name}`, tagline: 'Carefully researched company studies, built from filings.', ...(site['site.brand'] || {}) }
-  const heroSc = { eyebrow: 'Featured study', cta_label: 'Read the study', ...(site['home.hero'] || {}) }
-  const homeSecRaw = site['home.sections'] || {}
-  const homeSections = {
-    ...homeSecRaw,
-    latest_studies: { title: 'Latest studies', more_label: 'All studies', limit: 6, ...(homeSecRaw.latest_studies || {}) },
-  }
+  // Hero, sections, nav cards, library and popular defaults live in
+  // src/components/study/homeConfig.js (shared with the admin preview).
+  const heroSc = C.heroCopy(site['home.hero'])
+  const homeSections = C.homeSections(site['home.sections'])
   const homeSite = {
     'site.brand': brand,
     'site.nav': site['site.nav'] || [],
-    'home.hero': heroSc,
+    'home.hero': site['home.hero'] || {},
     'home.value_props': site['home.value_props'] || [],
-    'home.sections': homeSections,
+    'home.sections': site['home.sections'] || {},
+    'home.popular': site['home.popular'] || [],
+    'home.nav_cards': site['home.nav_cards'] || [],
+    'home.library': site['home.library'] || {},
     'site.footer': site['site.footer'] || {},
   }
+  // Search index for the homepage's study search (fetched on first focus).
+  writeFileSync(resolve(OUT, 'studies-index.json'), JSON.stringify(C.searchIndex(dirStudies)), 'utf8')
   try {
-    const homeBody = renderToStaticMarkup(createElement(C.HomePage, { site: homeSite, studies: dirStudies, series, whatsNew, labels, disclaimer }))
+    const homeBody = renderToStaticMarkup(createElement(C.HomePage, { site: homeSite, studies: dirStudies, series, whatsNew, labels, disclaimer, market }))
     if (!homeBody || (homeBody.match(/<h1[ >]/g) || []).length !== 1) {
       fatal.push(`homepage: rendered without exactly one <h1> (${homeBody?.length ?? 0} bytes)`)
     } else {
@@ -864,8 +930,9 @@ try {
         description: homeDesc,
         canonical: `${SITE}/`,
         fontsHead: fonts.head,
-        css,
-        bar: false,
+        css: css + homeCss,
+        barOpts: { home: true },
+        tab: 'home',
         og: { type: 'website', title: homeTitle, image: homeImage },
         jsonld: {
           '@context': 'https://schema.org',
@@ -873,7 +940,7 @@ try {
             { '@type': 'WebSite', '@id': `${SITE}/#website`, name: brand.name, description: homeDesc, url: `${SITE}/`, publisher: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE } },
             {
               '@type': 'ItemList',
-              name: homeSections.latest_studies.title || brand.name,
+              name: homeSections.sec.latest_studies.title || brand.name,
               itemListElement: dirStudies.map((st, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/company/${encodeURIComponent(st.company.slug)}`, name: st.company.name })),
             },
           ],
@@ -936,7 +1003,7 @@ try {
         ],
         fontsHead: fonts.head,
         extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin>`,
-        css: css + i18nCss,
+        css: css + homeCss + i18nCss,
         barOpts: { current: true, nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
         og: { type: 'website', title, image: shareImage(sorted[0]?.company.card_image) || shareImage(sorted[0]?.company.hero_image) },
         jsonld: {

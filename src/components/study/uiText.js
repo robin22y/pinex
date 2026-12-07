@@ -101,6 +101,11 @@ export const UI_DEFAULTS = {
   study_count_one: '{n} study',
   study_count_many: '{n} studies',
   dir_empty: 'The first studies are on their way.',
+  dir_sectors: 'Browse by sector',
+  dir_showing: 'Showing',
+  dir_show_all: 'Show all studies',
+  sector_count_one: '{n} sector',
+  sector_count_many: '{n} sectors',
   // language switcher, page chrome
   language: 'Language',
   study_page_title: '{name} — Company Study',

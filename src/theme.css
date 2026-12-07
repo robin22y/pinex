@@ -6,7 +6,7 @@
 
    Two themes, switched with <html data-theme>:
      (no attribute)        dark  — near-black #0E0F12
-     data-theme="sepia"    light — warm off-white #FAFAF7
+     data-theme="sepia"    light — near-white #F9FAFB, midnight-navy text
    The light theme keeps the attribute value "sepia" because that is
    what users' saved choice (localStorage `${BRAND.storagePrefix}-theme`)
    and every theme switch already write. The bootstrap in index.html
@@ -161,23 +161,23 @@
 
 /* ── Light (attribute value "sepia", see header) ─────────── */
 [data-theme="sepia"] {
-  --bg-primary:     #FAFAF7;
+  --bg-primary:     #F9FAFB;
   --bg-surface:     #FFFFFF;
-  --bg-elevated:    #F3F2EE;
+  --bg-elevated:    #F2F4F7;
   --bg-overlay:     #ECEBE6;
   --bg-input:       #FFFFFF;
-  --bg-hover:       #F3F2EE;
-  --bg-header:      rgba(250, 250, 247, .8);
-  --scrim:          rgba(26, 26, 23, .35);
+  --bg-hover:       #F2F4F7;
+  --bg-header:      rgba(249, 250, 251, .8);
+  --scrim:          rgba(20, 27, 52, .35);
 
-  --border:         #E6E4DE;
+  --border:         #E4E7EC;
   --border-hover:   #D6D3CB;
-  --border-strong:  #C4C0B6;
+  --border-strong:  #C3C8D2;
 
-  --text-primary:   #1A1A17;
-  --text-secondary: #44433E;
-  --text-muted:     #5C5A53;
-  --text-hint:      #66645C;
+  --text-primary:   #141B34;
+  --text-secondary: #363D55;
+  --text-muted:     #545B70;
+  --text-hint:      #5F6679;
   --text-disabled:  #A8A59C;
 
   --accent:         var(--brand-accent);
@@ -206,12 +206,12 @@
   --chart-5:     #A23E72;
   --chart-neu:   #6E6C66;
   --chart-grid:  #ECEBE6;
-  --chart-axis:  #C4C0B6;
+  --chart-axis:  #C3C8D2;
 
   --skeleton:       #F0EFEA;
   --skeleton-shine: #F8F7F3;
 
-  --shadow-raised:  0 1px 2px rgba(26, 26, 23, .04), 0 8px 24px rgba(26, 26, 23, .08);
+  --shadow-raised:  0 1px 2px rgba(20, 27, 52, .04), 0 8px 24px rgba(20, 27, 52, .08);
 
   color-scheme: light;
 }

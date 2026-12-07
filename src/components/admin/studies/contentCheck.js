@@ -3,6 +3,7 @@
  * Longer phrases are listed first so "strong buy" is reported once, not
  * also as "buy".
  */
+import { HOMEPAGE_BANNED_WORDS } from '../../../lib/bannedWords.js'
 export const FLAGGED_TERMS = ['strong buy', 'target price', 'multibagger', 'undervalued', 'buy', 'sell']
 
 const RE = new RegExp(`\\b(${FLAGGED_TERMS.map((t) => t.replace(/ /g, '\\s+')).join('|')})\\b`, 'gi')
@@ -36,9 +37,13 @@ export function scanFields(obj, fields, prefix = '') {
  * personal names. Names come from VITE_OWNER_NAMES (comma-separated, set in
  * .env / Netlify) so no name is written into the code.
  */
+// The spec's homepage list (src/lib/bannedWords.js, also checked in the
+// build) plus the older price / valuation terms.
 export const HOME_BLOCKED_TERMS = [
   'target prices', 'target price', 'share prices', 'share price', 'market caps', 'market cap',
-  'valuations', 'valuation', 'buying', 'selling', 'buys', 'sells', 'buy', 'sell',
+  'valuations', 'valuation', 'buying', 'selling', 'buys', 'sells',
+  ...HOMEPAGE_BANNED_WORDS,
+  'signals', 'targets', 'ratings', 'recommendations', 'entries', 'holds',
 ]
 
 export const OWNER_NAMES = String(import.meta.env.VITE_OWNER_NAMES || '')

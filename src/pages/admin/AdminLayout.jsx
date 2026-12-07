@@ -37,6 +37,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/admin',                   label: 'Dashboard',       icon: 'ti-layout-dashboard', end: true },
       { to: '/admin/stats',             label: 'Stats',           icon: 'ti-chart-dots' },
+      { to: '/admin/visits',            label: 'Visits',          icon: 'ti-eye' },
     ],
   },
   {

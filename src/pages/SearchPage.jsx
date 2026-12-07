@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Fuse from 'fuse.js'
 import { C } from '../styles/tokens'
 import StagePill from '../components/StagePill'
@@ -8,7 +8,10 @@ import { BRAND } from '../brand.js'
 
 export default function SearchPage() {
   const navigate = useNavigate()
-  const [search, setSearch] = useState('')
+  // /search?q=… — the homepage's "Search all listed stocks" row and its
+  // no-JS form both land here with the query filled in.
+  const [params] = useSearchParams()
+  const [search, setSearch] = useState(() => (params.get('q') || '').slice(0, 80))
   const [results, setResults] = useState([])
   const [recentSearches, setRecentSearches] = useState([])
   const [allStocks, setAllStocks] = useState([])
@@ -121,7 +124,8 @@ export default function SearchPage() {
           })),
         )
       })
-  }, [search])
+    // allStocks: re-run once the index loads, for a query from ?q=.
+  }, [search, allStocks])
 
   // Auto-focus input
   useEffect(() => {

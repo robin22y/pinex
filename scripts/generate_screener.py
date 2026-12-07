@@ -23,6 +23,7 @@ Reads price_data (is_latest) + companies. Writes nothing to the database.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -34,6 +35,107 @@ import brand  # noqa: E402  (name / url read from src/brand.js)
 OUT_DIR = Path(__file__).resolve().parent.parent / "static_build"
 HTML_FILE = OUT_DIR / "quickscanner.html"
 JSON_FILE = OUT_DIR / "screener.json"
+
+# ── Site chrome: the same header and mobile tab bar as the static pages ──
+# The five tabs and their icons are read from src/lib/siteNav.js (the
+# list BottomNav.jsx and prerender_studies.mjs draw), so the screener
+# cannot drift from the rest of the site. Desktop links come from the
+# published site_content 'site.nav' (as on the study pages), with
+# DEFAULT_SITE_NAV if that cannot be read.
+_SITE_NAV_JS = (Path(__file__).resolve().parent.parent / "src" / "lib" / "siteNav.js").read_text(encoding="utf-8")
+BOTTOM_NAV = [
+    {"key": k, "label": l, "path": p}
+    for k, l, p in re.findall(
+        r"\{\s*key:\s*'([^']+)',\s*label:\s*'([^']+)',\s*path:\s*'([^']+)'",
+        _SITE_NAV_JS.split("export const BOTTOM_NAV", 1)[1].split("]", 1)[0])
+]
+NAV_ICON_PATHS = dict(re.findall(r"^\s*(\w+):\s*'(<[^']*)',$", _SITE_NAV_JS, re.M))
+if len(BOTTOM_NAV) != 5 or not all(t["key"] in NAV_ICON_PATHS for t in BOTTOM_NAV):
+    raise RuntimeError("generate_screener.py: could not read BOTTOM_NAV / NAV_ICON_PATHS from src/lib/siteNav.js")
+
+
+def nav_icon(name, size=20):
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" '
+            'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            f"{NAV_ICON_PATHS[name]}</svg>")
+
+
+DEFAULT_SITE_NAV = [
+    {"label": "Companies", "href": "/company"},
+    {"label": "Screens", "href": "/quickscanner"},
+    {"label": "Market Cycles", "href": "/pulse"},
+    {"label": "Insights", "href": "/learn"},
+]
+
+
+def fetch_site_nav():
+    """Published site_content 'site.nav' — the study pages' header links."""
+    try:
+        res = supabase.rpc("site_content_published", {"p_keys": ["site.nav"]}).execute()
+        rows = res.data or []
+        val = next((r.get("value") for r in rows if r.get("key") == "site.nav"), None)
+        links = [n for n in (val or []) if isinstance(n, dict) and n.get("visible") is not False
+                 and n.get("label") and re.match(r"^(/|https?://)", str(n.get("href") or ""))]
+        return links or DEFAULT_SITE_NAV
+    except Exception as e:  # noqa: BLE001 — the page still builds with defaults
+        print(f"  site.nav not read ({e}); using defaults")
+        return DEFAULT_SITE_NAV
+
+
+# Theme: same key and values as index.html and the study pages —
+# 'sepia' = light (the default), 'dark' = dark, unset = follow the OS.
+THEME_KEY = f"{brand.STORAGE_PREFIX}-theme"
+THEME_HEAD_JS = (
+    "(function(){try{var t=localStorage.getItem('" + THEME_KEY + "');"
+    "if(t==='dark'||(t!=='sepia'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))"
+    "document.documentElement.removeAttribute('data-theme')}catch(e){}})()"
+)
+THEME_JS = (
+    "(function(){var d=document,r=d.documentElement,K='" + THEME_KEY + "';"
+    "function dark(){return r.getAttribute('data-theme')!=='sepia'}"
+    "function sync(){d.querySelectorAll('.th').forEach(function(b){b.setAttribute('aria-pressed',dark()?'true':'false')})}"
+    "d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.th');if(!b)return;"
+    "var nd=!dark();if(nd)r.removeAttribute('data-theme');else r.setAttribute('data-theme','sepia');"
+    "try{localStorage.setItem(K,nd?'dark':'sepia')}catch(_){}sync()});sync();"
+    "try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){"
+    "var a=d.querySelector('.pf');if(a)a.href='/account';break}}}catch(_){}})()"
+)
+THEME_BTN = (
+    '<button type="button" class="th" aria-label="Dark mode" aria-pressed="false">'
+    '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+    '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>'
+)
+
+
+CUR = ' aria-current="page"'
+
+
+def top_bar(links):
+    a = "".join(
+        f'<a href="{esc(n["href"])}"{CUR if n["href"].rstrip("/") == "/quickscanner" else ""}>{esc(n["label"])}</a>'
+        for n in links)
+    return (
+        '<header class="hd"><nav aria-label="Site">'
+        f'<a class="mk" href="/" aria-label="{esc(brand.NAME)} home">{esc(brand.WORDMARK_LEAD)}<span>{esc(brand.WORDMARK_ACCENT)}</span></a>'
+        f'<span class="ln">{a}</span><span class="grow"></span><span class="tools">'
+        f'<a class="ic" href="/#search" aria-label="Search companies">{nav_icon("search")}</a>'
+        f"{THEME_BTN}"
+        f'<a class="ic pf" href="/login" aria-label="Your account">{nav_icon("profile")}</a>'
+        "</span></nav></header>\n"
+    )
+
+
+def tab_bar():
+    return (
+        '<nav class="tabs" aria-label="Main">'
+        + "".join(
+            f'<a href="{t["path"]}"{CUR if t["key"] == "screens" else ""}>'
+            f'{nav_icon(t["key"])}<span>{esc(t["label"])}</span></a>'
+            for t in BOTTOM_NAV)
+        + "</nav>\n"
+    )
 
 # A month is ~21 trading sessions, not 30 — 30 would count days the
 # exchange was shut.
@@ -210,20 +312,35 @@ def counts(rows) -> dict[str, int]:
 # the page is a classification, not advice.
 CSS = """*{margin:0;padding:0;box-sizing:border-box}
 :root{
- --bg:#0d0f11;--surface:#14171a;--line:#1e2226;--line-soft:#191c1f;
- --ink:#e8eaed;--ink-2:#9aa0a6;--ink-3:#6b7075;
- --accent:#6ea882;
- --s0:#6e8ca8;--s1:#8a9a6b;--s2:#a89060;--s3:#9c7a86;--sU:#5c6166;
- --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
- --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+ /* Light (default) — mirrors src/theme.css [data-theme="sepia"]: navy
+    ink on white, the brand accent from src/brand.js (BRAND_ACCENT). */
+ --bg:#F9FAFB;--surface:#FFFFFF;--raised:#F2F4F7;--line:#E4E7EC;--line-soft:#EEF0F3;
+ --ink:#141B34;--ink-2:#363D55;--ink-3:#545B70;
+ --accent:%(accent_light)s;--on-accent:%(on_light)s;
+ --header:rgba(249,250,251,.85);
+ --s0:#2A5A88;--s1:#1D7348;--s2:#855600;--s3:#B23A2E;--sU:#5F6679;
+ --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+ color-scheme:light}
+:root:not([data-theme="sepia"]){
+ /* Dark — mirrors src/theme.css :root. */
+ --bg:#0E0F12;--surface:#15171B;--raised:#1B1E23;--line:#25282E;--line-soft:#1D2025;
+ --ink:#ECEBE6;--ink-2:#B8B6AF;--ink-3:#9C9A92;
+ --accent:%(accent_dark)s;--on-accent:%(on_dark)s;
+ --header:rgba(14,15,18,.8);
+ --s0:#7FAEDC;--s1:#5CB88A;--s2:#D8A64E;--s3:#E58078;--sU:#8A8F98;
+ color-scheme:dark}
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;
+ font-display:swap;src:url(/fonts/inter-latin-wght-normal.woff2) format("woff2");
+ unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 body{background:var(--bg);color:var(--ink);font:13px/1.4 var(--sans);
  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .wrap{max-width:760px;margin:0 auto}
-header{display:flex;justify-content:space-between;align-items:baseline;
- gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
-header b{font-size:14px;font-weight:600;letter-spacing:-.01em}
-header time{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
-.bar{position:sticky;top:0;z-index:20;background:var(--bg);
+.ph{display:flex;justify-content:space-between;align-items:baseline;
+ gap:12px;padding:16px 14px 12px;border-bottom:1px solid var(--line)}
+.ph h1{font:650 20px/1.2 var(--sans);letter-spacing:-.02em}
+.ph time{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.bar{position:sticky;top:52px;z-index:20;background:var(--bg);
  border-bottom:1px solid var(--line);padding:8px 14px;
  display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .bar .chain{flex:1;min-width:0;font-size:11.5px;color:var(--ink-2);
@@ -249,7 +366,7 @@ header time{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
    Selection INVERTS the fill. No checkbox chrome at all: the input is
    removed from the flow entirely and the pill itself is the control. */
 .chip{display:inline-flex;align-items:center;gap:5px;min-height:44px;
- padding:0 10px;border:1px solid var(--line);border-radius:2px;
+ padding:0 12px;border:1px solid var(--line);border-radius:999px;
  background:var(--surface);cursor:pointer;font-size:12px;color:var(--ink-2);
  user-select:none;white-space:nowrap}
 .chip em{font-style:normal;font-family:var(--mono);font-size:10.5px;
@@ -278,40 +395,56 @@ header time{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
 .r2 u{flex-shrink:0;color:var(--ink-3)}
 .s0{color:var(--s0)}.s1{color:var(--s1)}.s2{color:var(--s2)}
 .s3{color:var(--s3)}.sU{color:var(--sU)}
-/* NAVIGATION. The rebuild dropped both bars, leaving no way off this
-   page except the browser back button. Mirrors src/components/BottomNav.jsx
-   and DesktopSidebar.jsx — this page is served outside React, so it
-   renders its own copy and the two must be kept in step by hand. */
-.tabs{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;
- background:var(--surface);border-top:1px solid var(--line);
- padding-bottom:env(safe-area-inset-bottom)}
-.tabs a{flex:1;display:flex;align-items:center;justify-content:center;
- min-height:52px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;
- color:var(--ink-3);text-decoration:none;
- border-right:1px solid var(--line-soft)}
-.tabs a:last-child{border-right:0}
-.tabs a.cur{color:var(--accent)}
-.side{display:none}
-/* Clears the fixed bar so nothing can ever sit on the disclaimer.
-   56px, not 52: the tabs are 52px of link plus a 1px top border, and a
-   52px reserve left the footer's last pixel under the bar. Measured at
-   390px — footer bottom 792 against nav top 791. */
-body{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
-@media(min-width:1024px){
+/* SITE CHROME — the same header and mobile tab bar as the homepage and
+   study pages (.px-bar / .px-tabs in src/styles/study.css): wordmark,
+   site.nav links from 768px, search / theme / profile icons; under 768px
+   the five tabs from src/lib/siteNav.js. */
+.hd{position:sticky;top:0;z-index:40;background:var(--header);
+ -webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px);
+ border-bottom:1px solid var(--line)}
+.hd nav{max-width:1200px;margin:0 auto;height:52px;padding:0 16px;display:flex;
+ align-items:center;gap:8px}
+.hd .mk{flex:none;display:inline-flex;align-items:center;min-height:44px;
+ font:700 19px/1 var(--sans);letter-spacing:-.03em;color:var(--ink);text-decoration:none}
+.hd .mk span{color:var(--accent)}
+.hd .ln{display:none}
+.hd .grow{flex:1}
+.hd .tools{display:flex;align-items:center;gap:2px;margin-right:-6px}
+.ic,.th{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;
+ justify-content:center;border:0;border-radius:8px;background:transparent;
+ color:var(--ink-2);cursor:pointer;text-decoration:none}
+.ic:hover,.th:hover{background:var(--raised);color:var(--ink)}
+.ic svg{width:20px;height:20px}.th svg{width:18px;height:18px}
+.th .i-moon{display:none}
+:root:not([data-theme="sepia"]) .th .i-sun{display:none}
+:root:not([data-theme="sepia"]) .th .i-moon{display:block}
+.hd a:focus-visible,.th:focus-visible,.tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:45;display:flex;
+ height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
+ background:var(--header);-webkit-backdrop-filter:saturate(180%) blur(12px);
+ backdrop-filter:saturate(180%) blur(12px);border-top:1px solid var(--line)}
+.tabs a{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:4px;min-height:44px;font:500 11px/1 var(--sans);
+ color:var(--ink-3);text-decoration:none}
+.tabs a svg{width:22px;height:22px}
+.tabs a[aria-current="page"]{color:var(--accent);font-weight:600}
+.tabs a[aria-current="page"]::before{content:'';position:absolute;top:0;left:50%;
+ width:28px;height:2px;margin-left:-14px;border-radius:0 0 2px 2px;background:var(--accent)}
+/* Clears the fixed tab bar so nothing sits under it. */
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+@media(min-width:768px){
  .tabs{display:none}
- body{padding-bottom:0;padding-left:212px}
- .side{display:block;position:fixed;top:0;left:0;bottom:0;width:212px;
-  background:var(--surface);border-right:1px solid var(--line);
-  overflow-y:auto;z-index:30;padding:16px 0}
- .side b{display:block;padding:0 16px 12px;font-size:14px;font-weight:600;
-  border-bottom:1px solid var(--line);margin-bottom:8px}
- .side a{display:block;padding:0 16px;min-height:44px;display:flex;
-  align-items:center;font-size:14px;color:var(--ink-2);text-decoration:none;
-  border-left:2px solid transparent}
- .side a:hover{color:var(--ink);background:var(--line-soft)}
- .side a.cur{color:var(--ink);border-left-color:var(--accent)}
- .side hr{border:0;border-top:1px solid var(--line);margin:8px 16px}
+ body{padding-bottom:0}
+ .hd nav{height:56px;padding:0 32px;gap:24px}
+ .hd .ln{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+ .hd .ln a{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:8px;
+  font:500 14px/1 var(--sans);color:var(--ink-2);text-decoration:none;white-space:nowrap}
+ .hd .ln a:hover{color:var(--ink);background:var(--raised)}
+ .hd .ln a[aria-current="page"]{color:var(--ink);background:var(--raised);font-weight:600}
+ .hd .grow{display:none}
+ .ic,.th{width:40px;height:40px}
 }
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #msg,.empty{padding:24px 14px;font-size:12.5px;color:var(--ink-2);
  line-height:1.7}
 .empty b{color:var(--ink);font-weight:600}
@@ -325,6 +458,7 @@ footer p+p{margin-top:8px}
     which left the block looking stranded beside the sidebar. */
  .wrap{max-width:1000px}
  .chips{padding:0 16px}
+ .bar{top:56px}
 }"""
 
 DISCLAIMER = [
@@ -458,7 +592,7 @@ def esc(s):
             .replace(">", "&gt;"))
 
 
-def build_html(as_of, c):
+def build_html(as_of, c, site_nav=None):
     def box(fid, label, group, value, count):
         return (f'<label class="chip"><input type="checkbox" id="{fid}" '
                 f'data-g="{group}" data-v="{value}">'
@@ -491,15 +625,24 @@ def build_html(as_of, c):
         date_txt = f"{int(d)} {months[int(m) - 1]} {y}"
 
     disclaimer = "".join(f"<p>{esc(p)}</p>" for p in DISCLAIMER)
+    # Placeholders swapped by hand, not %: the CSS is full of literal %.
+    css = CSS
+    for k, v in {"accent_light": brand.ACCENT_LIGHT, "on_light": brand.ACCENT_ON_LIGHT,
+                 "accent_dark": brand.ACCENT_DARK, "on_dark": brand.ACCENT_ON_DARK}.items():
+        css = css.replace(f"%({k})s", v)
 
     return (
-        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<!doctype html>\n<html lang="en" data-theme="sepia">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+        f"<script>{THEME_HEAD_JS}</script>\n"
+        f'<meta name="theme-color" content="{esc(brand.THEME_COLOR)}">\n'
         f'<link rel="canonical" href="{esc(brand.URL)}/quickscanner">\n'
-        f"<title>{esc(brand.NAME)} Screener</title>\n"
-        f"<style>{CSS}</style>\n</head>\n<body>\n"
-        '<div class="wrap">\n'
-        f"<header><b>{esc(brand.NAME)} Screener</b><time>{esc(date_txt)}</time></header>\n"
+        f"<title>Screener · {esc(brand.NAME)}</title>\n"
+        '<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n'
+        f"<style>{css}</style>\n</head>\n<body>\n"
+        f"{top_bar(site_nav or DEFAULT_SITE_NAV)}"
+        '<main class="wrap" id="main">\n'
+        f'<div class="ph"><h1>Screener</h1><time>{esc(date_txt)}</time></div>\n'
         # ONE bar, ONE button. Chain, live count and Clear on the first
         # line; the button below it so a long chain cannot squeeze it.
         '<div class="bar">'
@@ -521,25 +664,9 @@ def build_html(as_of, c):
         '<p id="msg">Loading the stock list…</p>\n'
         '<div id="list"></div>\n'
         f"<footer>{disclaimer}</footer>\n"
-        "</div>\n"
-        # Nav — mirrors BottomNav.jsx and DesktopSidebar.jsx. This page is
-        # served outside React, so it renders its own copy; the two have to
-        # be kept in step by hand and nothing enforces it.
-        '<nav class="side" aria-label="Sections">'
-        f"<b>{esc(brand.NAME)}</b>"
-        '<a href="/pulse">Health</a><a href="/home">Today</a><hr>'
-        '<a href="/home?tab=sectors">Sectors</a>'
-        '<a class="cur" aria-current="page" href="/quickscanner">Screener</a>'
-        '<a href="/heatmap">Heatmap</a><hr>'
-        '<a href="/dashboard">Watchlist</a><a href="/journal">Journal</a>'
-        '<a href="/learn">Learn</a><a href="/profile">Profile</a>'
-        "</nav>\n"
-        '<nav class="tabs" aria-label="Sections">'
-        '<a href="/home">Today</a><a href="/pulse">Health</a>'
-        '<a class="cur" aria-current="page" href="/quickscanner">Screener</a>'
-        '<a href="/journal">Journal</a><a href="/profile">Profile</a>'
-        "</nav>\n"
-        f"<script>{script}</script>\n</body>\n</html>\n"
+        "</main>\n"
+        f"{tab_bar()}"
+        f"<script>{script}</script>\n<script>{THEME_JS}</script>\n</body>\n</html>\n"
     )
 
 
@@ -555,7 +682,7 @@ def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(rows, separators=(",", ":"), ensure_ascii=False)
     JSON_FILE.write_text(payload, encoding="utf-8")
-    html = build_html(as_of, c)
+    html = build_html(as_of, c, fetch_site_nav())
     HTML_FILE.write_text(html, encoding="utf-8")
 
     print(f"\n  universe {len(rows):,} rows   as of {as_of}")
