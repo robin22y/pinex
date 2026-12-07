@@ -921,7 +921,7 @@ export default function HomepageTab() {
             </fieldset>
             <fieldset className="sa-fieldset">
               <legend>Market overview</legend>
-              <p className="sa-help">Latest NSE figures from market_internals, as of the last site build. Hidden when there is no data.</p>
+              <p className="sa-help">Latest NSE figures (market_internals) and US/UK advances and declines (global_breadth), as of the last site build. Each market hides when it has no data.</p>
               <div className="sa-grid2">
                 <Field label="Heading">
                   <input className="sa-input" value={sec.market.title} placeholder={SECTION_DEFAULTS.market.title} onChange={(e) => setSec('market', { title: e.target.value })} />
@@ -1033,6 +1033,7 @@ export default function HomepageTab() {
                 series={preview.series}
                 whatsNew={preview.whatsNew}
                 market={preview.market}
+                breadth={preview.breadth}
                 labels={labels}
                 disclaimer={values['site.disclaimer'].text}
               />

@@ -47,20 +47,27 @@ Values saved in `site_content` always win. The defaults below only fill keys tha
 
 The brand line under the logo is `BRAND.tagline` in `src/brand.js`.
 
-A section with no data hides itself: no studies, no `market_internals` row, no sectors, or no updates.
+A section with no data hides itself: no studies, no market data (no `market_internals` row and no `global_breadth` rows), no sectors, or no updates.
 
 ## Market Overview
 
-The overview reads the newest `market_internals` row when the site is built. It shows India (NSE) only:
+The overview is read when the site is built. It has one panel per market, each with its own "As of … close" date, because the markets do not close on the same day. A market with no data is left out; the section hides only when all three are empty.
+
+**India (NSE)**: the newest `market_internals` row:
 
 - the Nifty 50 close and its 1-day change;
 - advances and declines;
 - 52-week highs and lows;
 - the share of stocks above their 30-week average.
 
-The figures refresh with each build. `daily.yml` step (12) commits the screener files after the data update, and that commit triggers the Netlify rebuild.
+These figures refresh with each build. `daily.yml` step (12) commits the screener files after the data update, and that commit triggers the Netlify rebuild.
 
-TODO: add BSE and Global tabs when a source table exists. The component (`MarketOverview` in `HomePage.jsx`) is written as one panel per market.
+**United States · S&P 500 members** and **United Kingdom · FTSE 350 members**: the newest `global_breadth` row per market (`scripts/sql/global_breadth.sql`, public read). Breadth only: advances / declines, unchanged, and the advance/decline ratio (left out when there were no declines). There are no index levels. Numbers use western digit grouping. A footnote under each panel says how a stock is counted.
+
+- **Table:** one row per market (`US_SP500`, `UK_FTSE350`) per trading day: `universe`, `advances`, `declines`, `unchanged`, `net_advances` (generated) and `ad_ratio`.
+- **Source:** `scripts/fetch_global_breadth.py`. Index members come from Wikipedia: the S&P 500 list, plus the FTSE 100 and FTSE 250 lists for the FTSE 350. Daily closes come from yfinance. A stock advances when it closes above the previous trading day's close. A day is written only after its market has closed and when at least 80% of members have both closes.
+- **Schedule:** `.github/workflows/global_breadth.yml`, at 22:15 UTC Monday to Friday, after the US close. Rows are upserted on (market, trade_date), so a re-run or a manual run with `days` is safe.
+- **Rebuild:** the last step pings the Netlify build hook in the `NETLIFY_BUILD_HOOK_URL` secret, so new rows appear on the homepage that night. Without the secret they appear at the next build.
 
 ## Banned words
 

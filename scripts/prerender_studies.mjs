@@ -41,6 +41,7 @@ import { fileURLToPath } from 'node:url'
 import { BRAND, applyBrand, applyBrandDeep, brandCss, storageKey } from '../src/brand.js'
 import { minifyCss } from './css-min.mjs'
 import { BOTTOM_NAV, navIconSvg } from '../src/lib/siteNav.js'
+import { BREADTH_QUERY, latestBreadth } from '../src/components/study/breadth.js'
 
 // Capitalised wordmark lead, e.g. 'pine' -> 'Pine'.
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -358,6 +359,7 @@ const MIGRATION_FOR = {
   study_dials: ['studies_v9_dials.sql', 'Dials are generated from the data'],
   home_whats_new: ['studies_v4_site_content.sql', "The homepage What's new list is skipped"],
   study_translations: ['studies_v10_i18n.sql', 'No translated pages are built'],
+  global_breadth: ['global_breadth.sql', 'The US and UK Market Overview panels are hidden'],
 }
 async function allIfExists(table, params = {}, load = all) {
   try {
@@ -409,7 +411,7 @@ async function loadLive(withMediaBase) {
   const entries = await Promise.all(Object.entries(tables).map(async ([k, [t, p, load = all]]) => [k, groupBy((await load(t, p)).filter((r) => ids.has(r.study_company_id)), 'study_company_id')]))
   const child = Object.fromEntries(entries)
 
-  const [mediaRows, seriesRows, links, siteRows, whatsNew, translations, marketRows] = await Promise.all([
+  const [mediaRows, seriesRows, links, siteRows, whatsNew, translations, marketRows, breadthRows] = await Promise.all([
     all('study_media'),
     all('study_series', { is_active: 'eq.true', order: 'sort_order,id' }),
     all('study_company_series', { order: 'series_id' }),
@@ -436,6 +438,10 @@ async function loadLive(withMediaBase) {
       { select: 'date,nifty_close,nifty_change_1d,advances,declines,new_52w_highs,new_52w_lows,above_ma30w_pct', order: 'date.desc', limit: '1' },
       rest,
     ),
+    // Market Overview US / UK panels: the newest global_breadth row per
+    // market (filled nightly by scripts/fetch_global_breadth.py). A missing
+    // table just hides those panels.
+    allIfExists('global_breadth', BREADTH_QUERY, rest),
   ])
   const media = new Map(mediaRows.map((m) => [m.id, withMediaBase(m, MEDIA_BASE)]))
   const site = Object.fromEntries(siteRows.map((r) => [r.key, r.value]))
@@ -470,7 +476,7 @@ async function loadLive(withMediaBase) {
   const counts = new Map()
   for (const l of links) if (ids.has(l.study_company_id)) counts.set(l.series_id, (counts.get(l.series_id) || 0) + 1)
   const series = seriesRows.map((s) => ({ ...s, image: m(s.image_id), study_count: counts.get(s.id) || 0 })).filter((s) => s.study_count > 0)
-  return { studies, series, site, whatsNew, market: marketRows[0] || null, translations: translations.filter((r) => ids.has(r.study_company_id)) }
+  return { studies, series, site, whatsNew, market: marketRows[0] || null, breadth: latestBreadth(breadthRows), translations: translations.filter((r) => ids.has(r.study_company_id)) }
 }
 
 // ── Data: fixtures (local test) ───────────────────────────────────────
@@ -535,6 +541,7 @@ async function loadFixtures(server) {
     },
     whatsNew: fx.sampleHome.whatsNew,
     market: fx.sampleHome.market || null,
+    breadth: latestBreadth(fx.sampleHome.breadth || []),
     // One study fully translated, one partly (its /ml page must be skipped).
     translations: JSON.parse(readFileSync(resolve(ROOT, 'src/components/study/__fixtures__/sample-translations.json'), 'utf8')),
   }
@@ -634,7 +641,7 @@ try {
     }
     throw Object.assign(new Error('data'), { handled: true })
   }
-  const { studies, series, site, whatsNew = [], market = null } = data
+  const { studies, series, site, whatsNew = [], market = null, breadth = latestBreadth([]) } = data
   SITE_NAV = Array.isArray(site['site.nav']) ? site['site.nav'] : []
   const labels = site['site.labels'] || undefined
   const sectionTitles = site['study.sections'] || undefined
@@ -915,7 +922,7 @@ try {
   // Search index for the homepage's study search (fetched on first focus).
   writeFileSync(resolve(OUT, 'studies-index.json'), JSON.stringify(C.searchIndex(dirStudies)), 'utf8')
   try {
-    const homeBody = renderToStaticMarkup(createElement(C.HomePage, { site: homeSite, studies: dirStudies, series, whatsNew, labels, disclaimer, market }))
+    const homeBody = renderToStaticMarkup(createElement(C.HomePage, { site: homeSite, studies: dirStudies, series, whatsNew, labels, disclaimer, market, breadth }))
     if (!homeBody || (homeBody.match(/<h1[ >]/g) || []).length !== 1) {
       fatal.push(`homepage: rendered without exactly one <h1> (${homeBody?.length ?? 0} bytes)`)
     } else {

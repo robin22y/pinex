@@ -8,6 +8,7 @@
  */
 import { supabase } from '../../../lib/supabase'
 import { withMediaBase } from '../../study/media.js'
+import { latestBreadth } from '../../study/breadth.js'
 
 export const BUCKET = 'study-media'
 export const MEDIA_BASE = `${String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')}/storage/v1/object/public/${BUCKET}/`
@@ -677,7 +678,7 @@ export async function loadHomePreviewData() {
     )
   ).filter(Boolean)
   const ids = new Set(published.map((s) => s.id))
-  const [ser, links, wn, mk] = await Promise.all([
+  const [ser, links, wn, mk, gb] = await Promise.all([
     wrap('Loading series', supabase.from('study_series').select('*').eq('is_active', true).order('sort_order')),
     wrap('Loading series links', supabase.from('study_company_series').select('series_id, study_company_id')),
     wrap("Loading what's new", supabase.from('home_whats_new').select('*').order('date', { ascending: false, nullsFirst: false }).limit(8)),
@@ -691,6 +692,9 @@ export async function loadHomePreviewData() {
         .order('date', { ascending: false })
         .limit(1),
     ),
+    // US / UK panels: the newest global_breadth row per market. Optional
+    // like the market read: an error just hides those panels.
+    wrap('Loading global breadth', supabase.from('global_breadth').select('*').order('trade_date', { ascending: false }).limit(10)),
   ])
   for (const r of [ser, links]) if (r.error) errors.push(r.error)
   // home_whats_new is optional: a missing view shows as an empty list.
@@ -702,7 +706,7 @@ export async function loadHomePreviewData() {
   const series = seriesRows
     .map((s) => ({ ...s, image: (s.image_id && media.get(s.image_id)) || null, study_count: counts.get(s.id) || 0 }))
     .filter((s) => s.study_count > 0)
-  return { data: { studies, series, whatsNew: wn.data || [], market: mk.data?.[0] || null }, error: errors.length ? errors.join('\n') : null }
+  return { data: { studies, series, whatsNew: wn.data || [], market: mk.data?.[0] || null, breadth: latestBreadth(gb.data) }, error: errors.length ? errors.join('\n') : null }
 }
 
 // ── Translations (scripts/sql/studies_v10_i18n.sql) ────────────────────

@@ -511,6 +511,12 @@ export const sampleHome = {
   // Fixture figures for the Market Overview (local tests only, never built
   // into the live site: the live build reads market_internals).
   market: { date: '2026-12-04', nifty_close: 25648.5, nifty_change_1d: 0.2, advances: 843, declines: 1254, new_52w_highs: 31, new_52w_lows: 64, above_ma30w_pct: 33.6 },
+  // Fixture global_breadth rows (any order; the newest per market is shown).
+  breadth: [
+    { market: 'US_SP500', trade_date: '2026-12-03', universe: 503, advances: 250, declines: 249, unchanged: 4, net_advances: 1, ad_ratio: 1.0 },
+    { market: 'US_SP500', trade_date: '2026-12-05', universe: 503, advances: 279, declines: 223, unchanged: 1, net_advances: 56, ad_ratio: 1.25 },
+    { market: 'UK_FTSE350', trade_date: '2026-12-04', universe: 350, advances: 163, declines: 169, unchanged: 18, net_advances: -6, ad_ratio: 0.96 },
+  ],
   popular: ['example-materials'],
   studies: [
     { ...sampleStudyInr.company, read_time_minutes: 9, card_image: mediaProduct },

@@ -31,6 +31,7 @@ import react from '@vitejs/plugin-react'
 import { minifyCss } from './css-min.mjs'
 import { bannedWordRe } from '../src/lib/bannedWords.js'
 import { BRAND } from '../src/brand.js'
+import * as breadthLib from '../src/components/study/breadth.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = resolve(ROOT, 'scratch')
@@ -442,8 +443,30 @@ try {
   const mk = sect(hp, /<section[^>]*aria-labelledby="hp-market-h"[\s\S]*?<\/section>/)
   hpx('market: Nifty 50 close and change', mk.includes('Nifty 50') && mk.includes('25,648.50') && mk.includes('hp-chg is-up'))
   hpx('market: breadth + as-of date', mk.includes('843') && mk.includes('1,254') && /<time dateTime="2026-12-04"|datetime="2026-12-04"/i.test(mk))
+  hpx('market: India panel unchanged when there is no global_breadth table', mk.includes('India (NSE)') && !mk.includes('hp-mk-us') && !mk.includes('hp-mk-uk'))
   const noMarket = renderToStaticMarkup(createElement(home.HomePage, homeProps(allStudies, homeSite, null)))
   hpx('market: hidden without data', !noMarket.includes('hp-market-h'))
+  // US / UK panels from global_breadth (newest row per market, own dates).
+  const mkOf = (market, rows) => sect(renderToStaticMarkup(createElement(home.HomePage, { ...homeProps(allStudies, homeSite, market), breadth: breadthLib.latestBreadth(rows) })), /<section[^>]*aria-labelledby="hp-market-h"[\s\S]*?<\/section>/)
+  const panelOf = (html, id) => (new RegExp(`<div class="hp-panel" role="group" aria-labelledby="hp-mk-${id}">[\\s\\S]*?</dl>(<p class="st-note hp-market-note">[^<]*</p>)?</div>`).exec(html) || [''])[0]
+  const both = mkOf(H.market, H.breadth)
+  const us = panelOf(both, 'us')
+  const uk = panelOf(both, 'uk')
+  hpx('market: three panels, India first', /hp-markets n3/.test(both) && both.indexOf('hp-mk-in') < both.indexOf('hp-mk-us') && both.indexOf('hp-mk-us') < both.indexOf('hp-mk-uk'))
+  hpx('market: US heading, newest row, its own date', us.includes('United States · S&amp;P 500 members') && us.includes('279 / 223') && /dateTime="2026-12-05"/i.test(us) && !us.includes('2026-12-03'))
+  hpx('market: UK heading and its own date', uk.includes('United Kingdom · FTSE 350 members') && uk.includes('163 / 169') && /dateTime="2026-12-04"/i.test(uk))
+  hpx('market: unchanged and ratio to 2 decimals', us.includes('>Unchanged<') && us.includes('>1<') && us.includes('Advance/decline ratio') && us.includes('>1.25<') && uk.includes('>0.96<'))
+  hpx('market: no up/down colours on US/UK', !/is-up|hp-chg|class="u"|class="d"/.test(us + uk))
+  hpx('market: footnote under US and UK only', us.includes('Counted from index members') && uk.includes('Counted from index members') && !panelOf(both, 'in').includes('Counted from'))
+  const usOnly = mkOf(H.market, H.breadth.filter((r) => r.market === 'US_SP500'))
+  hpx('market: US row only → India + US, no UK', /hp-markets n2/.test(usOnly) && usOnly.includes('hp-mk-us') && !usOnly.includes('hp-mk-uk'))
+  const nullRatio = mkOf(H.market, [{ market: 'UK_FTSE350', trade_date: '2026-12-04', universe: 350, advances: 300, declines: 0, unchanged: 50, ad_ratio: null }])
+  hpx('market: ad_ratio null → ratio item left out', panelOf(nullRatio, 'uk').includes('300 / 0') && !panelOf(nullRatio, 'uk').includes('Advance/decline ratio'))
+  const noNse = mkOf(null, H.breadth)
+  hpx('market: no NSE row, US/UK present → section still shows', noNse.includes('hp-market-h') && !noNse.includes('India (NSE)') && noNse.includes('hp-mk-us') && noNse.includes('hp-mk-uk'))
+  const big = panelOf(mkOf(null, [{ market: 'US_SP500', trade_date: '2026-12-05', universe: 250000, advances: 123456, declines: 100000, unchanged: 0, ad_ratio: 1.23 }]), 'us')
+  hpx('market: US/UK use western digit grouping', big.includes('123,456 / 100,000'))
+  hpx('market: India keeps Indian grouping', mkOf({ ...H.market, advances: 123456 }, []).includes('1,23,456'))
   // Library with the live count; sectors link to ?sector=.
   hpx('library: live study count', /hp-lib[\s\S]*?3 studies/.test(hp))
   const secs = sect(hp, /<ul class="hp-sectors[\s\S]*?<\/ul>/)

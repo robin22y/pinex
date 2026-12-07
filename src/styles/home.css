@@ -138,6 +138,9 @@
 .study-surface .hp-market dd { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font: 650 18px/1.2 var(--st-sans); color: var(--ink); }
 .study-surface .hp-chg { font: 600 13px/1 var(--st-sans); color: var(--mute); }
 .study-surface .hp-chg.is-up { color: var(--up); }
+/* One panel per market: stacked, then side by side from 1024px. */
+.study-surface .hp-markets { display: grid; gap: 12px; }
+.study-surface .hp-market-note { margin: 0; padding: 10px 16px 12px; border-top: 1px solid var(--rule); }
 
 /* Research library card. */
 .study-surface .hp-lib {
@@ -234,6 +237,8 @@
   .study-surface .hp-body { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; column-gap: 24px; row-gap: 48px; margin-top: 32px; }
   .study-surface .hp-slot { grid-column: 1 / -1; }
   .study-surface .hp-slot-market, .study-surface .hp-slot-whats_new { grid-column: span 1; }
+  /* Two or three market panels need the full row to sit side by side. */
+  .study-surface .hp-slot-market:has(.hp-markets:not(.n1)) { grid-column: 1 / -1; }
   .study-surface .hp-sh h2 { font-size: 22px; }
 
   .study-surface .hp-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
@@ -252,6 +257,7 @@
   .study-surface .hp-latest .hp-row-body { padding: 16px 18px 18px; }
   .study-surface .hp-latest .hp-row-go { display: none; }
 
+  .study-surface .hp-markets { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; }
   .study-surface .hp-market { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .study-surface .hp-market > div { border-left: 0; border-top: 1px solid var(--rule); }
   .study-surface .hp-market > div:nth-child(-n+2) { border-top: 0; }

@@ -17,7 +17,8 @@
  *
  * Props: site (site_content values by key), studies, series, whatsNew,
  * labels (site.labels), disclaimer, market (latest market_internals row
- * or null).
+ * or null), breadth ({ US_SP500, UK_FTSE350 }: the newest global_breadth
+ * row per market, or null each — breadth.js latestBreadth()).
  */
 import { arr, hasText } from './data.js'
 import { formatDate, formatNumber, isoDate, safeHref, toNum } from './format.js'
@@ -247,8 +248,8 @@ function Change({ value }) {
   return <span className={n > 0 ? 'hp-chg is-up' : 'hp-chg'}>{txt}</span>
 }
 
-function MarketOverview({ sec, market }) {
-  const m = market || {}
+/** India (NSE) panel items: exactly the figures the section has always shown. */
+function nseItems(m) {
   const close = toNum(m.nifty_close)
   const adv = toNum(m.advances)
   const dec = toNum(m.declines)
@@ -256,34 +257,78 @@ function MarketOverview({ sec, market }) {
   const lo = toNum(m.new_52w_lows)
   const ma = toNum(m.above_ma30w_pct)
   const fmt = (n, d = 0) => formatNumber(n, { indian: true, decimals: d })
-  const items = [
+  return [
     close != null && { k: 'Nifty 50', v: fmt(close, 2), extra: <Change value={m.nifty_change_1d} /> },
     adv != null && dec != null && { k: 'Advances / declines', v: `${fmt(adv)} / ${fmt(dec)}` },
     hi != null && lo != null && { k: '52-week highs / lows', v: `${fmt(hi)} / ${fmt(lo)}` },
     ma != null && { k: 'Stocks above 30-week average', v: `${ma.toFixed(1)}%` },
   ].filter(Boolean)
-  if (!m.date || !items.length) return null
+}
+
+/** US / UK panel items (global_breadth): breadth only, western digit grouping. */
+function breadthItems(r) {
+  const adv = toNum(r.advances)
+  const dec = toNum(r.declines)
+  const unch = toNum(r.unchanged)
+  const ratio = toNum(r.ad_ratio)
+  const fmt = (n) => formatNumber(n, { indian: false, decimals: 0 })
+  return [
+    adv != null && dec != null && { k: 'Advances / declines', v: `${fmt(adv)} / ${fmt(dec)}` },
+    unch != null && { k: 'Unchanged', v: fmt(unch) },
+    ratio != null && { k: 'Advance/decline ratio', v: ratio.toFixed(2) },
+  ].filter(Boolean)
+}
+
+const BREADTH_PANELS = [
+  { key: 'US_SP500', id: 'us', name: 'United States · S&P 500 members' },
+  { key: 'UK_FTSE350', id: 'uk', name: 'United Kingdom · FTSE 350 members' },
+]
+const BREADTH_NOTE = 'Counted from index members: a stock advances when it closes above the previous day’s close.'
+
+/**
+ * Market Overview: one panel per market, each with its own heading line and
+ * its own as-of date (markets close on different days, so no shared date).
+ * India (NSE) from market_internals; United States and United Kingdom from
+ * global_breadth. A market with no row is left out; the section renders
+ * nothing only when every market is empty. Figures are neutral (no up/down
+ * colours on advances or declines): the words say which is which.
+ */
+function MarketOverview({ sec, market, breadth }) {
+  const m = market || {}
+  const b = breadth || {}
+  const panels = []
+  const nse = nseItems(m)
+  if (m.date && nse.length) panels.push({ id: 'in', name: 'India (NSE)', date: m.date, items: nse })
+  for (const p of BREADTH_PANELS) {
+    const r = b[p.key]
+    const items = r && r.trade_date ? breadthItems(r) : []
+    if (items.length) panels.push({ id: p.id, name: p.name, date: r.trade_date, items, note: BREADTH_NOTE })
+  }
+  if (!panels.length) return null
   return (
     <section className="hp-sec hp-market-sec" aria-labelledby="hp-market-h">
       <SectionHead id="hp-market-h" title={sec.title} more={{ label: sec.more_label, href: sec.more_href }} />
-      <div className="hp-panel">
-        {/* TODO: BSE and Global tabs once there is a data source for them
-            (docs/homepage.md). Until then India (NSE) is the only market. */}
-        <p className="hp-market-tab">
-          <span>India (NSE)</span>
-          <time dateTime={isoDate(m.date)}>As of {formatDate(m.date)} close</time>
-        </p>
-        <dl className="hp-market">
-          {items.map((it) => (
-            <div key={it.k}>
-              <dt>{it.k}</dt>
-              <dd>
-                <span className="hp-num">{it.v}</span>
-                {it.extra}
-              </dd>
-            </div>
-          ))}
-        </dl>
+      <div className={`hp-markets n${panels.length}`}>
+        {panels.map((p) => (
+          <div key={p.id} className="hp-panel" role="group" aria-labelledby={`hp-mk-${p.id}`}>
+            <p className="hp-market-tab">
+              <span id={`hp-mk-${p.id}`}>{p.name}</span>
+              <time dateTime={isoDate(p.date)}>As of {formatDate(p.date)} close</time>
+            </p>
+            <dl className="hp-market">
+              {p.items.map((it) => (
+                <div key={it.k}>
+                  <dt>{it.k}</dt>
+                  <dd>
+                    <span className="hp-num">{it.v}</span>
+                    {it.extra}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {p.note && <p className="st-note hp-market-note">{p.note}</p>}
+          </div>
+        ))}
       </div>
     </section>
   )
@@ -438,7 +483,7 @@ function SiteFooter({ footer }) {
   )
 }
 
-export default function HomePage({ site, studies, series, whatsNew, labels, disclaimer, market }) {
+export default function HomePage({ site, studies, series, whatsNew, labels, disclaimer, market, breadth }) {
   const S = site || {}
   const { order, sec } = homeSections(S['home.sections'])
   const hero = heroCopy(S['home.hero'])
@@ -453,7 +498,7 @@ export default function HomePage({ site, studies, series, whatsNew, labels, disc
   const render = {
     nav_cards: () => <NavCards cards={navCards(S['home.nav_cards'])} />,
     latest_studies: () => <LatestStudies sec={sec.latest_studies} studies={latest} />,
-    market: () => <MarketOverview sec={sec.market} market={market} />,
+    market: () => <MarketOverview sec={sec.market} market={market} breadth={breadth} />,
     library: () => <Library lib={lib} count={list.length} />,
     sectors: () => <Sectors sec={sec.sectors} sectors={sectors} />,
     whats_new: () => <Updates sec={sec.whats_new} items={whatsNew} labels={labels} />,
