@@ -201,10 +201,10 @@ textarea {
 }
 @media (min-width: 768px) { .app-header { display: block; } }
 .app-header-inner {
-  max-width: 1280px;
+  max-width: 1200px;
   margin: 0 auto;
   height: 56px;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-4);
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -218,7 +218,10 @@ textarea {
   flex: none;
   padding: 4px 2px;
   border-radius: var(--radius-sm);
+  line-height: 1;
 }
+/* Same wordmark as the static pages (.px-mark in study.css). */
+.app-wordmark span { color: var(--accent); }
 .app-nav { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .app-nav::-webkit-scrollbar { display: none; }
 .app-nav-link {
@@ -323,3 +326,8 @@ textarea {
 .app-tab:hover { color: var(--text-primary); }
 .app-tab[aria-current="page"] { color: var(--accent); font-weight: 600; }
 .app-tab svg { width: 22px; height: 22px; }
+
+/* Show on one side of the 768px app breakpoint only (the header is
+   desktop-only, the tab bar mobile-only). */
+@media (min-width: 768px) { .only-mobile { display: none !important; } }
+@media (max-width: 767px) { .only-desktop { display: none !important; } }

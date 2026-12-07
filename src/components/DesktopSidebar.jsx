@@ -4,7 +4,7 @@ import { useAuth } from '../context'
 import { signOut } from '../lib/auth'
 import { APP_NAV_TABS, isAppNavActive, isAppNavVisible } from '../lib/appNav'
 import ThemeToggle from './ThemeToggle'
-import PineXMark from './PineXMark'
+import { BRAND } from '../brand.js'
 import ProAccessProgress from './points/ProAccessProgress'
 import Icon from './ui/Icon'
 
@@ -116,7 +116,7 @@ export default function DesktopSidebar() {
     <header className="app-header desktop-sidebar">
       <div className="app-header-inner">
         <a href="/home" onClick={go('/home')} className="app-wordmark" aria-label="Home">
-          <PineXMark xWeight={800} xScale={1.1} />
+          {BRAND.wordmark.lead.charAt(0).toUpperCase() + BRAND.wordmark.lead.slice(1)}<span>{BRAND.wordmark.accent}</span>
         </a>
 
         <nav aria-label="Main" className="app-nav">

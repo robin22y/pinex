@@ -859,17 +859,6 @@
 .study-surface .hm .st-section > h2 { font: 600 13px/1.4 var(--st-sans); color: var(--amb); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 14px; }
 
 /* Header: brand left, nav right; on mobile the nav is one scrollable row */
-.study-surface .hm-head { background: var(--st-header-bg); border-bottom: 1px solid var(--rule); }
-.study-surface .hm-head .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding-block: 10px; }
-.study-surface .hm-brand { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
-.study-surface .hm-brand a { font: 600 18px/1.2 var(--st-sans); color: var(--amb); text-decoration: none; }
-.study-surface .hm-brand span { font-size: 13px; color: var(--mute); }
-.study-surface .hm-nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.study-surface .hm-nav::-webkit-scrollbar { display: none; }
-.study-surface .hm-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 4px 18px; white-space: nowrap; }
-.study-surface .hm-nav li { margin: 0; }
-.study-surface .hm-nav a { display: inline-block; padding: 10px 0; font: 500 13px var(--st-sans); color: var(--ink); text-decoration: none; }
-.study-surface .hm-nav a:hover { color: var(--amb); }
 
 /* Ticker: duplicated list scrolled by -50%; pauses on hover and focus */
 .study-surface .hm-tick { border-bottom: 1px solid var(--rule); background: var(--pn); display: flex; align-items: stretch; font: 13px/1.4 var(--st-sans); }
@@ -974,7 +963,7 @@
 
 /* Every homepage link shows focus */
 .study-surface .hm a:focus-visible,
-.study-surface .hm-head a:focus-visible,
+.study-surface .px-bar a:focus-visible,
 .study-surface .hm-tick a:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
 
 @media (min-width: 640px) {
@@ -1028,8 +1017,9 @@
 /* ── Static page chrome: slim sticky header (prerender_studies.mjs) ── */
 .study-surface .px-skip { position: absolute; left: -9999px; top: 8px; z-index: 100; padding: 8px 12px; border-radius: 8px; background: var(--amb); color: var(--on-acc); }
 .study-surface .px-skip:focus { left: 8px; }
-.study-surface .px-bar,
-.study-surface .hm-head {
+/* One header on every page. Mirrors .app-header in src/styles/ui.css (the
+   React app): 56px tall, 1200px wide, same wordmark, same link pills. */
+.study-surface .px-bar {
   position: sticky; top: 0; z-index: 40;
   background: var(--st-header-bg);
   -webkit-backdrop-filter: saturate(180%) blur(12px);
@@ -1037,15 +1027,19 @@
   border-bottom: 1px solid var(--rule);
   font: 500 14px/1 var(--st-sans);
 }
-.study-surface .px-bar nav { max-width: 1200px; margin: 0 auto; padding: 0 20px; height: 56px; display: flex; align-items: center; gap: 24px; }
-@media (min-width: 768px) { .study-surface .px-bar nav { padding: 0 32px; } }
-.study-surface .px-bar a { color: var(--st-text-2); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-.study-surface .px-bar a:hover { color: var(--ink); }
-.study-surface .px-bar a[aria-current="page"] { color: var(--ink); font-weight: 600; }
-.study-surface .px-mark,
-.study-surface .hm-brand a { font: 700 19px/1 var(--st-sans) !important; letter-spacing: -.03em; color: var(--ink) !important; }
-.study-surface .px-mark span,
-.study-surface .hm-brand a span { color: var(--amb); }
+.study-surface .px-bar nav { max-width: 1200px; margin: 0 auto; padding: 0 16px; height: 56px; display: flex; align-items: center; gap: 16px; }
+@media (min-width: 768px) { .study-surface .px-bar nav { padding: 0 32px; gap: 24px; } }
+.study-surface .px-links { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.study-surface .px-links::-webkit-scrollbar { display: none; }
+.study-surface .px-links a {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 12px;
+  border-radius: 8px; color: var(--st-text-2); text-decoration: none; white-space: nowrap;
+}
+.study-surface .px-links a:hover { color: var(--ink); background: var(--pn2); }
+.study-surface .px-links a[aria-current="page"] { color: var(--ink); background: var(--pn2); font-weight: 600; }
+.study-surface .px-mark { flex: none; display: inline-flex; align-items: center; min-height: 44px; font: 700 19px/1 var(--st-sans); letter-spacing: -.03em; color: var(--ink); text-decoration: none; }
+.study-surface .px-mark span { color: var(--amb); }
+@media (max-width: 479px) { .study-surface .px-links a { padding: 0 8px; } }
 .study-surface .px-grow { flex: 1; }
 .study-surface .px-theme {
   display: inline-flex; align-items: center; justify-content: center;
@@ -1064,14 +1058,6 @@
 .study-surface .px-progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 41; pointer-events: none; }
 .study-surface .px-progress span { display: block; height: 100%; background: var(--amb); transform-origin: 0 50%; transform: scaleX(0); }
 
-/* Homepage header (HomePage.jsx SiteHeader) */
-.study-surface .hm-head .wrap { min-height: 56px; padding-block: 6px; gap: 4px 24px; }
-.study-surface .hm-brand span { font: 400 13px/1.4 var(--st-sans); color: var(--mute); }
-.study-surface .hm-nav ul { gap: 4px 20px; }
-.study-surface .hm-nav a { font: 500 14px var(--st-sans); color: var(--st-text-2); padding: 0; min-height: 44px; display: inline-flex; align-items: center; }
-.study-surface .hm-nav a:hover { color: var(--ink); }
-.study-surface .hm-head .px-theme { margin-left: auto; }
-.study-surface .hm-head .hm-nav + .px-theme { margin-left: 0; }
 
 /* ── Headings: Newsreader for the editorial voice ─────────── */
 .study-surface h1,
@@ -1389,7 +1375,6 @@
 
 @media print {
   .study-surface .px-bar,
-  .study-surface .hm-head,
   .study-surface .px-progress,
   .study-surface .rail,
   .study-surface .px-theme { display: none !important; }

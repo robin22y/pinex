@@ -957,60 +957,32 @@ function DateNav({ currentDate, availableDates, navigate }) {
 }
 
 function Header({ date, onShare }) {
+  // The site header (DesktopSidebar) sits above this on desktop and the
+  // tab bar below on mobile, so the wordmark and Sign in show only on
+  // mobile, where there is no header. Home went: Today in the header and
+  // the tab bar is the same link.
   return (
     <div style={{ padding: '20px 16px', borderBottom: '1px solid var(--border)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <Link to="/home" style={{ color: 'var(--text-primary)', textDecoration: 'none', fontWeight: 700, fontSize: 16, letterSpacing: '-0.02em' }}>
-          {BRAND.wordmark.lead.charAt(0).toUpperCase() + BRAND.wordmark.lead.slice(1)}<span style={{ color: 'var(--accent)' }}>{BRAND.wordmark.accent}</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+        <Link to="/home" className="app-wordmark only-mobile" aria-label={`${BRAND.name} home`}>
+          {BRAND.wordmark.lead.charAt(0).toUpperCase() + BRAND.wordmark.lead.slice(1)}<span>{BRAND.wordmark.accent}</span>
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {/* Home — `/` runs through HomeGate which routes signed-in
-              users to their dashboard at /home and signed-out users
-              back to /pulse. Same outline style as the Share button so
-              the header's two actions read as a pair. */}
-          <Link
-            to="/"
-            style={{
-              background: 'transparent',
-              border: '1px solid var(--border)',
-              borderRadius: 4,
-              padding: '6px 14px',
-              fontSize: 12,
-              color: 'var(--text-primary)',
-              textDecoration: 'none',
-              fontFamily: 'inherit',
-              lineHeight: '1.2',
-            }}
-          >
-            Home
-          </Link>
-          {/* Share — opens the html2canvas-rasterised PulseShareCard.
-              Outline style matches the page's terminal aesthetic; only
-              the in-card buttons use the accent green fill. */}
+        <div style={{ fontSize: 12, letterSpacing: '0.08em', color: 'var(--text-muted)', textTransform: 'uppercase' }} className="only-desktop">
+          {BRAND.name} Market Pulse
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {/* Share — opens the html2canvas-rasterised PulseShareCard. */}
           {onShare && (
-            <button
-              type="button"
-              onClick={onShare}
-              style={{
-                background: 'transparent',
-                border: '1px solid var(--border)',
-                borderRadius: 4,
-                padding: '6px 14px',
-                fontSize: 12,
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-                fontFamily: 'inherit',
-              }}
-            >
+            <button type="button" onClick={onShare} className="ui-btn ui-btn-sm">
               Share ↗
             </button>
           )}
-          <Link to="/login" style={{ color: 'var(--text-muted)', textDecoration: 'none', fontSize: 12 }}>
+          <Link to="/login" className="ui-btn ui-btn-ghost ui-btn-sm only-mobile">
             Sign in
           </Link>
         </div>
       </div>
-      <div style={{ fontSize: 11, letterSpacing: '0.1em', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+      <div style={{ fontSize: 12, letterSpacing: '0.08em', color: 'var(--text-muted)', textTransform: 'uppercase' }} className="only-mobile">
         {BRAND.name} Market Pulse
       </div>
       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>

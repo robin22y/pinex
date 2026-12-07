@@ -32,34 +32,32 @@ import WhatsNewList from './WhatsNewList.jsx'
 import SeriesList from './SeriesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
 import ThemeButton from './ThemeButton.jsx'
+import { BRAND } from '../../brand.js'
+
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 
 const shown = (sec) => sec?.visible !== false
 
-function SiteHeader({ brand, nav }) {
+// One header for every static page: the same markup topBar() in
+// scripts/prerender_studies.mjs writes for study and directory pages, so the
+// wordmark, links and theme button sit in the same place everywhere.
+// brand.tagline stays in site_content but is not drawn in the bar.
+function SiteHeader({ nav }) {
   const links = arr(nav).filter((n) => n?.visible !== false && hasText(n?.label) && safeHref(n?.href))
-  if (!hasText(brand?.name) && !links.length) return null
   return (
-    <header className="hm-head">
-      <div className="wrap">
-        {hasText(brand?.name) && (
-          <p className="hm-brand">
-            <a href="/">{brand.name}</a>
-            {hasText(brand.tagline) && <span>{brand.tagline}</span>}
-          </p>
-        )}
-        {links.length > 0 && (
-          <nav className="hm-nav" aria-label={brand?.name ? `${brand.name}` : undefined}>
-            <ul>
-              {links.map((n) => (
-                <li key={`${n.href}-${n.label}`}>
-                  <a href={safeHref(n.href)}>{n.label}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
+    <header className="px-bar">
+      <nav aria-label="Site">
+        <a className="px-mark" href="/" aria-label={`${BRAND.name} home`}>
+          {cap(BRAND.wordmark.lead)}<span>{BRAND.wordmark.accent}</span>
+        </a>
+        <span className="px-links">
+          {links.map((n) => (
+            <a key={`${n.href}-${n.label}`} href={safeHref(n.href)}>{n.label}</a>
+          ))}
+        </span>
+        <span className="px-grow" />
         <ThemeButton />
-      </div>
+      </nav>
     </header>
   )
 }
@@ -136,7 +134,7 @@ export default function HomePage({ site, studies, series, whatsNew, labels, disc
 
   return (
     <StudyLayout lang="en" width="wide">
-      <SiteHeader brand={S['site.brand']} nav={S['site.nav']} />
+      <SiteHeader nav={S['site.nav']} />
       {shown(sec.ticker) && <Ticker section={sec.ticker} studies={list} />}
       <div className="wrap hm">
         {featured && <HomeHero hero={hero} study={featured.company} dials={studyDials(featured)} labels={labels} />}

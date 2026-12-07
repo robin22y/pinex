@@ -157,21 +157,35 @@ if(IO&&!rm){var cs=[].slice.call(d.querySelectorAll('.dc,.st-study-card,.st-seri
 // a string), so the string header and the React homepage header share it.
 let THEME_BUTTON = ''
 
+// Site links for the shared header, from site_content 'site.nav' (set in
+// main). The homepage's SiteHeader (HomePage.jsx) draws the same markup.
+let SITE_NAV = []
+const navHref = (h) => (typeof h === 'string' && /^(\/|https?:\/\/)/.test(h) ? h : null)
+
+const trimSlash = (h) => (h.length > 1 ? h.replace(/\/$/, '') : h)
+
+// o.nav: links for a translated page (the English site.nav labels would be
+// wrong there); o.current: href of the link to mark aria-current.
 function topBar(o = {}) {
   const skip = o.skip || 'Skip to content'
   const studies = o.company || '/company'
+  let links = (o.nav || SITE_NAV).filter((n) => n && n.visible !== false && n.label && navHref(n.href))
+  if (!links.length) links = [{ label: o.companyLabel || 'Company studies', href: studies }]
+  const cur = o.current === true ? studies : o.current
   return (
     `<a class="px-skip" href="#main">${esc(skip)}</a>` +
     '<header class="px-bar"><nav aria-label="Site">' +
     `<a class="px-mark" href="/" aria-label="${BRAND.name} home">${cap(BRAND.wordmark.lead)}<span>${BRAND.wordmark.accent}</span></a>` +
-    `<a href="${esc(studies)}"${o.current ? ' aria-current="page"' : ''}>${esc(o.companyLabel || 'Company studies')}</a>` +
-    '<span class="px-grow"></span>' +
+    '<span class="px-links">' +
+    links.map((n) => `<a href="${esc(navHref(n.href))}"${cur && trimSlash(n.href) === trimSlash(cur) ? ' aria-current="page"' : ''}>${esc(n.label)}</a>`).join('') +
+    '</span><span class="px-grow"></span>' +
     THEME_BUTTON +
     '</nav></header>'
   )
 }
 
-// bar: false leaves out the site top bar (the homepage draws its own header).
+// bar: false leaves out the site top bar (the homepage draws the same
+// header itself, in HomePage.jsx SiteHeader).
 // lang: <html lang>; alternates: [{ hreflang, href }] (hreflang links, only
 // when a translated version exists); extraHead: preload + i18n CSS;
 // barOpts: topBar() text and links for a translated page.
@@ -560,6 +574,7 @@ try {
     throw Object.assign(new Error('data'), { handled: true })
   }
   const { studies, series, site, whatsNew = [] } = data
+  SITE_NAV = Array.isArray(site['site.nav']) ? site['site.nav'] : []
   const labels = site['site.labels'] || undefined
   const sectionTitles = site['study.sections'] || undefined
   const discRaw = site['site.disclaimer']
@@ -662,7 +677,7 @@ try {
           fontsHead: fonts.head,
           extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin>`,
           css: css + i18nCss,
-          barOpts: { company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
+          barOpts: { nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
           script: /class="(dial|chip|pnl)|\sdata-t="/.test(body) ? C.TERMINAL_JS : null,
           progress: true,
           og: { type: 'article', title: pageTitle, image, published: c.published_at, modified: c.updated_at },
@@ -740,6 +755,7 @@ try {
       // Dials, drawers, chips and tooltips (charts/terminal.js).
       script: /class="(dial|chip|pnl)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null,
       progress: true,
+      barOpts: { current: true },
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
       jsonld: {
         '@context': 'https://schema.org',
@@ -921,7 +937,7 @@ try {
         fontsHead: fonts.head,
         extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin>`,
         css: css + i18nCss,
-        barOpts: { current: true, company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
+        barOpts: { current: true, nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
         og: { type: 'website', title, image: shareImage(sorted[0]?.company.card_image) || shareImage(sorted[0]?.company.hero_image) },
         jsonld: {
           '@context': 'https://schema.org',

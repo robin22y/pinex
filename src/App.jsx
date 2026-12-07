@@ -284,7 +284,9 @@ function RootLayout() {
         {/* Sticky app header (desktop only; mobile uses BottomNav). Sits
             outside the overflow-hidden row below so position: sticky
             holds against the viewport. */}
-        {showShellNav ? <DesktopSidebar /> : null}
+        {/* /pulse gets the same header as every other page; only the
+            rest of the shell (footer, widgets) stays suppressed there. */}
+        {showShellNav || isPulseRoute ? <DesktopSidebar /> : null}
         <div className="flex min-h-screen" style={{ maxWidth: '100vw', overflow: 'hidden' }}>
           <main
             className={`flex min-h-screen flex-1 flex-col${showShellNav ? ' main-content' : ''}`}

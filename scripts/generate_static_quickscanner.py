@@ -470,6 +470,38 @@ def weeks_in_stage(history) -> tuple[int, int]:
 
 
 # ════════════════════════════════════════════════════════════════════════
+# ── Theme + nav chrome shared with the app ───────────────────────────
+# Same key and values as index.html / ThemeToggle.jsx: 'sepia' = light,
+# 'dark' = dark, nothing stored = follow the OS. Light is the default.
+THEME_HEAD_JS = (
+    "try{var t=localStorage.getItem('pinex-theme');"
+    "if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))"
+    "document.documentElement.removeAttribute('data-theme')}catch(e){}"
+    "document.addEventListener('click',function(e){"
+    "var b=e.target.closest&&e.target.closest('.th');if(!b)return;"
+    "var h=document.documentElement,l=h.getAttribute('data-theme')!=='sepia';"
+    "if(l)h.setAttribute('data-theme','sepia');else h.removeAttribute('data-theme');"
+    "try{localStorage.setItem('pinex-theme',l?'sepia':'dark')}catch(e){}})"
+)
+THEME_BTN = (
+    '<button type="button" class="th" aria-label="Dark mode">'
+    '<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+    '<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>'
+)
+# Same glyphs as src/components/BottomNav.jsx.
+_SVG = ('<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"'
+        ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{}</svg>')
+TAB_ICONS = {
+    "studies": _SVG.format('<path d="M5 2.5h7l3.5 3.5v11.5H5z"/><path d="M12 2.5V6h3.5M7.5 10h5M7.5 13h5"/>'),
+    "today": _SVG.format('<rect x="3" y="11" width="3" height="6"/><rect x="8.5" y="7" width="3" height="10"/><rect x="14" y="3" width="3" height="14"/>'),
+    "scanner": _SVG.format('<path d="M3 4h14l-5.25 6.25V16L8.25 17.5v-7.25L3 4z"/>'),
+    "journal": _SVG.format('<path d="M5 3h10a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M8 7h4M8 11h4M8 15h2"/>'),
+    "profile": _SVG.format('<circle cx="10" cy="7.5" r="3"/><path d="M4 17c0-3.3 2.7-6 6-6s6 2.7 6 6"/>'),
+}
+
+
 BASE_CSS = """*{margin:0;padding:0;box-sizing:border-box}
 /* ── Palette ───────────────────────────────────────────────────────────
    Lifted from src/theme.css so the page reads as part of PineX rather
@@ -485,39 +517,37 @@ BASE_CSS = """*{margin:0;padding:0;box-sizing:border-box}
    localStorage and reading it needs JavaScript, which this page does
    not have. The OS preference is the closest zero-JS approximation. */
 :root{
- --bg:#0B0E11; --surface:#0F1217; --raised:#141820; --hover:#141820;
- --line:#1E2530; --line-soft:#161C24;
- /* One step lighter than theme.css's --text-secondary/--text-muted
-    (#94A3B8/#64748B). Those are tuned against --bg-surface; this page
-    sits on --bg-primary, which is darker, and #64748B measured 4.07:1
-    there — under AA for text that carries actual data ("12.4% below" is
-    on every row). Lightening the ramp keeps the hierarchy and clears
-    4.5:1. */
- --ink:#E2E8F0; --ink-2:#B6C2D4; --ink-3:#96A4B8;
- --accent:#00C805;                      /* PineX green — the one accent */
- --accent-dim:rgba(0,200,5,.10);
- --t-basing:#38BDF8; --t-advancing:#16A34A;
- --t-topping:#D97706; --t-declining:#DC2626;
- --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
- --mono:ui-monospace,"SF Mono",Menlo,monospace;
+ /* Light — mirrors src/theme.css [data-theme="sepia"] and the brand
+    accent in src/brand.js. Light is the default, like the study pages;
+    the head script drops data-theme for a saved or OS dark choice. */
+ --bg:#FAFAF7; --surface:#FFFFFF; --raised:#F3F2EE; --hover:#F3F2EE;
+ --line:#E6E4DE; --line-soft:#EFEEE9;
+ --ink:#1A1A17; --ink-2:#44433E; --ink-3:#5C5A53;
+ --accent:#4A43B0; --on-accent:#FFFFFF;
+ --accent-dim:color-mix(in srgb,var(--accent) 10%,transparent);
+ --header:rgba(250,250,247,.82);
+ --t-basing:#2A5A88; --t-advancing:#1D7348;
+ --t-topping:#855600; --t-declining:#B23A2E;
+ --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,monospace;
+ color-scheme:light;
 }
-@media(prefers-color-scheme:light){
- :root{
-  --bg:#F2F0E9; --surface:#EAE7DF; --raised:#E2DED4; --hover:#E6E2D8;
-  --line:#D4CFBF; --line-soft:#E0DCD0;
-  /* --ink-3 carries real content — the "% below high" on every row and
-     the summary line — so it has to clear WCAG AA, not just look quiet.
-     #8A7B69 measured 3.60:1 here. src/theme.css hit this exact problem
-     and settled on #6E5F4F (~4.9:1); reusing that rather than inventing
-     another value that fails the same way. */
-  --ink:#2A2622; --ink-2:#5A4E42; --ink-3:#6E5F4F;
-  --accent:#046A08; --accent-dim:rgba(4,106,8,.08);
-  --t-basing:#0369A1; --t-advancing:#15803D;
-  --t-topping:#B45309; --t-declining:#B91C1C;
- }
+:root:not([data-theme="sepia"]){
+ /* Dark — mirrors src/theme.css :root. */
+ --bg:#0E0F12; --surface:#15171B; --raised:#1B1E23; --hover:#1B1E23;
+ --line:#25282E; --line-soft:#1D2025;
+ --ink:#ECEBE6; --ink-2:#B8B6AF; --ink-3:#9C9A92;
+ --accent:#ABA6F5; --on-accent:#121117;
+ --header:rgba(14,15,18,.78);
+ --t-basing:#7FAEDC; --t-advancing:#5CB88A;
+ --t-topping:#D8A64E; --t-declining:#E58078;
+ color-scheme:dark;
 }
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;
+ font-display:swap;src:url(/fonts/inter-latin-wght-normal.woff2) format("woff2");
+ unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 body{background:var(--bg);color:var(--ink);
- font:13px/1.45 var(--sans);-webkit-font-smoothing:antialiased;
+ font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;
  text-align:left;
  /* Counts and prices sit in columns — proportional digits make them
     jitter as the numbers change. */
@@ -532,7 +562,7 @@ h1 .d{margin-left:auto;font-weight:400;color:var(--ink-3);
  font-family:var(--mono);font-size:11px}
 .meta{font-size:11.5px;color:var(--ink-3);padding:9px 0 14px;max-width:70ch}
 .sw{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-nav{display:block;border:1px solid var(--line);border-radius:2px;
+nav{display:block;border:1px solid var(--line);border-radius:12px;
  overflow:hidden}
 nav .dd+.dd{border-top:1px solid var(--line)}
 nav .dd>summary{display:flex;justify-content:space-between;gap:8px;
@@ -617,33 +647,35 @@ main{border:1px solid var(--line);border-top:0}
 footer{margin-top:26px;padding:16px 0 28px;border-top:1px solid var(--line);
  font-size:11px;line-height:1.7;color:var(--ink-3);max-width:640px}
 footer p+p{margin-top:8px}
-.side{display:none}
-@media(min-width:1024px){
- /* The app shell's DesktopSidebar is React and does not render on this
-    page, so at desktop the scanner had NO navigation at all: the bottom
-    tab bar is mobile-only and the only way back was the PineX wordmark
-    in the h1. This is a static mirror of that sidebar — same order, same
-    destinations, same active treatment. Plain links, no JS. */
- .side{display:block;position:fixed;top:0;left:0;bottom:0;width:212px;
-  background:var(--surface);border-right:1px solid var(--line);
-  padding:16px 0;overflow-y:auto;z-index:10}
- .side .bd{padding:0 16px 14px;border-bottom:1px solid var(--line);
-  margin-bottom:10px}
- .side .bd b{display:block;font-size:15px;font-weight:800;
-  letter-spacing:-.02em;color:var(--ink)}
- .side .bd i{display:block;font-style:normal;font-size:10px;
-  letter-spacing:.05em;color:var(--ink-3);margin-top:2px}
- .side a{display:block;padding:9px 16px;font-size:14px;color:var(--ink-2);
-  text-decoration:none;border-left:2px solid transparent}
- .side a:hover{color:var(--ink);background:var(--hover)}
- .side a.cur{color:var(--ink);background:var(--raised);font-weight:600;
-  border-left-color:var(--accent)}
- .side a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
- .side hr{border:0;border-top:1px solid var(--line);margin:9px 16px}
- /* Shift the page, not .wrap — .wrap keeps margin:0 auto and stays
-    centred inside whatever width is left. */
- body{padding-left:212px}
+/* Desktop header — same as .app-header in src/styles/ui.css and .px-bar
+   on the study pages: 56px, blurred, wordmark, link pills, theme. */
+.hd{display:none}
+@media(min-width:768px){
+ .hd{display:block;position:sticky;top:0;z-index:30;background:var(--header);
+  -webkit-backdrop-filter:saturate(180%) blur(12px);backdrop-filter:saturate(180%) blur(12px);
+  border-bottom:1px solid var(--line)}
+ .hd nav{max-width:1200px;margin:0 auto;height:56px;padding:0 32px;
+  display:flex;align-items:center;gap:24px}
+ .hd .mk{flex:none;font:700 19px/1 var(--sans);letter-spacing:-.03em;
+  color:var(--ink);text-decoration:none}
+ .hd .mk span{color:var(--accent)}
+ .hd .ln{display:flex;align-items:center;gap:2px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none}
+ .hd .ln a{display:inline-flex;align-items:center;height:36px;padding:0 12px;
+  border-radius:8px;font:500 14px/1 var(--sans);color:var(--ink-2);
+  text-decoration:none;white-space:nowrap}
+ .hd .ln a:hover{color:var(--ink);background:var(--hover)}
+ .hd .ln a.cur{color:var(--ink);background:var(--raised);font-weight:600}
+ .hd a:focus-visible,.th:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ h1 .up,h1 .dash{display:none}
 }
+.th{flex:none;width:36px;height:36px;display:inline-flex;align-items:center;
+ justify-content:center;border:0;border-radius:8px;background:transparent;
+ color:var(--ink-2);cursor:pointer}
+.th:hover{background:var(--hover);color:var(--ink)}
+.th svg{width:18px;height:18px}
+.th .i-moon{display:none}
+:root:not([data-theme="sepia"]) .th .i-sun{display:none}
+:root:not([data-theme="sepia"]) .th .i-moon{display:block}
 .rows a{min-height:44px;box-sizing:border-box}
 .rows a .l1,.rows a .l2{display:flex;justify-content:space-between;
  align-items:baseline;gap:10px}
@@ -685,7 +717,7 @@ footer p+p{margin-top:8px}
  .filterbtn{display:flex;align-items:center;justify-content:center;
   gap:6px;width:100%;min-height:48px;box-sizing:border-box;
   margin:0 0 10px;cursor:pointer;
-  background:var(--surface);border:1px solid var(--line);border-radius:2px;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;
   font:600 12px/1 var(--sans);letter-spacing:.04em;
   text-transform:uppercase;color:var(--ink)}
  .filterbtn:active{background:var(--raised)}
@@ -698,18 +730,18 @@ footer p+p{margin-top:8px}
  #sheet_open:checked~nav.sheet label{min-height:44px;align-items:center}
  .done{display:flex;align-items:center;justify-content:center;
   position:sticky;bottom:0;min-height:48px;cursor:pointer;
-  background:var(--accent);color:var(--bg);
+  background:var(--accent);color:var(--on-accent);
   font:700 12px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase}
  body{padding-bottom:60px}
  .tabs{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;
-  background:var(--surface);border-top:1px solid var(--line);
+  background:var(--header);-webkit-backdrop-filter:saturate(180%) blur(12px);
+  backdrop-filter:saturate(180%) blur(12px);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom)}
- .tabs a{flex:1;display:flex;align-items:center;justify-content:center;
-  min-height:52px;font-size:10px;text-transform:uppercase;
-  letter-spacing:.06em;color:var(--ink-3);text-decoration:none;
-  border-right:1px solid var(--line-soft)}
- .tabs a:last-child{border-right:0}
- .tabs a.cur{color:var(--accent);font-weight:700}
+ .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;min-height:56px;font:500 11px/1 var(--sans);
+  color:var(--ink-3);text-decoration:none}
+ .tabs a svg{width:20px;height:20px}
+ .tabs a.cur{color:var(--accent);font-weight:600}
  .tabs a:active{background:var(--raised)}
  /* Sits directly above the tab bar and stays put while the menu is
     scrolled, so choosing filters and seeing the result are never more
@@ -719,7 +751,7 @@ footer p+p{margin-top:8px}
   bottom:calc(56px + env(safe-area-inset-bottom));z-index:21;
   padding:13px 16px;text-align:center;text-decoration:none;
   font-size:13px;font-weight:700;letter-spacing:.02em;
-  color:var(--bg);background:var(--accent);border-radius:3px}
+  color:var(--on-accent);background:var(--accent);border-radius:12px}
  .showbtn:active{opacity:.85}
  .vrange input{width:92px}
 }"""
@@ -817,26 +849,28 @@ def render(rows, counts, stage_counts, band_counts, as_of) -> str:
     # this stands in for it. Emitted BEFORE .wrap so it never sits inside
     # the `inputs ~ nav` / `inputs ~ main` sibling chain the CSS-only
     # filtering depends on.
-    add('<aside class="side" aria-label="Site navigation">'
-        '<div class="bd"><b>PineX</b><i>MARKET INTELLIGENCE</i></div>'
-        '<a href="/pulse">Health</a>'
+    # Desktop header. Mirrors the app's header (src/components/
+    # DesktopSidebar.jsx, inline links) in order and label; the React
+    # header cannot render on a static page, so this stands in for it.
+    # Emitted BEFORE .wrap so it never sits inside the `inputs ~ nav` /
+    # `inputs ~ main` sibling chain the CSS-only filtering depends on.
+    add('<header class="hd"><nav aria-label="Main">'
+        '<a class="mk" href="/home" aria-label="PineX home">Pine<span>X</span></a>'
+        '<span class="ln">'
+        '<a href="/company">Studies</a>'
         '<a href="/home">Today</a>'
-        '<hr>'
         '<a href="/home?tab=sectors">Sectors</a>'
         '<a class="cur" aria-current="page" href="/quickscanner">Screener</a>'
-        '<a href="/heatmap">Heatmap</a>'
-        '<hr>'
         '<a href="/dashboard">Watchlist</a>'
-        '<a href="/journal">Journal</a>'
-        '<a href="/learn">Learn</a>'
-        '<a href="/profile">Profile</a>'
-        "</aside>")
+        '<a href="/heatmap">Heatmap</a>'
+        '<a href="/breadth-lab">Advanced</a>'
+        '</span>' + THEME_BTN + '</nav></header>')
     add('<div class="wrap">')
     stamp = fmt_date(as_of) if as_of else "date unavailable"
     # "PineX" is the way back into the app. The page is served outside
     # React, so the app shell's nav does not render here — without this
     # link the page is a dead end.
-    add(f'<h1><a class="up" href="/pulse">PineX</a> — Screener '
+    add(f'<h1><a class="up" href="/home">PineX</a><span class="dash"> —</span> Screener '
         f'<span class="d">{html.escape(stamp)}</span></h1>')
     add(f'<p class="meta">{len(rows):,} stocks screened · pick one or more '
         f'conditions to list them · a stock appears only if it meets all '
@@ -875,10 +909,6 @@ def render(rows, counts, stage_counts, band_counts, as_of) -> str:
             add(f'<label for="{input_id}">{text}'
                 f'<span class="n">{count}</span></label>')
         add("</div></details>")
-    # Sheet toggle. Sits with the other inputs, BEFORE nav and main.
-    add('<input type="checkbox" id="sheet_open" class="sw">')
-    add('<label class="filterbtn" for="sheet_open">Filter<span id="fcount"></span></label>')
-
     # Sheet toggle + button, emitted BEFORE nav so the existing
     # `#f_x:checked ~ nav` and `~ main` sibling chains still resolve.
     add('<input type="checkbox" id="sheet_open" class="sw">')
@@ -995,12 +1025,12 @@ def render(rows, counts, stage_counts, band_counts, as_of) -> str:
     # Mirrors src/components/BottomNav.jsx tab-for-tab. Keep the order in
     # sync with that file — the whole point is that the bar does not
     # appear to move when crossing between the app and this page.
-    add('<nav class="tabs" aria-label="Site sections">'
-        '<a href="/home">Today</a>'
-        '<a href="/pulse">Health</a>'
-        '<a class="cur" aria-current="page" href="/quickscanner">Scanner</a>'
-        '<a href="/journal">Journal</a>'
-        '<a href="/profile">Profile</a>'
+    add('<nav class="tabs" aria-label="Main">'
+        f'<a href="/company">{TAB_ICONS["studies"]}<span>Studies</span></a>'
+        f'<a href="/home">{TAB_ICONS["today"]}<span>Today</span></a>'
+        f'<a class="cur" aria-current="page" href="/quickscanner">{TAB_ICONS["scanner"]}<span>Screener</span></a>'
+        f'<a href="/journal">{TAB_ICONS["journal"]}<span>Journal</span></a>'
+        f'<a href="/profile">{TAB_ICONS["profile"]}<span>Profile</span></a>'
         "</nav>")
 
     # ── The only script on the page ─────────────────────────────────────
@@ -1081,7 +1111,8 @@ apply();
 }})();"""
 
     return (
-        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<!doctype html>\n<html lang="en" data-theme="sepia">\n<head>\n<meta charset="utf-8">\n'
+        f"<script>{THEME_HEAD_JS}</script>\n"
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
         # Netlify serves this file at BOTH /quickscanner (via the
         # netlify.toml rewrite) and /quickscanner.html (the file itself),

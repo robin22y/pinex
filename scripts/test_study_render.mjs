@@ -400,7 +400,7 @@ try {
   hpx('no <script>', !/<script/i.test(hp))
   hpx('no buy/sell words', !/\b(buy|sell|buying|selling)\b/i.test(hp))
   hpx('no price, market cap or valuation words', !/share price|target price|market cap|valuation/i.test(hp))
-  hpx('brand and tagline from site_content', hp.includes('>PineX</a>') && hp.includes('Company studies built from filings.'))
+  hpx('shared header: wordmark + site.nav, no tagline in the bar', /<header class="px-bar">[\s\S]*?class="px-mark"[\s\S]*?class="px-links"/.test(hp) && !hp.includes('Company studies built from filings.'))
   hpx('nav: visible, safe links only', hp.includes('href="/quickscanner">Screener<') && !hp.includes('Hidden link') && !/href="javascript:/i.test(hp))
   hpx('featured hero = home.hero.study_company_id', /<h1 id="st-home-hero-h">A small coatings supplier/.test(hp))
   hpx('hero: central question box', hp.includes('class="st-question-box">Can the newer packaging'))
