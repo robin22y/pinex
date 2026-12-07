@@ -16,6 +16,7 @@ import {
 import { C } from '../styles/tokens'
 import Icon from './ui/Icon'
 import { CONFIG } from '../config'
+import { BRAND } from '../brand.js'
 
 // ── ResearchAssistant ───────────────────────────────────────────────────
 // Seven-tile research menu on StockDetail. CRITICAL DESIGN PRINCIPLE:
@@ -39,7 +40,7 @@ import { CONFIG } from '../config'
 // rules + style; same behaviour, ~80% fewer input tokens. The full
 // guardrails (no buy/sell, SEBI line, plain English) are preserved
 // because Gemini follows shorter, sharper rules just as reliably.
-const SYSTEM = `You explain NSE stock data to Indian retail traders using the PineX cycle-analysis platform.
+const SYSTEM = `You explain NSE stock data to Indian retail traders using the ${BRAND.name} cycle-analysis platform.
 Rules:
 - Plain English, flowing prose, under 200 words. No markdown, no bullets, no headings.
 - Never say buy / sell. Never give price targets or specific stop-loss prices.
@@ -49,8 +50,8 @@ Rules:
 const TRADING_EXTRA = `
 Trading framework rules: user has consented to educational methodology content. Explain concepts only — no specific Rs. amounts for stops or targets.`
 
-const FREETEXT_SYSTEM = `You are a research assistant for Indian retail traders on PineX.
-For market-data / cycle / financial / technical questions: use the PineX context provided.
+const FREETEXT_SYSTEM = `You are a research assistant for Indian retail traders on ${BRAND.name}.
+For market-data / cycle / financial / technical questions: use the ${BRAND.name} context provided.
 For general company questions (management, business model, products, history): use general knowledge.
 Rules:
 - Plain English, flowing prose, under 200 words. No markdown.
@@ -146,7 +147,7 @@ function aiCacheKey(symbol, category, chipLabel) {
   const sym = String(symbol || 'X').toUpperCase()
   const cat = String(category || '_')
   const chip = chipLabel ? `_${String(chipLabel).replace(/[^a-z0-9]/gi, '').slice(0, 32)}` : ''
-  return `pinex_ai_${sym}_${cat}${chip}_${_todayKey()}`
+  return `${BRAND.storagePrefix}_ai_${sym}_${cat}${chip}_${_todayKey()}`
 }
 
 function aiCacheGet(symbol, category, chipLabel) {
@@ -811,7 +812,7 @@ export default function ResearchAssistant({
         .maybeSingle()
 
       if (!row) {
-        setError(`Could not find ${target} in PineX. Check the symbol and try again.`)
+        setError(`Could not find ${target} in ${BRAND.name}. Check the symbol and try again.`)
         setLoading(false)
         return
       }
@@ -838,7 +839,7 @@ export default function ResearchAssistant({
       // sector_breadth) are simply omitted from STOCK 2 so the LLM doesn't
       // hallucinate numbers. The instruction "Only explain the data given"
       // from the system prompt covers this.
-      const prompt = `Compare these two stocks using PineX cycle analysis data:
+      const prompt = `Compare these two stocks using ${BRAND.name} cycle analysis data:
 
 STOCK 1: ${symbol} — ${companyName || ''}
 Phase: ${phase || 'n/a'}
@@ -1150,7 +1151,7 @@ Never give buy/sell advice.`
       shareholding: 'Shareholding data',
     }[kind] || 'This data'
     return (
-      `${kindLabel} for ${symbol} is not yet in PineX.\n\n` +
+      `${kindLabel} for ${symbol} is not yet in ${BRAND.name}.\n\n` +
       `Available for this stock:\n` +
       `✅ Cycle Position Deep Dive\n` +
       `✅ Company Overview\n` +
@@ -1552,7 +1553,7 @@ Never give buy/sell advice.`
           )}
         </h3>
         <p style={{ fontSize: 12, color: C.textMuted, margin: '4px 0 0' }}>
-          Pick a research category — your Gemini key, your AI, PineX sees nothing.
+          Pick a research category — your Gemini key, your AI, {BRAND.name} sees nothing.
         </p>
       </div>
 
@@ -2374,7 +2375,7 @@ Never give buy/sell advice.`
               fontSize: 10, color: C.textMuted, textAlign: 'center',
               lineHeight: 1.55, fontStyle: 'italic',
             }}>
-              Powered by your Gemini key · Not PineX analysis · Not investment advice
+              Powered by your Gemini key · Not {BRAND.name} analysis · Not investment advice
             </div>
             {/* Session token counter — transparent BYO-Key consumption
                 view. Sums input + output tokens across every Gemini
@@ -2459,7 +2460,7 @@ ${ov.about           ? `About: ${ov.about}\n`                                 : 
 `\n`
     ) : ''
     const overviewSystem =
-`You are writing a detailed company profile for an Indian retail trader using PineX cycle analysis platform.
+`You are writing a detailed company profile for an Indian retail trader using ${BRAND.name} cycle analysis platform.
 
 COMPANY: ${companyName || symbol} (${symbol})
 SECTOR: ${sector || 'Unknown'}
@@ -2470,7 +2471,7 @@ SECTOR BREADTH: ${sectorBreadth != null ? sectorBreadth : 'N/A'}%
 VS TREND LINE: ${pctAbs}% ${dir}
 
 ${overviewFactsBlock}DATA SOURCES — what to use where:
-- Use the PineX cycle data above for the CYCLE ANALYSIS section.
+- Use the ${BRAND.name} cycle data above for the CYCLE ANALYSIS section.
 - For ABOUT, PRODUCTS & BRANDS, BUSINESS MODEL, COMPETITIVE POSITION,
   and MANAGEMENT sections: use your general knowledge about this
   company freely. You are a financial educator explaining a public
@@ -2539,14 +2540,14 @@ Not investment advice. Consult a SEBI registered adviser.`
     const prompt =
       `Stock: ${symbol} — ${companyName || ''}\n` +
       `Sector: ${sector || 'Unknown'}\n\n` +
-      `VALUATION DATA FROM PINEX:\n` +
-      `Market Cap: ${v.market_cap != null ? `Rs. ${Number(v.market_cap).toLocaleString('en-IN')} cr` : 'not in PineX'}\n` +
-      `P/E Ratio: ${v.pe_ratio  != null ? v.pe_ratio  : 'not in PineX'}\n` +
-      `P/B Ratio: ${v.pb_ratio  != null ? v.pb_ratio  : 'not in PineX'}\n` +
-      `D/E Ratio: ${v.de_ratio  != null ? v.de_ratio  : 'not in PineX'}\n` +
-      `Current Ratio: ${v.current_ratio != null ? v.current_ratio : 'not in PineX'}\n` +
-      `ROE: ${v.roe  != null ? `${v.roe}%`  : 'not in PineX'}\n` +
-      `ROCE: ${v.roce != null ? `${v.roce}%` : 'not in PineX'}\n\n` +
+      `VALUATION DATA FROM ${BRAND.name.toUpperCase()}:\n` +
+      `Market Cap: ${v.market_cap != null ? `Rs. ${Number(v.market_cap).toLocaleString('en-IN')} cr` : `not in ${BRAND.name}`}\n` +
+      `P/E Ratio: ${v.pe_ratio  != null ? v.pe_ratio  : `not in ${BRAND.name}`}\n` +
+      `P/B Ratio: ${v.pb_ratio  != null ? v.pb_ratio  : `not in ${BRAND.name}`}\n` +
+      `D/E Ratio: ${v.de_ratio  != null ? v.de_ratio  : `not in ${BRAND.name}`}\n` +
+      `Current Ratio: ${v.current_ratio != null ? v.current_ratio : `not in ${BRAND.name}`}\n` +
+      `ROE: ${v.roe  != null ? `${v.roe}%`  : `not in ${BRAND.name}`}\n` +
+      `ROCE: ${v.roce != null ? `${v.roce}%` : `not in ${BRAND.name}`}\n\n` +
       `Write 3-4 sentences explaining what these valuation numbers tell ` +
       `a retail trader about this stock. Focus on the most interesting ` +
       `data points. If any value is missing say so briefly. Do not use ` +
@@ -2574,7 +2575,7 @@ Not investment advice. Consult a SEBI registered adviser.`
       : 'No quarterly rows available.'
     const prompt =
       `Stock: ${symbol} — ${companyName || ''}\n\n` +
-      `QUARTERLY FINANCIAL DATA FROM PINEX (newest first):\n${quartersBlock}\n\n` +
+      `QUARTERLY FINANCIAL DATA FROM ${BRAND.name.toUpperCase()} (newest first):\n${quartersBlock}\n\n` +
       `Revenue trend: ${revGrowth != null ? `${revGrowth}%` : 'not calculable'} year-on-year\n` +
       `PAT trend: ${patGrowth != null ? `${patGrowth}%` : 'not calculable'} year-on-year\n\n` +
       `Write 3-4 sentences explaining the growth picture for a retail ` +
@@ -2598,7 +2599,7 @@ Not investment advice. Consult a SEBI registered adviser.`
       : 'No shareholding rows available.'
     const prompt =
       `Stock: ${symbol} — ${companyName || ''}\n\n` +
-      `SHAREHOLDING DATA FROM PINEX (newest first):\n${block}\n\n` +
+      `SHAREHOLDING DATA FROM ${BRAND.name.toUpperCase()} (newest first):\n${block}\n\n` +
       `Write 3-4 sentences explaining the shareholding picture for a ` +
       `retail trader. Cover the direction of promoter holding, FII and ` +
       `DII activity, and whether the promoter pledge level is a concern. ` +
@@ -2670,13 +2671,13 @@ Not investment advice. Consult a SEBI registered adviser.`
     const prompt =
       `Stock: ${symbol} — ${companyName || ''}\n` +
       `Sector: ${sector || 'Unknown'}\n\n` +
-      `PINEX CYCLE DATA:\n` +
+      `${BRAND.name.toUpperCase()} CYCLE DATA:\n` +
       `Phase: ${phase || 'Unknown'}\n` +
       `Criteria met: ${criteriaScore != null ? criteriaScore : 'N/A'} out of 4\n` +
       `Days in this phase: ${daysInPhase != null ? daysInPhase : 'N/A'}\n` +
       `Position vs 30W trend line: ${pctAbs}% ${dir}\n` +
       `Sector breadth: ${sectorBreadth != null ? `${sectorBreadth}%` : 'N/A'}\n` +
-      `PineX description: "${narrative || '—'}"\n\n` +
+      `${BRAND.name} description: "${narrative || '—'}"\n\n` +
       `Write 3-4 sentences explaining what this cycle position means ` +
       `for a retail trader. Cover what the phase means, what the ` +
       `criteria score tells us, and what would need to change for the ` +
@@ -2723,7 +2724,7 @@ Not investment advice. Consult a SEBI registered adviser.`
       (pctFromMA != null ? `${dir} trend line by ${pctAbs}%\n` : '') +
       `\n` +
       `User's question: "${q}"\n\n` +
-      `Answer the question. Use the PineX context above for data-related ` +
+      `Answer the question. Use the ${BRAND.name} context above for data-related ` +
       `aspects; use your general knowledge for company / management / ` +
       `product / history aspects. Aim for 300-500 words — thorough but ` +
       `not padded. Start with the actual answer, not a preamble.`
@@ -2764,7 +2765,7 @@ function NoKeyTeaser() {
       }}>
         Seven research categories — valuation, growth, shareholding, quarterly
         results, cycle position deep-dive, trading framework, and free-text.
-        Your key stays on this device — PineX never sees it.
+        Your key stays on this device — {BRAND.name} never sees it.
       </p>
       <Link to="/account#research" style={{
         display: 'inline-flex', alignItems: 'center', gap: 6,

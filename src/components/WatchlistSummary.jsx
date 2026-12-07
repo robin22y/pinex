@@ -7,6 +7,7 @@ import {
   saveResearchNote,
 } from '../lib/researchAssistant'
 import { C } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 // ── WatchlistSummary ────────────────────────────────────────────────────
 // Mounted below the Watchlist heading on Dashboard. Renders a single
@@ -32,7 +33,7 @@ import { C } from '../styles/tokens'
 // The save path (if the user clicks 💾) goes through Supabase REST and
 // is RLS-scoped to the user's own row.
 
-const PROMPT_SYSTEM = `You are reviewing a trader's watchlist on PineX cycle analysis.
+const PROMPT_SYSTEM = `You are reviewing a trader's watchlist on ${BRAND.name} cycle analysis.
 
 RULES — NEVER BREAK THESE:
 1. Only describe the data given. Do NOT invent numbers or stocks.
@@ -285,7 +286,7 @@ Never give buy/sell advice.`
                   fontSize: 10, color: C.textMuted, textAlign: 'center',
                   lineHeight: 1.55, fontStyle: 'italic',
                 }}>
-                  Powered by your Gemini key · Not PineX analysis · Not investment advice
+                  Powered by your Gemini key · Not {BRAND.name} analysis · Not investment advice
                 </div>
               </>
             )}

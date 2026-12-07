@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { BRAND } from '../brand.js'
 
 const LANG_KEYS = ['ml', 'hi', 'ta']
 const STUDY_SECTIONS = ['what_they_do', 'how_they_make_money', 'who_built_it', 'similar_companies', 'what_to_watch']
@@ -120,7 +121,7 @@ export default function CompanyStudies() {
   return (
     <>
       <Helmet>
-        <title>Company Studies — PineX</title>
+        <title>{`Company Studies — ${BRAND.name}`}</title>
         <meta name="description" content="Long-form studies of individual NSE-listed companies — what they do, how they make money, and where they stand in the market cycle today." />
       </Helmet>
       <main style={pageBg}>

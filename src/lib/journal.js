@@ -4,7 +4,9 @@
  * Only metadata syncs to Supabase (journal_meta table).
  */
 
-const STORAGE_KEY = 'pinex_journal';
+import { BRAND, brandFileSlug } from '../brand.js'
+
+const STORAGE_KEY = `${BRAND.storagePrefix}_journal`;
 
 const DEFAULT_SCHEMA = {
   version: '1.0',
@@ -243,7 +245,7 @@ export const exportAsJSON = () => {
   const url = URL.createObjectURL(dataBlob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'pinex-journal.json';
+  link.download = `${brandFileSlug()}-journal.json`;
   link.click();
   URL.revokeObjectURL(url);
 };
@@ -277,7 +279,7 @@ export const calculateProfitLoss = (entryPrice, exitPrice, quantity) => {
 };
 
 export const getBackupReminder = () => {
-  const key = 'pinex_journal_last_backup';
+  const key = `${BRAND.storagePrefix}_journal_last_backup`;
   const lastBackup = localStorage.getItem(key);
   if (!lastBackup) return null;
 
@@ -289,7 +291,7 @@ export const getBackupReminder = () => {
 };
 
 export const recordBackup = () => {
-  localStorage.setItem('pinex_journal_last_backup', new Date().toISOString());
+  localStorage.setItem(`${BRAND.storagePrefix}_journal_last_backup`, new Date().toISOString());
 };
 
 export const formatJournalAsMarkdown = () => {
@@ -353,7 +355,7 @@ export const exportJournalToPDF = async () => {
     doc.setTextColor(11, 14, 17); // dark text
     doc.setFontSize(24);
     doc.setFont(undefined, 'bold');
-    doc.text('PineX Journal', 15, 18);
+    doc.text(`${BRAND.name} Journal`, 15, 18);
 
     doc.setTextColor(100, 116, 139); // muted text
     doc.setFontSize(10);
@@ -464,7 +466,7 @@ export const exportJournalToPDF = async () => {
 
     // Save with date in filename (same file overwrites daily)
     const dateStr = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-    doc.save(`PineX-Journal-${dateStr}.pdf`);
+    doc.save(`${BRAND.name}-Journal-${dateStr}.pdf`);
   } catch (err) {
     console.error('Failed to export PDF:', err);
   }

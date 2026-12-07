@@ -18,13 +18,14 @@ import { C } from '../styles/tokens'
 import ProBadge from './ProBadge'
 
 import Icon from './ui/Icon'
+import { BRAND } from '../brand.js'
 const DISCLAIMER =
-  'PineX — factual EOD data export · Not investment advice · Not a research report · Not SEBI registered'
+  `${BRAND.name} — factual EOD data export · Not investment advice · Not a research report · Not SEBI registered`
 
 export default function ExportMenu({
   getRows,
-  filename = 'PineX_Export',
-  title = 'PineX Screener',
+  filename = `${BRAND.name}_Export`,
+  title = `${BRAND.name} Screener`,
   label = 'Export',
   align = 'right',
 }) {
@@ -56,7 +57,7 @@ export default function ExportMenu({
     const ws = XLSX.utils.json_to_sheet(rows, { origin: 'A3' })
     XLSX.utils.sheet_add_aoa(ws, [[`${DISCLAIMER} · Data as of: ${dateStr}`]], { origin: 'A1' })
     const wb = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(wb, ws, 'PineX')
+    XLSX.utils.book_append_sheet(wb, ws, `${BRAND.name}`)
     XLSX.writeFile(wb, `${filename}_${stamp}.xlsx`)
     setOpen(false)
   }
@@ -109,7 +110,7 @@ export default function ExportMenu({
         @page{margin:14mm;}
       </style></head><body>
       <h1>${esc(title)}</h1>
-      <p class="sub">PineX · EOD data · Data as of: ${esc(dateStr)} · ${rows.length} row${rows.length === 1 ? '' : 's'}</p>
+      <p class="sub">${BRAND.name} · EOD data · Data as of: ${esc(dateStr)} · ${rows.length} row${rows.length === 1 ? '' : 's'}</p>
       <table><thead>${thead}</thead><tbody>${tbody}</tbody></table>
       <p class="footer">${esc(DISCLAIMER)}</p>
       <script>window.onload=function(){setTimeout(function(){window.print();},150);};<\/script>

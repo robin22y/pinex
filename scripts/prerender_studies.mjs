@@ -38,13 +38,17 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { BRAND, applyBrand, applyBrandDeep } from '../src/brand.js'
+
+// Capitalised wordmark lead, e.g. 'pine' -> 'Pine'.
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const FIXTURES = process.argv.includes('--fixtures')
 // --image-report: print every published study's card/hero image check as a table.
 const IMAGE_REPORT = process.argv.includes('--image-report')
 const OUT = FIXTURES ? resolve(ROOT, 'scratch/site') : resolve(ROOT, 'dist')
-const SITE = 'https://pinex.in'
+const SITE = `${BRAND.url}`
 const I18N_FONT = '/fonts/NotoSansMalayalam-wght.woff2'
 const SIZE_WARN = 150 * 1024
 const TAG = '[prerender_studies]'
@@ -175,7 +179,7 @@ function topBar(o = {}) {
   return (
     `<a class="px-skip" href="#main">${esc(skip)}</a>` +
     '<header class="px-bar"><nav aria-label="Site">' +
-    '<a class="px-mark" href="/" aria-label="PineX home">Pine<span>X</span></a>' +
+    `<a class="px-mark" href="/" aria-label="${BRAND.name} home">${cap(BRAND.wordmark.lead)}<span>${BRAND.wordmark.accent}</span></a>` +
     `<a href="${esc(o.company || '/company')}">${esc(o.companyLabel || 'Company studies')}</a>` +
     '</nav></header>'
   )
@@ -195,12 +199,12 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
     ...(alternates || []).map((a) => `<link rel="alternate" hreflang="${esc(a.hreflang)}" href="${esc(a.href)}">`),
     `<meta name="robots" content="${robots || 'index, follow, max-image-preview:large'}">`,
     '<meta name="theme-color" content="#0B0F18">',
-    '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
+    `<link rel="icon" href="${BRAND.logo.mark}" type="image/svg+xml">`,
   ]
   if (og) {
     meta.push(
       `<meta property="og:type" content="${og.type || 'website'}">`,
-      '<meta property="og:site_name" content="PineX">',
+      `<meta property="og:site_name" content="${BRAND.name}">`,
       `<meta property="og:title" content="${esc(og.title || title)}">`,
       description ? `<meta property="og:description" content="${esc(description)}">` : '',
       canonical ? `<meta property="og:url" content="${esc(canonical)}">` : '',
@@ -253,11 +257,15 @@ async function rest(path, params = {}, init = {}) {
     throw netError(`${path}: ${e?.cause?.code || e?.name || 'network error'} ${e?.message || ''}`.trim(), e)
   }
   if (!res.ok) throw netError(`${path}: HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 300)}`)
+  let body
   try {
-    return await res.json()
+    body = await res.json()
   } catch (e) {
     throw netError(`${path}: response body was not JSON (${e.message})`, e)
   }
+  // Copy stored in Supabase may say {{brand}} instead of the name (see
+  // docs/RENAME.md); fill it in for every row before anything renders.
+  return applyBrandDeep(body)
 }
 
 // Retries after 5 s, 15 s and 30 s. An empty result (0 published studies) is
@@ -479,6 +487,11 @@ function updateSitemap(entries) {
     : FIXTURES && existsSync(resolve(ROOT, 'public/sitemap.xml'))
       ? readFileSync(resolve(ROOT, 'public/sitemap.xml'), 'utf8')
       : '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>\n'
+  // public/sitemap.xml and public/robots.txt write the site origin as
+  // {{brand_url}} so a rename needs no edit there; fill it in here.
+  xml = applyBrand(xml)
+  const robots = resolve(OUT, 'robots.txt')
+  if (existsSync(robots)) writeFileSync(robots, applyBrand(readFileSync(robots, 'utf8')))
   let added = 0
   const block = entries
     .filter((e) => {
@@ -647,7 +660,7 @@ try {
         const image = shareImage(c.hero_image) || shareImage(c.card_image)
         const pageTitle = C.withUi({ lang: code, labels: labelsL }, () => C.t('study_page_title', { name: c.name }))
         const page = documentHtml({
-          title: `${pageTitle} | PineX`,
+          title: `${pageTitle} | ${BRAND.name}`,
           description,
           canonical,
           lang: code,
@@ -670,8 +683,8 @@ try {
             ...(image ? { image: [image.url] } : {}),
             ...(c.published_at ? { datePublished: c.published_at } : {}),
             ...(c.updated_at ? { dateModified: c.updated_at } : {}),
-            author: { '@type': 'Organization', name: 'PineX Research', url: SITE },
-            publisher: { '@type': 'Organization', name: 'PineX Research', url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/pwa-512.png` } },
+            author: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE },
+            publisher: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}${BRAND.logo.pwa512}` } },
             mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
             about: { '@type': 'Organization', name: c.name, ...(has(c.website) ? { url: c.website } : {}) },
             inLanguage: code,
@@ -722,12 +735,12 @@ try {
       continue
     }
     const canonical = `${SITE}/company/${encodeURIComponent(slug)}`
-    const description = clip(has(c.summary) ? c.summary : c.story_hook || c.headline || `${c.name}: a PineX company study.`)
+    const description = clip(has(c.summary) ? c.summary : c.story_hook || c.headline || `${c.name}: a ${BRAND.name} company study.`)
     const image = shareImage(c.hero_image) || shareImage(c.card_image)
     const headline = clip(has(c.headline) ? c.headline : c.name, 110)
     const alternates = enAlternates(`/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
     const page = documentHtml({
-      title: `${c.name} — Company Study | PineX`,
+      title: `${c.name} — Company Study | ${BRAND.name}`,
       description,
       canonical,
       alternates,
@@ -744,8 +757,8 @@ try {
         ...(image ? { image: [image.url] } : {}),
         ...(c.published_at ? { datePublished: c.published_at } : {}),
         ...(c.updated_at ? { dateModified: c.updated_at } : {}),
-        author: { '@type': 'Organization', name: 'PineX Research', url: SITE },
-        publisher: { '@type': 'Organization', name: 'PineX Research', url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/pwa-512.png` } },
+        author: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE },
+        publisher: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}${BRAND.logo.pwa512}` } },
         mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
         about: { '@type': 'Organization', name: c.name, ...(has(c.website) ? { url: c.website } : {}) },
         inLanguage: 'en',
@@ -789,7 +802,7 @@ try {
     ),
   )
   const dirPage = documentHtml({
-    title: `${dirTitle} | PineX`,
+    title: `${dirTitle} | ${BRAND.name}`,
     description: clip(dirIntro),
     canonical: `${SITE}/company`,
     alternates: dirAlternates,
@@ -801,7 +814,7 @@ try {
       '@type': 'CollectionPage',
       name: dirTitle,
       url: `${SITE}/company`,
-      publisher: { '@type': 'Organization', name: 'PineX Research', url: SITE },
+      publisher: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE },
       hasPart: cards.map((c) => ({ '@type': 'Article', headline: clip(c.headline || c.name, 110), url: `${SITE}/company/${encodeURIComponent(c.slug)}` })),
     },
     body: dirBody,
@@ -813,7 +826,7 @@ try {
   // ── homepage (served at "/" by a netlify.toml rewrite) ──
   // Copy comes from site_content; these defaults only cover keys that are
   // missing or empty, the same pattern as dirTitle / dirIntro above.
-  const brand = { name: 'PineX', tagline: 'Carefully researched company studies, built from filings.', ...(site['site.brand'] || {}) }
+  const brand = { name: `${BRAND.name}`, tagline: 'Carefully researched company studies, built from filings.', ...(site['site.brand'] || {}) }
   const heroSc = { eyebrow: 'Featured study', cta_label: 'Read the study', ...(site['home.hero'] || {}) }
   const homeSecRaw = site['home.sections'] || {}
   const homeSections = {
@@ -848,7 +861,7 @@ try {
         jsonld: {
           '@context': 'https://schema.org',
           '@graph': [
-            { '@type': 'WebSite', '@id': `${SITE}/#website`, name: brand.name, description: homeDesc, url: `${SITE}/`, publisher: { '@type': 'Organization', name: 'PineX Research', url: SITE } },
+            { '@type': 'WebSite', '@id': `${SITE}/#website`, name: brand.name, description: homeDesc, url: `${SITE}/`, publisher: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE } },
             {
               '@type': 'ItemList',
               name: homeSections.latest_studies.title || brand.name,
@@ -903,7 +916,7 @@ try {
       )
       const canonical = `${SITE}${prefix}/company`
       const page = documentHtml({
-        title: `${title} | PineX`,
+        title: `${title} | ${BRAND.name}`,
         description: clip(intro),
         canonical,
         lang: code,
@@ -923,7 +936,7 @@ try {
           name: title,
           url: canonical,
           inLanguage: code,
-          publisher: { '@type': 'Organization', name: 'PineX Research', url: SITE },
+          publisher: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE },
           hasPart: sorted.map((st) => ({ '@type': 'Article', headline: clip(st.company.headline || st.company.name, 110), url: `${SITE}${prefix}/company/${encodeURIComponent(st.company.slug)}` })),
         },
         body,
@@ -949,7 +962,7 @@ try {
       ),
     ),
   )
-  const nfPage = documentHtml({ title: 'Study not found | PineX', robots: 'noindex', fontsHead: fonts.head, css, body: nfBody })
+  const nfPage = documentHtml({ title: `Study not found | ${BRAND.name}`, robots: 'noindex', fontsHead: fonts.head, css, body: nfBody })
   writeFileSync(resolve(OUT, 'company/404.html'), nfPage, 'utf8')
   sizes.push(['company/404.html', Buffer.byteLength(nfPage)])
 

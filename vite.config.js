@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { BRAND, applyBrand, storageKey } from './src/brand.js'
 
 /**
  * Netlify/UI often exposes `SUPABASE_URL` + `SUPABASE_ANON_KEY` without `VITE_`.
@@ -116,20 +117,56 @@ export default defineConfig(({ mode }) => {
     },
   }
 
+  // ── Brand injection (src/brand.js) ───────────────────────────────
+  // index.html carries no hard-coded brand: %BRAND_*% tokens are filled
+  // here at dev + build time. Static files in public/ that need the site
+  // origin (robots.txt, sitemap.xml) use {{brand_url}}, filled in after
+  // Vite copies them into dist/.
+  const BRAND_TOKENS = {
+    '%BRAND_NAME%': BRAND.name,
+    '%BRAND_URL%': BRAND.url,
+    '%BRAND_OG_IMAGE%': `${BRAND.url}${BRAND.logo.ogImage}`,
+    '%BRAND_MARK%': BRAND.logo.mark,
+    '%BRAND_APPLE_TOUCH%': BRAND.logo.appleTouch,
+    '%BRAND_WORDMARK_LEAD%': BRAND.wordmark.lead.charAt(0).toUpperCase() + BRAND.wordmark.lead.slice(1),
+    '%BRAND_WORDMARK_ACCENT%': BRAND.wordmark.accent,
+    '%BRAND_KEY_THEME%': storageKey('theme', '-'),
+    '%BRAND_KEY_LANG%': storageKey('lang'),
+  }
+  const brandHtml = {
+    name: 'inject-brand',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        let out = html
+        for (const [token, value] of Object.entries(BRAND_TOKENS)) out = out.split(token).join(value)
+        return out
+      },
+    },
+    writeBundle(options) {
+      const outDir = options.dir || path.resolve(cwd, 'dist')
+      for (const file of ['robots.txt', 'sitemap.xml']) {
+        const p = path.join(outDir, file)
+        if (fs.existsSync(p)) fs.writeFileSync(p, applyBrand(fs.readFileSync(p, 'utf8')))
+      }
+    },
+  }
+
   return {
     plugins: [
       react(),
+      brandHtml,
       quickscannerDevRewrite,
       studiesDevPages,
       supabasePreconnect,
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+        includeAssets: [BRAND.logo.mark, BRAND.logo.appleTouch].map((p) => p.replace(/^\//, '')),
         manifest: {
-          name: 'PineX — Market Structure',
-          short_name: 'PineX',
+          name: `${BRAND.name} — Market Structure`,
+          short_name: BRAND.shortName,
           description: 'Track how stocks actually move — using price and volume, not opinions.',
-          theme_color: '#863bff',
+          theme_color: BRAND.themeColor,
           background_color: '#05070A',
           display: 'standalone',
           orientation: 'portrait',
@@ -137,12 +174,12 @@ export default defineConfig(({ mode }) => {
           start_url: '/',
           icons: [
             {
-              src: 'pwa-192.png',
+              src: BRAND.logo.pwa192,
               sizes: '192x192',
               type: 'image/png',
             },
             {
-              src: 'pwa-512.png',
+              src: BRAND.logo.pwa512,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any maskable',
@@ -150,6 +187,10 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          // Cache names carry BRAND.swVersion: bump it in src/brand.js to
+          // make installed PWAs drop every old cache (docs/RENAME.md).
+          cacheId: `${BRAND.storagePrefix}-v${BRAND.swVersion}`,
+          cleanupOutdatedCaches: true,
           // ── Let /quickscanner reach the network ──────────────────
           // generateSW installs
           //     new NavigationRoute(createHandlerBoundToURL("index.html"))
@@ -204,7 +245,7 @@ export default defineConfig(({ mode }) => {
               urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'supabase-cache',
+                cacheName: `supabase-cache-v${BRAND.swVersion}`,
                 expiration: { maxEntries: 50, maxAgeSeconds: 300 },
               },
             },

@@ -7,6 +7,7 @@ import { useAuth } from '../../context'
 import { ADMIN_EMAIL } from '../../lib/isAdmin'
 import { logAdminAction } from '../../lib/adminLog'
 import { hasSupabaseEnv, supabase } from '../../lib/supabase'
+import { BRAND } from '../../brand.js'
 
 const BORDER = 'var(--border-strong)'
 const MUTED = '#94a3b8'
@@ -461,8 +462,8 @@ function ResearchUsersTab() {
 
       // My-browser-key check
       try {
-        const hasKey = Boolean(localStorage.getItem('pinex_gemini_key'))
-        const logged = localStorage.getItem('pinex_gemini_key_logged') === '1'
+        const hasKey = Boolean(localStorage.getItem(`${BRAND.storagePrefix}_gemini_key`))
+        const logged = localStorage.getItem(`${BRAND.storagePrefix}_gemini_key_logged`) === '1'
         if (!cancelled) setMyBrowserKeyState({ hasKey, logged })
       } catch {
         if (!cancelled) setMyBrowserKeyState({ hasKey: false, logged: false })
@@ -586,7 +587,7 @@ function ResearchUsersTab() {
         setRegisterSelfMsg(`Failed: ${error.code || ''} ${error.message || ''}`.trim())
         return
       }
-      try { localStorage.setItem('pinex_gemini_key_logged', '1') } catch {}
+      try { localStorage.setItem(`${BRAND.storagePrefix}_gemini_key_logged`, '1') } catch {}
       setRegisterSelfState('ok')
       setRegisterSelfMsg(
         `Done. research_key_saved event written (row id=${data?.id || 'n/a'}). ` +
@@ -1030,7 +1031,7 @@ function TelegramUsersTab() {
             <p className="text-xl font-bold text-slate-100 tabular-nums">{total}</p>
           </div>
           <div>
-            <p className="text-xs uppercase tracking-wider">Linked to PineX account</p>
+            <p className="text-xs uppercase tracking-wider">Linked to {BRAND.name} account</p>
             <p className="text-xl font-bold text-emerald-400 tabular-nums">{linked}</p>
           </div>
           <div>

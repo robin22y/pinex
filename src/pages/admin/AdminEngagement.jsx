@@ -10,6 +10,7 @@ import { calculateCostInr } from '../../lib/researchAssistant'
 // analytics tabs above; lives at page-foot so admins always have a
 // one-click path to send out the WYWA blast.
 import WYWAEmailAdmin from '../../components/admin/WYWAEmailAdmin'
+import { BRAND } from '../../brand.js'
 
 // ── /admin/engagement ────────────────────────────────────────────────────
 // Four tabs:
@@ -674,7 +675,7 @@ function ResearchAI({ events, profilesById, tradingConsentCount, keySaveEvents }
           label="Est User Cost"
           value={`Rs. ${agg.totalCost.toFixed(2)}`}
           color={C.text}
-          sub="paid by users (not PineX)"
+          sub={`paid by users (not ${BRAND.name})`}
         />
       </div>
 
@@ -683,8 +684,8 @@ function ResearchAI({ events, profilesById, tradingConsentCount, keySaveEvents }
         fontSize: 11, color: C.textFaint,
         margin: '0 0 18px', lineHeight: 1.55, fontStyle: 'italic',
       }}>
-        ⓘ This is your users&apos; estimated API cost — not PineX&apos;s cost.
-        PineX pays Rs.0 for this feature. Each user pays Google directly via
+        ⓘ This is your users&apos; estimated API cost — not {BRAND.name}&apos;s cost.
+        {BRAND.name} pays Rs.0 for this feature. Each user pays Google directly via
         their own Gemini key (free tier covers up to 1,500 requests/day).
       </p>
 
@@ -921,7 +922,7 @@ function ResearchAI({ events, profilesById, tradingConsentCount, keySaveEvents }
         fontSize: 11, color: C.textFaint, margin: '0 0 8px',
         lineHeight: 1.5, fontStyle: 'italic',
       }}>
-        ⓘ Question content is never logged. PineX only records that a question
+        ⓘ Question content is never logged. {BRAND.name} only records that a question
         was asked, which stock context was used, token counts, finish reason,
         and response latency. API keys live in the user&apos;s browser only.
       </p>

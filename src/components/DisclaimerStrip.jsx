@@ -14,8 +14,9 @@
 // requirement without nagging them on every nav.
 
 import { useState } from 'react'
+import { BRAND } from '../brand.js'
 
-const DISMISS_KEY = 'pinex_disclaimer_dismissed_v1'
+const DISMISS_KEY = `${BRAND.storagePrefix}_disclaimer_dismissed_v1`
 
 export default function DisclaimerStrip() {
   const [dismissed, setDismissed] = useState(() => {

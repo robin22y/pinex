@@ -29,6 +29,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import PulseShareCard from '../components/PulseShareCard'
 import DistributionDaysCard from '../components/market/DistributionDaysCard'
 import { supabase } from '../lib/supabase'
+import { BRAND } from '../brand.js'
 
 const PulseAdvanceDeclineChart = lazy(() => import('../components/pulse/PulseAdvanceDeclineChart'))
 
@@ -387,41 +388,41 @@ export default function Pulse() {
   // dated slug worth canonicalising.
   const isHistorical = Boolean(urlDate)
   const pageTitle = isHistorical
-    ? `NSE Market Breadth ${formatDateLong(internals?.date)} — ${internals?.above_ma30w_pct}% Above 30W MA | PineX`
-    : `NSE Market Breadth Today — ${internals?.above_ma30w_pct}% Above 30W MA | PineX`
+    ? `NSE Market Breadth ${formatDateLong(internals?.date)} — ${internals?.above_ma30w_pct}% Above 30W MA | ${BRAND.name}`
+    : `NSE Market Breadth Today — ${internals?.above_ma30w_pct}% Above 30W MA | ${BRAND.name}`
   const pageDescription = isHistorical
     ? `Historical Indian stock market data for ${formatDateLong(internals?.date)}. ${internals?.above_ma30w_pct}% of NSE stocks above 30-week trend line. ${internals?.stage2_count} stocks Advancing. Free market structure data.`
     : `Free Indian stock market breadth data. ${internals?.above_ma30w_pct}% of ${internals?.total_stocks} NSE stocks above 30-week trend line. ${internals?.stage2_count} stocks Advancing. ${Number(internals?.stage2_pct ?? 0).toFixed(1)}% in Stage 2. Updated after market close daily.`
   const canonicalUrl = isHistorical
-    ? `https://pinex.in/pulse/${internals?.date}`
-    : 'https://pinex.in/pulse'
+    ? `${BRAND.url}/pulse/${internals?.date}`
+    : `${BRAND.url}/pulse`
 
   return (
     <PulseShell>
       <Helmet>
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
-        <meta name="keywords" content="NSE market breadth, Indian stock market cycle analysis, NSE advance decline ratio, Indian stocks above 200 DMA, NSE stage analysis, PineX" />
-        <meta property="og:title" content={`NSE Market Pulse — Breadth ${internals?.above_ma30w_pct}% | PineX`} />
+        <meta name="keywords" content={`NSE market breadth, Indian stock market cycle analysis, NSE advance decline ratio, Indian stocks above 200 DMA, NSE stage analysis, ${BRAND.name}`} />
+        <meta property="og:title" content={`NSE Market Pulse — Breadth ${internals?.above_ma30w_pct}% | ${BRAND.name}`} />
         <meta property="og:description" content={`${internals?.stage2_count} NSE stocks Advancing. Breadth: ${internals?.above_ma30w_pct}%. Free daily market structure data.`} />
         <meta property="og:url" content={canonicalUrl} />
-        <meta property="og:image" content="https://pinex.in/og-image.png" />
+        <meta property="og:image" content={`${BRAND.url}${BRAND.logo.ogImage}`} />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={`NSE Market Pulse — ${internals?.above_ma30w_pct}% Breadth`} />
-        <meta name="twitter:description" content={`${internals?.stage2_count} stocks Advancing. Free Indian market structure data at pinex.in/pulse`} />
+        <meta name="twitter:description" content={`${internals?.stage2_count} stocks Advancing. Free Indian market structure data at ${BRAND.domain}/pulse`} />
         <link rel="canonical" href={canonicalUrl} />
         <meta name="robots" content="index, follow" />
         <script type="application/ld+json">{JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Dataset",
-          "name": "PineX NSE Market Breadth Data",
+          "name": `${BRAND.name} NSE Market Breadth Data`,
           "description": "Daily Indian stock market breadth, cycle stage distribution, and sector participation data for 2,125 NSE stocks",
-          "url": "https://pinex.in/pulse",
+          "url": `${BRAND.url}/pulse`,
           "creator": {
             "@type": "Organization",
-            "name": "PineX",
-            "url": "https://pinex.in",
+            "name": `${BRAND.name}`,
+            "url": `${BRAND.url}`,
           },
           "temporalCoverage": "2019/..",
           "spatialCoverage": "India",
@@ -704,7 +705,7 @@ export default function Pulse() {
             pulls from. The Telegram channel (below as a pill) is passive
             and doesn't register the user, so it's secondary. */}
         <a
-          href="https://t.me/pineX_Alerts_bot?start=help"
+          href={`https://t.me/${BRAND.social.telegramBot}?start=help`}
           target="_blank"
           rel="noopener noreferrer"
           style={{
@@ -738,7 +739,7 @@ export default function Pulse() {
           justifyContent: 'center',
         }}>
           <a
-            href="https://t.me/pinexin"
+            href={`https://t.me/${BRAND.social.telegramChannel}`}
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -754,7 +755,7 @@ export default function Pulse() {
             Telegram Channel ↗
           </a>
           <a
-            href="https://whatsapp.com/channel/pinex"
+            href={`https://whatsapp.com/channel/${BRAND.social.whatsappChannel}`}
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -960,7 +961,7 @@ function Header({ date, onShare }) {
     <div style={{ padding: '20px 16px', borderBottom: '1px solid var(--border)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <Link to="/home" style={{ color: 'var(--text-primary)', textDecoration: 'none', fontWeight: 700, fontSize: 16, letterSpacing: '-0.02em' }}>
-          Pine<span style={{ color: 'var(--accent)' }}>X</span>
+          {BRAND.wordmark.lead.charAt(0).toUpperCase() + BRAND.wordmark.lead.slice(1)}<span style={{ color: 'var(--accent)' }}>{BRAND.wordmark.accent}</span>
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {/* Home — `/` runs through HomeGate which routes signed-in
@@ -1010,7 +1011,7 @@ function Header({ date, onShare }) {
         </div>
       </div>
       <div style={{ fontSize: 11, letterSpacing: '0.1em', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-        PineX Market Pulse
+        {BRAND.name} Market Pulse
       </div>
       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
         {formatDate(date)} · End of day · Not investment advice
@@ -1198,7 +1199,7 @@ function AdvanceDeclineSection() {
         color: 'var(--text-muted)',
         lineHeight: 1.4,
       }}>
-        Data observation only · Not investment advice · Not SEBI registered · Beta stage — errors possible, verify independently · PineX uses its own calculations which may differ from official sources
+        Data observation only · Not investment advice · Not SEBI registered · Beta stage — errors possible, verify independently · {BRAND.name} uses its own calculations which may differ from official sources
       </div>
     </Section>
   )

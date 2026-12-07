@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { useAuth } from '../../context'
 import { supabase } from '../../lib/supabase'
+import { BRAND } from '../../brand.js'
 
 const C = {
   bg: '#05070A',
@@ -119,7 +120,7 @@ export default function AdminFlags() {
 
   return (
     <>
-      <Helmet><title>Stage Flags — Admin | PineX</title></Helmet>
+      <Helmet><title>{`Stage Flags — Admin | ${BRAND.name}`}</title></Helmet>
 
       <div style={{ marginBottom: 18 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 4 }}>

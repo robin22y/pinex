@@ -5,6 +5,7 @@ import { signInWithGoogle, signUpWithEmail } from '../lib/auth'
 import PineXMark from '../components/PineXMark'
 
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 
 // Post-signup walkthrough nudge — shown alongside "Check your inbox"
 // so the user has something useful to do during the ~30 s wait for
@@ -27,7 +28,7 @@ function PostSignupVideoPrompt() {
       borderRadius: 12,
     }}>
       <p style={{ fontSize: 13, color: 'var(--text-primary)', margin: '0 0 10px', lineHeight: 1.55 }}>
-        <strong>One more thing</strong> — watch this 2-minute walkthrough to get the most out of PineX.
+        <strong>One more thing</strong> — watch this 2-minute walkthrough to get the most out of {BRAND.name}.
       </p>
       <div style={{ display: 'flex', gap: 8 }}>
         <button
@@ -170,7 +171,7 @@ export default function Register() {
   return (
     <>
       <Helmet>
-        <title>Create Account — PineX</title>
+        <title>{`Create Account — ${BRAND.name}`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', display: 'flex' }}>
@@ -244,13 +245,13 @@ export default function Register() {
                 "Finally an app that shows delivery percentage and RS score in one place."
               </p>
               <p style={{ fontSize: 12, color: 'var(--text-hint)', margin: 0, fontWeight: 600 }}>
-                â€” PineX user, Kerala
+                â€” {BRAND.name} user, Kerala
               </p>
             </div>
           </div>
 
           <p style={{ fontSize: 12, color: 'var(--text-disabled)', margin: 0 }}>
-            Â© 2025 PineX Â· For educational purposes only
+            Â© 2025 {BRAND.name} Â· For educational purposes only
           </p>
         </div>
       </div>

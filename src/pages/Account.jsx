@@ -26,6 +26,7 @@ import {
 import Icon from '../components/ui/Icon'
 import HowToUseDrawer from '../components/HowToUseDrawer'
 import { CONFIG } from '../config'
+import { BRAND } from '../brand.js'
 
 const USAGE_LIMITS = {
   watchlistStocks: 10,
@@ -357,7 +358,7 @@ export default function Account() {
   return (
     <>
       <Helmet>
-        <title>Account — PineX</title>
+        <title>{`Account — ${BRAND.name}`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', color: 'var(--text-primary)', paddingBottom: 80 }}>
@@ -504,7 +505,7 @@ export default function Account() {
           onClick={() => {
             const cur = document.documentElement.getAttribute('data-theme') === 'sepia' ? 'sepia' : 'dark'
             const next = cur === 'sepia' ? 'dark' : 'sepia'
-            try { localStorage.setItem('pinex-theme', next) } catch {}
+            try { localStorage.setItem(`${BRAND.storagePrefix}-theme`, next) } catch {}
             if (next === 'sepia') document.documentElement.setAttribute('data-theme', 'sepia')
             else document.documentElement.removeAttribute('data-theme')
             try { window.dispatchEvent(new Event('pinex-theme-change')) } catch {}
@@ -611,7 +612,7 @@ export default function Account() {
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-              Watch how to use PineX
+              Watch how to use {BRAND.name}
             </p>
             <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0' }}>
               2-minute video walkthrough · YouTube
@@ -650,7 +651,7 @@ export default function Account() {
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-              How to use PineX
+              How to use {BRAND.name}
             </p>
             <p style={{ fontSize: 11, color: 'var(--text-muted)', margin: '2px 0 0' }}>
               7-step walkthrough · 1 minute
@@ -722,7 +723,7 @@ export default function Account() {
             above the Profile details card so it's the first thing
             below the avatar + invite + quick-links section. */}
         <Card>
-          <SectionLabel>Your PineX</SectionLabel>
+          <SectionLabel>Your {BRAND.name}</SectionLabel>
 
           {/* Row 1 — points + streak + progress bar to Pro */}
           <button
@@ -1014,7 +1015,7 @@ export default function Account() {
             </div>
           </div>
           <a
-            href="https://t.me/pinexin"
+            href={`https://t.me/${BRAND.social.telegramChannel}`}
             target="_blank"
             rel="noopener noreferrer"
             style={{
@@ -1024,7 +1025,7 @@ export default function Account() {
             }}
           >
             <Icon name="brand-telegram" style={{ fontSize: 16 }} />
-            Join @pinexin
+            Join @{BRAND.social.telegramChannel}
           </a>
         </Card>
 
@@ -1222,7 +1223,7 @@ function ResearchAssistantSection() {
     // search bar amber once and update its placeholder copy. Cleared
     // by Home after consumption.
     try {
-      localStorage.setItem('pinex_key_just_saved', new Date().toISOString())
+      localStorage.setItem(`${BRAND.storagePrefix}_key_just_saved`, new Date().toISOString())
     } catch {}
     // Funnel logging — admin uses this to count successful registrations
     // separately from "asked at least one question". Fire-and-forget;
@@ -1267,7 +1268,7 @@ function ResearchAssistantSection() {
     setTestResult(null)
     setPhase('idle')
     setShowToast(false)
-    try { localStorage.removeItem('pinex_key_just_saved') } catch {}
+    try { localStorage.removeItem(`${BRAND.storagePrefix}_key_just_saved`) } catch {}
   }
 
   const fmtDate = (iso) => {
@@ -1343,7 +1344,7 @@ function ResearchAssistantSection() {
             )}
           </p>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0', lineHeight: 1.5 }}>
-            Power your research with your own Gemini API key. Stored only on this device. PineX never sees it.
+            Power your research with your own Gemini API key. Stored only on this device. {BRAND.name} never sees it.
           </p>
         </div>
       </div>
@@ -1384,7 +1385,7 @@ function ResearchAssistantSection() {
             {[
               'Connected to Gemini',
               'Questions stay private',
-              'PineX never sees your key',
+              `${BRAND.name} never sees your key`,
             ].map((line, i) => (
               <motion.div
                 key={line}
@@ -1689,7 +1690,7 @@ function ResearchAssistantSection() {
             Remove your Gemini key from this device?
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10, lineHeight: 1.5 }}>
-            PineX never had this key. Deleting it only removes it from your browser storage.
+            {BRAND.name} never had this key. Deleting it only removes it from your browser storage.
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={handleConfirmDelete}
@@ -1805,9 +1806,9 @@ function ResearchAssistantSection() {
           color: 'var(--text-muted)',
           fontSize: 11, lineHeight: 1.55,
         }}>
-          ℹ This key is saved on this device only. If you use PineX on
+          ℹ This key is saved on this device only. If you use {BRAND.name} on
           another device you will need to add it there too.
-          PineX cannot see it. <Link to="/learn"
+          {BRAND.name} cannot see it. <Link to="/learn"
             style={{ color: C.amber, textDecoration: 'underline' }}>Learn more → Module 9</Link>
         </div>
       </div>
@@ -1933,7 +1934,7 @@ const IQJET_ADMIN_EMAIL = 'robin22y@gmail.com'
 function IQjetAccessSection() {
   const { user } = useAuth()
   const isIQjetAdmin = String(user?.email || '').trim().toLowerCase() === IQJET_ADMIN_EMAIL
-  const SUPPORT_EMAIL = 'support@pinex.in'
+  const SUPPORT_EMAIL = `${BRAND.email.support}`
 
   const [loading, setLoading] = useState(true)
   const [access,  setAccess]  = useState(null)
@@ -2026,8 +2027,8 @@ function IQjetAccessSection() {
       '',
       "I'd like to request access to IQjet.",
       '',
-      `My PineX email: ${user?.email || '(not signed in)'}`,
-      'Reason / how I came across PineX: ',
+      `My ${BRAND.name} email: ${user?.email || '(not signed in)'}`,
+      `Reason / how I came across ${BRAND.name}: `,
       '',
       'Thanks',
     ].join('\n')

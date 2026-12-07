@@ -22,9 +22,10 @@ import { Link, useLocation, Navigate } from 'react-router-dom'
 import { useAuth } from '../context'
 import { supabase } from '../lib/supabase'
 import useProGate from '../hooks/useProGate'
+import { BRAND } from '../brand.js'
 
 const ADMIN_EMAIL = 'robin22y@gmail.com'
-const SUPPORT_EMAIL = 'support@pinex.in'
+const SUPPORT_EMAIL = `${BRAND.email.support}`
 
 export default function IQjet() {
   const { user, loading: authLoading } = useAuth()
@@ -191,7 +192,7 @@ function LockedView({ state }) {
     "I'd like to request access to IQjet (Private Intelligence Service).",
     '',
     'Name: ',
-    'Reason / how I came across PineX: ',
+    `Reason / how I came across ${BRAND.name}: `,
     '',
     'Thanks',
   ].join('\n')

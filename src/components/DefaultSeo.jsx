@@ -7,6 +7,7 @@ import {
   SITE_URL,
   STRUCTURED_DATA,
 } from '../lib/siteMeta'
+import { BRAND } from '../brand.js'
 
 /**
  * Site-wide default meta.
@@ -65,8 +66,8 @@ export default function DefaultSeo() {
       <meta name="twitter:image" content={OG_IMAGE} />
       <meta name="twitter:image:alt" content={`${SITE_NAME} — free Indian stock screener`} />
 
-      <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      <link rel="icon" type="image/svg+xml" href={BRAND.logo.mark} />
+      <link rel="apple-touch-icon" href={BRAND.logo.appleTouch} />
       {/* Sitemap pointer — Google reads <link rel="sitemap"> on the
           home page when no robots.txt sitemap directive exists. */}
       <link rel="sitemap" type="application/xml" href="/sitemap.xml" />

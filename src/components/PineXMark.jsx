@@ -18,6 +18,7 @@
  *                     usual 700–800 used on the surrounding letters
  *                     so it reads as deliberately bold).
  */
+import { BRAND } from '../brand.js'
 export default function PineXMark({
   xScale  = 1.18,
   xColor  = 'var(--accent)',
@@ -25,7 +26,7 @@ export default function PineXMark({
 }) {
   return (
     <>
-      <span>pine</span>
+      <span>{BRAND.wordmark.lead}</span>
       <span
         aria-hidden="false"
         style={{
@@ -39,7 +40,7 @@ export default function PineXMark({
           marginLeft: '-0.25em',
         }}
       >
-        X
+        {BRAND.wordmark.accent}
       </span>
     </>
   )

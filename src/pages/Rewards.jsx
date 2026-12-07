@@ -7,6 +7,7 @@ import { C } from '../styles/tokens'
 
 import Icon from '../components/ui/Icon'
 import { CONFIG } from '../config'
+import { BRAND } from '../brand.js'
 // ─────────────────────────────────────────────────────────────────────────────
 // /rewards — points economy display
 //
@@ -381,7 +382,7 @@ function EarningCard({ item }) {
 function HeroSection({ points, lifetime, referralCode, profile, redemptionNotice }) {
   const [copied, setCopied] = useState(false)
   const referralUrl =
-    referralCode ? `pinex.in/join/${referralCode}` : 'Loading…'
+    referralCode ? `${BRAND.domain}/join/${referralCode}` : 'Loading…'
   const proWindow = getActiveProWindow(profile) || (redemptionNotice
     ? { start: redemptionNotice.proStartedAt, end: redemptionNotice.proExpiresAt, label: 'Pro active' }
     : null)
@@ -876,7 +877,7 @@ function RedeemModal({ open, item, onClose, totalPoints, onRedeemSuccess }) {
           proExpiresAt,
         })
       }
-      try { sessionStorage.setItem('pinex_pro_just_flipped', '1') } catch { }
+      try { sessionStorage.setItem(`${BRAND.storagePrefix}_pro_just_flipped`, '1') } catch { }
       onClose()
     } catch (e) {
       setErr(String(e?.message || e).slice(0, 220))
@@ -1678,13 +1679,13 @@ function RulesSection() {
           lineHeight: 1.7,
         }}>
           <p style={{ margin: '0 0 12px' }}>
-            Points are earned by using PineX — reading, learning, classifying
+            Points are earned by using {BRAND.name} — reading, learning, classifying
             stocks, and referring friends. They cannot be bought with money.
           </p>
           <p style={{ margin: '0 0 12px' }}>
             {CONFIG.features.monetisation
-              ? 'Points can be redeemed for Pro access or gifted to other PineX users.'
-              : 'Points track your progress and can be gifted to other PineX users.'}
+              ? `Points can be redeemed for Pro access or gifted to other ${BRAND.name} users.`
+              : `Points track your progress and can be gifted to other ${BRAND.name} users.`}
             They have no cash value and cannot be exchanged for money.
           </p>
           <p style={{ margin: '0 0 12px' }}>
@@ -1692,7 +1693,7 @@ function RulesSection() {
             accounts (12+ months) may see points reduce gradually.
           </p>
           <p style={{ margin: 0 }}>
-            PineX reserves the right to adjust point values and redemption rates.
+            {BRAND.name} reserves the right to adjust point values and redemption rates.
             Existing balances are always honoured.
           </p>
         </div>
@@ -1988,8 +1989,8 @@ export default function Rewards() {
   return (
     <PageShell>
       <Helmet>
-        <title>Rewards — PineX</title>
-        <meta name="description" content="Your PineX points balance, earning catalogue, redemptions, and weekly leaderboard." />
+        <title>{`Rewards — ${BRAND.name}`}</title>
+        <meta name="description" content={`Your ${BRAND.name} points balance, earning catalogue, redemptions, and weekly leaderboard.`} />
       </Helmet>
 
       {loading ? (

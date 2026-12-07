@@ -38,6 +38,7 @@ import {
 import { supabase } from '../lib/supabase'
 import Tooltip from '../components/ui/Tooltip'
 import useProGate from '../hooks/useProGate'
+import { BRAND } from '../brand.js'
 
 // ─────────────────────────────────────────────────────────────────
 // Theme colours — resolved at render time so the chart honours
@@ -750,7 +751,7 @@ export default function ArshidBreadthLab() {
       }}
     >
       <Helmet>
-        <title>Advanced · Market Internals | PineX</title>
+        <title>{`Advanced · Market Internals | ${BRAND.name}`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
 
@@ -1147,7 +1148,7 @@ export default function ArshidBreadthLab() {
                 >
                   ⚠️ Observational only. The A/D line needs years of
                   history before its divergences are statistically
-                  meaningful — PineX is still accumulating that
+                  meaningful — {BRAND.name} is still accumulating that
                   history. EOD data only. Not investment advice.
                   Not SEBI registered.
                 </div>
@@ -1650,11 +1651,11 @@ export default function ArshidBreadthLab() {
                   },
                   {
                     title: 'Why is this experimental?',
-                    text: 'PineX has limited historical breadth data — especially for the cumulative A/D line which only started populating recently. The patterns shown are mathematical observations only. They have not been statistically validated on Indian markets. Use this as one data point, not a conclusion.',
+                    text: `${BRAND.name} has limited historical breadth data — especially for the cumulative A/D line which only started populating recently. The patterns shown are mathematical observations only. They have not been statistically validated on Indian markets. Use this as one data point, not a conclusion.`,
                   },
                   {
                     title: 'What should I do with this?',
-                    text: 'Nothing directly. This data helps you understand the context behind the index move. Whether the index rise is broad or narrow is one factor in your own analysis. PineX does not recommend any action based on this data.',
+                    text: `Nothing directly. This data helps you understand the context behind the index move. Whether the index rise is broad or narrow is one factor in your own analysis. ${BRAND.name} does not recommend any action based on this data.`,
                   },
                 ].map((item, i) => (
                   <div key={i} style={{ marginTop: 14 }}>
@@ -1692,10 +1693,10 @@ export default function ArshidBreadthLab() {
                     fontStyle: 'italic',
                   }}
                 >
-                  All data is end-of-day (EOD) only. PineX is not registered
+                  All data is end-of-day (EOD) only. {BRAND.name} is not registered
                   with SEBI as a Research Analyst or Investment Adviser.
                   Nothing on this page constitutes investment advice, a
-                  research report, or a recommendation of any kind. PineX
+                  research report, or a recommendation of any kind. {BRAND.name}
                   describes market structure conditions; users should verify
                   independently before making any financial decision.
                 </div>

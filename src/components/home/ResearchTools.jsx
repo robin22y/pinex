@@ -18,6 +18,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { C } from '../../styles/tokens'
 import { supabase } from '../../lib/supabase'
+import { BRAND } from '../../brand.js'
 
 export default function ResearchTools() {
   const [copyState, setCopyState] = useState('idle')
@@ -38,7 +39,7 @@ export default function ResearchTools() {
         return
       }
       const lines = [
-        `Today's Indian market context (PineX, EOD)`,
+        `Today's Indian market context (${BRAND.name}, EOD)`,
         `Date: ${data.date}`,
         `Market phase: ${data.market_phase ?? '—'}`,
         `Above 30W MA: ${data.above_ma30w_pct ?? '—'}%`,

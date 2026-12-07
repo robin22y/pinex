@@ -23,6 +23,7 @@ import {
   ReferenceLine,
 } from 'recharts'
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 
 // ─────────────────────────────────────────────────────────────────────────
 // TRANSLATION-FRIENDLY STRINGS
@@ -324,7 +325,7 @@ export default function SectorRotation() {
 
   return (
     <main style={{ minHeight: '100vh', background: 'var(--bg-primary)', padding: '20px 16px 80px', color: 'var(--text-primary)' }}>
-      <Helmet><title>Sector Rotation | PineX Learn</title></Helmet>
+      <Helmet><title>{`Sector Rotation | ${BRAND.name} Learn`}</title></Helmet>
 
       {/* Header */}
       <header style={{ maxWidth: 1180, margin: '0 auto 24px' }}>

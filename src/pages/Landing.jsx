@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { submitWaitlist } from '../lib/waitlist'
 import { supabase } from '../lib/supabase'
 import PineXMark from '../components/PineXMark'
+import { BRAND } from '../brand.js'
 
 export default function Landing() {
   const navigate = useNavigate()
@@ -127,7 +128,7 @@ export default function Landing() {
               You're on the list
             </div>
             <div style={{ fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.7, maxWidth: 360, margin: '0 auto' }}>
-              We'll email you when your access is ready. PineX is free during beta.
+              We'll email you when your access is ready. {BRAND.name} is free during beta.
             </div>
           </div>
         ) : (
@@ -143,7 +144,7 @@ export default function Landing() {
             </h1>
 
             <p style={{ fontSize: 15, color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.65, marginBottom: 32, maxWidth: 400 }}>
-              Cycle Analysis for 2,100+ NSE stocks. PineX method. EOD data. Currently in private beta.
+              Cycle Analysis for 2,100+ NSE stocks. {BRAND.name} method. EOD data. Currently in private beta.
             </p>
 
             {/* Waitlist form */}
@@ -218,7 +219,7 @@ export default function Landing() {
 
             {/* Trust signals */}
             <div style={{ marginTop: 24, display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {['EOD data · NSE', 'PineX Cycle Analysis', 'Not investment advice'].map(t => (
+              {['EOD data · NSE', `${BRAND.name} Cycle Analysis`, 'Not investment advice'].map(t => (
                 <div key={t} style={{ fontSize: 11, color: 'var(--text-disabled)', display: 'flex', alignItems: 'center', gap: 4 }}>
                   <span style={{ color: 'var(--info)' }}>·</span>
                   {t}

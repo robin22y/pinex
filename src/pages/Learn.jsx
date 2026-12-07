@@ -5,6 +5,7 @@ import { C } from '../styles/tokens'
 import Icon from '../components/ui/Icon'
 import DailyQuestion from '../components/DailyQuestion'
 import { CONFIG } from '../config'
+import { BRAND } from '../brand.js'
 
 const P = (arr) => arr.map(([x, y]) => `${x},${y}`).join(' ')
 
@@ -404,7 +405,7 @@ function RSScorecardChart() {
             <text x="221" y={31 + i * 22} textAnchor="middle" dominantBaseline="central" fontSize="8.5" fill={C.red}       fontFamily="system-ui,sans-serif" fontWeight="600">{row.weak}</text>
           </g>
         ))}
-        <text x="140" y="88" textAnchor="middle" fontSize="7.5" fill={C.accent} fontFamily="system-ui,sans-serif" opacity="0.85">SwingX on PineX filters for Strong Stock automatically</text>
+        <text x="140" y="88" textAnchor="middle" fontSize="7.5" fill={C.accent} fontFamily="system-ui,sans-serif" opacity="0.85">SwingX on {BRAND.name} filters for Strong Stock automatically</text>
       </svg>
     </div>
   )
@@ -598,7 +599,7 @@ const LESSONS = [
       'The stock price is going nowhere. Up a little, down a little, no real direction. It looks boring.',
       'Think of a coconut tree in the dry season — it is alive, but it is not flowering yet.',
       'Investors who have been holding this stock for a long time are slowly selling and getting out. New investors are slowly buying. The two sides are balanced — that is why the price is flat.',
-      '📌  PineX calls this the Basing phase.',
+      `📌  ${BRAND.name} calls this the Basing phase.`,
     ],
     rule: '⛔  Do not buy here. Boring is not safe — it is just waiting.',
   },
@@ -609,9 +610,9 @@ const LESSONS = [
       'The stock starts climbing steadily. It makes a new high, pulls back a little, then makes another new high. This is what a healthy rising stock looks like.',
       'The coconut tree is now in full bloom — it is the best time to climb up and pick the coconuts.',
       'More people are noticing the stock. Big fund houses are buying. This buying pressure pushes the price higher week after week.',
-      '📌  PineX calls this the Advancing phase.',
+      `📌  ${BRAND.name} calls this the Advancing phase.`,
     ],
-    rule: '✅  This is the best time to buy. PineX focuses on these stocks.',
+    rule: `✅  This is the best time to buy. ${BRAND.name} focuses on these stocks.`,
   },
   {
     id: 'stage3', icon: 'fi-rr-face-confused', stageIdx: 2,
@@ -620,7 +621,7 @@ const LESSONS = [
       'The stock has been rising for a while. Now it starts making big swings — up one week, down the next. The coconuts are still there but the tree is getting shaky.',
       'The big fund houses who bought early are now quietly selling their shares. But new buyers, who heard about the stock from friends, are still buying.',
       'This tug-of-war causes those big swings you see.',
-      '📌  PineX calls this the Topping phase.',
+      `📌  ${BRAND.name} calls this the Topping phase.`,
     ],
     rule: '⚠️  Think about exiting. Stage 3 often turns into Stage 4.',
   },
@@ -632,7 +633,7 @@ const LESSONS = [
       'Your friend says: "Bhai, look — it was ₹500, now it is ₹200. So cheap! Just buy it."',
       'This is the most dangerous trap in investing. Catching a falling knife looks easy but you will almost always cut your hand.',
       'A stock can fall from ₹200 to ₹50, and then to ₹10. "Cheap" does not mean safe.',
-      '📌  PineX calls this the Declining phase.',
+      `📌  ${BRAND.name} calls this the Declining phase.`,
     ],
     rule: '🚫  Never buy just because it looks cheap. Wait for Stage 1 to finish.',
   },
@@ -666,7 +667,7 @@ const QUIZ = [
     question: 'A stock has been rising steadily for the past 2 months. Every week it makes a new high, pulls back a little, and then goes higher again. Which stage is this?',
     options: ['Stage 1 — Sleeping', 'Stage 2 — Rising', 'Stage 3 — Tired', 'Stage 4 — Falling'],
     correct: 1,
-    explanation: 'Steady rising price with higher highs each week is textbook Stage 2. This is exactly what PineX looks for — healthy uptrends where you can buy with confidence.',
+    explanation: `Steady rising price with higher highs each week is textbook Stage 2. This is exactly what ${BRAND.name} looks for — healthy uptrends where you can buy with confidence.`,
   },
 ]
 
@@ -713,7 +714,7 @@ const M2_LESSONS = [
       'Just like individual stocks, Nifty itself goes through the same 4 stages.',
       'Stage 2 Nifty = bull market. Investors are confident, most stocks are rising. Good time to buy.',
       'Stage 4 Nifty = bear market. Fear is everywhere, most stocks are falling. Even good companies struggle.',
-      'On PineX, we check Nifty\'s stage before trusting individual stock signals. A Stage 2 stock in a Stage 4 Nifty is much riskier.',
+      `On ${BRAND.name}, we check Nifty\'s stage before trusting individual stock signals. A Stage 2 stock in a Stage 4 Nifty is much riskier.`,
     ],
     rule: '🔑  Always check Nifty\'s stage first. A good stock in a bad market is still risky.',
   },
@@ -724,7 +725,7 @@ const M2_LESSONS = [
       'You will hear both words on TV and in the news. They sound different but tell almost the same story.',
       'Sensex = top 30 companies on the BSE (Bombay Stock Exchange). Nifty = top 50 companies on the NSE (National Stock Exchange).',
       'Both go up and down together — like two thermometers in the same room. They move almost identically.',
-      'PineX uses Nifty because NSE is where most active trading happens in India.',
+      `${BRAND.name} uses Nifty because NSE is where most active trading happens in India.`,
     ],
     rule: '💡  Sensex and Nifty move almost identically. Same story, different scorecards.',
   },
@@ -733,7 +734,7 @@ const M2_LESSONS = [
     title: 'Market Basics — Summary',
     body: ['Everything in the stock market connects back to one thing: the direction of Nifty.'],
     mktStrip: true,
-    rule: '📌  On PineX: always check Nifty\'s stage. Buy stocks confidently only in a bull market.',
+    rule: `📌  On ${BRAND.name}: always check Nifty\'s stage. Buy stocks confidently only in a bull market.`,
   },
 ]
 
@@ -789,7 +790,7 @@ const M3_LESSONS = [
     id: 'm3-rs-calc', icon: 'fi-rr-calculator',
     title: 'How is RS calculated?',
     body: [
-      'Do not worry — PineX calculates this for you. But here is the simple idea.',
+      `Do not worry — ${BRAND.name} calculates this for you. But here is the simple idea.`,
       'Divide the stock\'s price by Nifty\'s value. Plot this number over time. If this line is going UP — the stock is getting stronger vs Nifty. If going DOWN — the stock is getting weaker, even if its price is rising.',
       'A stock can go up 5% while Nifty goes up 10%. The price rose, but RS fell. That is a weak stock hiding in a strong market. The price rise was just the tide — not real strength.',
     ],
@@ -801,7 +802,7 @@ const M3_LESSONS = [
     body: [
       'The most powerful combination in cycle analysis: Stage 2 stock + Rising RS.',
       'This means the stock is in an uptrend AND beating the market at the same time. These are the stocks that give the biggest returns.',
-      'On PineX, SwingX stocks are filtered for exactly this — Stage 2 + strong RS + volume confirmation. The chart below shows what this setup looks like.',
+      `On ${BRAND.name}, SwingX stocks are filtered for exactly this — Stage 2 + strong RS + volume confirmation. The chart below shows what this setup looks like.`,
     ],
     rule: '✅  Stage 2 + Rising RS together = the best buy setup.',
   },
@@ -824,9 +825,9 @@ const M3_LESSONS = [
       'Falling RS = stock weaker than market = avoid or exit.',
       'Price going up does NOT mean RS is strong.',
       'Best stocks: Stage 2 + Rising RS together.',
-      'PineX and SwingX already filter for this — you do not calculate manually.',
+      `${BRAND.name} and SwingX already filter for this — you do not calculate manually.`,
     ],
-    rule: '📌  On PineX: look for Stage 2 stocks with rising RS. That is the golden setup.',
+    rule: `📌  On ${BRAND.name}: look for Stage 2 stocks with rising RS. That is the golden setup.`,
   },
 ]
 
@@ -983,7 +984,7 @@ function DeliveryVsIntradayChart() {
         <rect x="205" y="26" width="24" height="16" rx="3" fill="none" stroke={C.green} strokeWidth="1.4" />
         <text x="217" y="36" textAnchor="middle" fontSize="7" fill={C.green} fontFamily="system-ui,sans-serif" fontWeight="700">HOLD</text>
         <text x="211" y="62" textAnchor="middle" fontSize="7" fill={C.green} fontFamily="system-ui,sans-serif">held overnight ✓</text>
-        <text x="211" y="72" textAnchor="middle" fontSize="6.5" fill={C.green} fontFamily="system-ui,sans-serif" fontWeight="700">PineX tracks this %</text>
+        <text x="211" y="72" textAnchor="middle" fontSize="6.5" fill={C.green} fontFamily="system-ui,sans-serif" fontWeight="700">{BRAND.name} tracks this %</text>
         <text x="211" y="80" textAnchor="middle" fontSize="6.5" fill={C.green} fontFamily="system-ui,sans-serif" opacity="0.8">= serious money signal</text>
       </svg>
     </div>
@@ -1416,14 +1417,14 @@ const M5_LESSONS = [
       'Delivery volume = only the shares that were actually delivered (held overnight). This filters out all the day-traders and shows only the serious buyers.',
       'High delivery % means real investors are buying and holding — not just traders playing for the day. This is a much stronger signal.',
     ],
-    tip: 'PineX tracks Delivery % for every stock. It is the "serious money" indicator.',
+    tip: `${BRAND.name} tracks Delivery % for every stock. It is the "serious money" indicator.`,
   },
   {
     id: 'm5-delivery-pinex',
     icon: 'fi-rr-microscope',
-    title: 'How PineX uses Delivery Volume',
+    title: `How ${BRAND.name} uses Delivery Volume`,
     body: [
-      'On PineX, every Stage 2 stock shows delivery volume data alongside total volume. Here is what to look for:',
+      `On ${BRAND.name}, every Stage 2 stock shows delivery volume data alongside total volume. Here is what to look for:`,
       'Delivery % above 50% on a breakout day = strong signal. Real buyers are accumulating. Consistently high delivery over multiple days = institutions building a position.',
       'Low delivery % (below 30%) even on big up days = operators or intraday traders driving the price. This is not sustainable — the move will likely fade.',
       'SwingX entries require strong delivery volume as one of the confirmation filters before flagging a stock as a buy candidate.',
@@ -1437,7 +1438,7 @@ const M5_LESSONS = [
     body: [
       'Before a big move up, volume often dries up during a pullback. Price pulls back gently on very low volume — like the stock is just resting, taking a breath. Nobody is selling hard.',
       'Then suddenly volume surges and price breaks out again. This pattern — low volume pullback followed by high volume surge — is one of the most reliable patterns in cycle analysis.',
-      'Combined with a pullback to the rising 30W MA, a volume dry-up is one of the best entry setups available. PineX tracks this pattern automatically.',
+      `Combined with a pullback to the rising 30W MA, a volume dry-up is one of the best entry setups available. ${BRAND.name} tracks this pattern automatically.`,
     ],
     rule: 'Volume dry-up during pullback to 30W MA = stock resting before next move. Watch closely.',
   },
@@ -2488,7 +2489,7 @@ const M7_LESSONS = [
     body: [
       'Reading a chart is a skill that compounds. Start with the big picture (weekly, stage, 30W MA), then zoom in (daily, volume, support/resistance, RS). Use the decision flow: Stage 2? → Above 30W MA? → RS rising? → Only then look at entry.',
       'The checklist ties all 7 modules together. You are not looking for perfection — you are looking for the highest-probability setup. The more checks that align, the more you can risk with confidence.',
-      'You now have the complete PineX framework. Every tool, every filter, every signal you have learned is designed to keep you on the right side of the market, in the right stocks, at the right time.',
+      `You now have the complete ${BRAND.name} framework. Every tool, every filter, every signal you have learned is designed to keep you on the right side of the market, in the right stocks, at the right time.`,
     ],
   },
 ]
@@ -2548,7 +2549,7 @@ const M8_LESSONS = [
     body: [
       'A simple breadth indicator: what percentage of NSE stocks are currently above their own 30-week moving average? Above 60% = bull market — most stocks in uptrend, good time to buy. 40–60% = mixed market, be selective.',
       'Below 40% = bear market, most stocks in downtrend, very risky to buy new positions. Below 20% = extreme fear, market heavily oversold — may be near a bottom, but wait for confirmation before acting.',
-      'PineX tracks this number and shows it on the home page. Check it every time before making a new buying decision. It tells you the health of the entire market in one number.',
+      `${BRAND.name} tracks this number and shows it on the home page. Check it every time before making a new buying decision. It tells you the health of the entire market in one number.`,
     ],
   },
   {
@@ -2556,7 +2557,7 @@ const M8_LESSONS = [
     icon: '🔢',
     title: 'Stage 2 Stock Count',
     body: [
-      'On PineX, we track how many of the 2123 NSE stocks are currently in Stage 2. This number tells the market\'s health at a glance. Rising Stage 2 count = more stocks entering uptrends = bull market strengthening.',
+      `On ${BRAND.name}, we track how many of the 2123 NSE stocks are currently in Stage 2. This number tells the market\'s health at a glance. Rising Stage 2 count = more stocks entering uptrends = bull market strengthening.`,
       'Falling Stage 2 count = stocks leaving Stage 2 = market weakening, even if Nifty looks okay at the index level. When Stage 2 count is high (above 30% of all stocks) — aggressive buying is justified.',
       'When low (below 15%) — be very selective. Most stocks are in Stage 1, 3, or 4. The odds are against you when the count is low. Wait for it to recover before increasing position sizes.',
     ],
@@ -2587,8 +2588,8 @@ const M8_LESSONS = [
     title: 'Summary — Market Breadth',
     body: [
       'Market breadth = are MOST stocks rising or just a few big ones? Advance-Decline Line = daily score of stocks going up vs down. % stocks above 30W MA = quick health check of the whole market.',
-      'Stage 2 count on PineX = how many stocks are in uptrends right now. Breadth divergence = Nifty rising but A-D Line falling = early warning of a top.',
-      'Strong breadth = buy confidently. Weak breadth = protect capital. Always check market breadth BEFORE making new buy decisions. You now have every tool in the PineX framework — use them together.',
+      `Stage 2 count on ${BRAND.name} = how many stocks are in uptrends right now. Breadth divergence = Nifty rising but A-D Line falling = early warning of a top.`,
+      `Strong breadth = buy confidently. Weak breadth = protect capital. Always check market breadth BEFORE making new buy decisions. You now have every tool in the ${BRAND.name} framework — use them together.`,
     ],
   },
 ]
@@ -2606,7 +2607,7 @@ const M8_QUIZ = [
     explanation: 'This is a classic breadth divergence — a serious warning sign. Nifty is being pulled up by a few heavyweight stocks while most stocks are already weakening. With only 38% of stocks above their 30W MA, the market is in mixed-to-weak territory. This is not the time for aggressive buying. Tighten stop losses on existing positions, avoid new entries, and wait for breadth to improve before buying.',
   },
   {
-    question: 'The PineX home page shows Stage 2 stock count has risen from 380 to 720 over the past 6 weeks. The A-D Line is rising steadily. 68% of stocks are above their 30W MA. Nifty is in Stage 2. What does all this tell you?',
+    question: `The ${BRAND.name} home page shows Stage 2 stock count has risen from 380 to 720 over the past 6 weeks. The A-D Line is rising steadily. 68% of stocks are above their 30W MA. Nifty is in Stage 2. What does all this tell you?`,
     options: [
       'Market breadth is strong on every measure — ideal environment to buy Stage 2 stocks with confidence',
       'The market has risen too much — wait for a pullback before buying anything',
@@ -2626,11 +2627,11 @@ const M9_LESSONS = [
     icon: 'fi-rr-search',
     title: 'What is SwingX?',
     body: [
-      'SwingX is a stock screening tool on PineX. It scans NSE stocks and surfaces those that match a set of technical criteria based on cycle analysis — for you to study further. It does not tell you what to do.',
+      `SwingX is a stock screening tool on ${BRAND.name}. It scans NSE stocks and surfaces those that match a set of technical criteria based on cycle analysis — for you to study further. It does not tell you what to do.`,
       'Think of it like a search filter — the way you filter hotels on a travel app by rating, price, and location. SwingX filters stocks by stage, trend, relative strength, and volume. What you do with that information is entirely your decision.',
       'Always consult a SEBI registered financial advisor before making any financial decisions.',
     ],
-    disclaimer: '⚠️ PineX is not a SEBI registered investment advisor. This is a screening and educational tool only.',
+    disclaimer: `⚠️ ${BRAND.name} is not a SEBI registered investment advisor. This is a screening and educational tool only.`,
   },
   {
     id: 'm9-method',
@@ -2647,7 +2648,7 @@ const M9_LESSONS = [
     icon: '⚙️',
     title: 'How the daily screening works',
     body: [
-      'Every day after market close, PineX runs automated scripts that scan all 2123 NSE stocks against the cycle analysis criteria. The scan checks stage classification, 30W MA position and direction, RS vs Nifty trend, volume patterns, delivery percentage, and market breadth.',
+      `Every day after market close, ${BRAND.name} runs automated scripts that scan all 2123 NSE stocks against the cycle analysis criteria. The scan checks stage classification, 30W MA position and direction, RS vs Nifty trend, volume patterns, delivery percentage, and market breadth.`,
       'On most days only 5 to 15 stocks out of 2123 match all criteria simultaneously. This is not a prediction — it is a filter. A stock appearing on SwingX means it currently shows the technical characteristics that research has associated with strong price trends.',
       'It does not guarantee future performance. Markets can and do surprise — no screen can predict news, events, or sudden reversals.',
     ],
@@ -2689,7 +2690,7 @@ const M9_LESSONS = [
     body: [
       'SwingX is NOT: a buy or sell recommendation, a guarantee of returns, investment advice of any kind, a substitute for a SEBI registered financial advisor, or a prediction of future price movement.',
       'SwingX IS: a technical screening tool, an educational resource to practice cycle analysis, a way to study how professional technical criteria apply to real NSE stocks, and a starting point for your own deeper research.',
-      'Understanding this distinction protects you legally and financially. PineX is a tool for learning — not a shortcut to returns.',
+      `Understanding this distinction protects you legally and financially. ${BRAND.name} is a tool for learning — not a shortcut to returns.`,
     ],
   },
   {
@@ -2697,16 +2698,16 @@ const M9_LESSONS = [
     icon: '🎓',
     title: 'Course Complete — The Full Framework',
     body: [
-      'You have now studied the complete cycle analysis methodology as implemented in PineX. The 4 Stages give you a framework. Nifty and Market Breadth give you context. Relative Strength shows you which stocks are leading. The 30W MA defines the trend mathematically.',
+      `You have now studied the complete cycle analysis methodology as implemented in ${BRAND.name}. The 4 Stages give you a framework. Nifty and Market Breadth give you context. Relative Strength shows you which stocks are leading. The 30W MA defines the trend mathematically.`,
       'Volume and Delivery show you where real interest exists. Support and Resistance give you structure. Chart Reading puts it all together. SwingX applies all of this as a daily technical screen — for you to study and learn from.',
-      'The goal of PineX is to make you a more informed, more systematic student of the market. What you do with this knowledge is your responsibility.',
+      `The goal of ${BRAND.name} is to make you a more informed, more systematic student of the market. What you do with this knowledge is your responsibility.`,
     ],
   },
 ]
 
 const M9_QUIZ = [
   {
-    question: 'A friend sees a stock on SwingX and immediately puts all his savings into it without any further research, saying "PineX told me to buy this." What is wrong with this approach?',
+    question: `A friend sees a stock on SwingX and immediately puts all his savings into it without any further research, saying "${BRAND.name} told me to buy this." What is wrong with this approach?`,
     options: [
       'SwingX is a screening tool, not a buy recommendation — always study further and consult a SEBI advisor first',
       'Nothing wrong — if it matches all 6 criteria it is a safe buy',
@@ -2714,7 +2715,7 @@ const M9_QUIZ = [
       'The problem is he used all his savings — a half position would have been fine',
     ],
     correct: 0,
-    explanation: 'SwingX is a technical screening tool — not a buy recommendation. PineX is not a SEBI registered investment advisor and does not tell anyone to buy anything. A responsible approach involves studying the company fundamentals, checking recent news, understanding personal risk tolerance, and consulting a SEBI registered financial advisor before making any financial decision. No screen replaces proper due diligence.',
+    explanation: `SwingX is a technical screening tool — not a buy recommendation. ${BRAND.name} is not a SEBI registered investment advisor and does not tell anyone to buy anything. A responsible approach involves studying the company fundamentals, checking recent news, understanding personal risk tolerance, and consulting a SEBI registered financial advisor before making any financial decision. No screen replaces proper due diligence.`,
   },
   {
     question: 'A stock matched all 6 SwingX criteria yesterday. Today the company announced that its promoter has been selling large quantities of shares for the past month. Does the SwingX screen still hold the same value?',
@@ -2742,7 +2743,7 @@ const MODULES = [
   { num: 6, title: 'Support & Resistance',          short: 'Support & Resistance', desc: 'Price floors, ceilings, and the Flip Rule for high-confidence entries.',             icon: '🧱' },
   { num: 7, title: 'How to Read a Stock Chart',     short: 'Chart Reading',        desc: 'A 6-point checklist for reading any chart in under a minute.',                       icon: 'fi-rr-search' },
   { num: 8, title: 'Market Breadth',                short: 'Market Breadth',       desc: 'Is the rally broad or fragile? Read the health of the whole market.',                icon: '🌐' },
-  { num: 9, title: 'SwingX — The Screening Tool',   short: 'SwingX',               desc: 'How PineX applies cycle analysis as a daily screen.',                       icon: 'fi-rr-bullseye' },
+  { num: 9, title: 'SwingX — The Screening Tool',   short: 'SwingX',               desc: `How ${BRAND.name} applies cycle analysis as a daily screen.`,                       icon: 'fi-rr-bullseye' },
 ]
 
 // ─── Chart lookup ─────────────────────────────────────────────────────────────
@@ -2981,9 +2982,9 @@ function CompletionScreen({ moduleNum, onStartNext, onHome, onBack }) {
     4: <>You now have a complete buying framework: <strong style={{ color: C.textHeading }}>Stage 2 + Rising RS + Pullback to 30W MA</strong>. These three filters together point you to high-quality, low-risk entries.</>,
     5: <>You now understand volume confirmation, delivery %, and the dry-up signal. Add these to your checklist: <strong style={{ color: C.textHeading }}>Stage 2 + RS + 30W MA + High Delivery %</strong> = complete buy signal.</>,
     6: <>You now understand support, resistance, and the Flip Rule. The best entries combine: <strong style={{ color: C.textHeading }}>30W MA + horizontal support + high delivery %</strong> — multiple layers of confirmation.</>,
-    7: <>You now have the complete PineX framework. Use the <strong style={{ color: C.textHeading }}>6-point checklist</strong> on every trade: Stage 2, 30W MA, RS, staircase, support/resistance, and delivery %. The more checks, the higher the confidence.</>,
+    7: <>You now have the complete {BRAND.name} framework. Use the <strong style={{ color: C.textHeading }}>6-point checklist</strong> on every trade: Stage 2, 30W MA, RS, staircase, support/resistance, and delivery %. The more checks, the higher the confidence.</>,
     8: <>You can now read the health of the entire market in seconds. Check the <strong style={{ color: C.textHeading }}>A-D Line, % above 30W MA, and Stage 2 count</strong> before every buy. Strong breadth = buy. Weak breadth = protect capital.</>,
-    9: <>You have studied the complete cycle analysis methodology as implemented in PineX. SwingX is the technical screener that applies everything you have learned — every day, across all 2123 NSE stocks.</>,
+    9: <>You have studied the complete cycle analysis methodology as implemented in {BRAND.name}. SwingX is the technical screener that applies everything you have learned — every day, across all 2123 NSE stocks.</>,
   }
   const upNextData = {
     2: { title: 'Nifty 50 & the Market',           desc: 'The Indian stock market, Nifty, and bull vs bear markets.' },
@@ -2993,7 +2994,7 @@ function CompletionScreen({ moduleNum, onStartNext, onHome, onBack }) {
     6: { title: 'Support & Resistance',             desc: 'Price floors, ceilings, and the powerful Flip Rule.' },
     7: { title: 'How to Read a Stock Chart',        desc: 'Putting all 6 modules together into one reading framework.' },
     8: { title: 'Market Breadth',                   desc: 'Is the rally broad-based or just a few stocks holding things up?' },
-    9: { title: 'SwingX — The Screening Tool',      desc: 'How PineX applies cycle analysis as a daily screen.' },
+    9: { title: 'SwingX — The Screening Tool',      desc: `How ${BRAND.name} applies cycle analysis as a daily screen.` },
   }
   const hasNext = moduleNum < 9
   const isGraduation = moduleNum === 9
@@ -3020,7 +3021,7 @@ function CompletionScreen({ moduleNum, onStartNext, onHome, onBack }) {
           <div style={{ textAlign: 'center', padding: '20px 0 20px' }}>
             <div style={{ fontSize: 56, marginBottom: 10 }}>🎓</div>
             <h2 style={{ fontSize: 24, fontWeight: 800, color: C.textHeading, margin: '0 0 6px' }}>Course Complete!</h2>
-            <p style={{ fontSize: 14, color: C.textMuted, margin: '0 0 4px', lineHeight: 1.5 }}>You have studied the full cycle analysis methodology as applied on PineX.</p>
+            <p style={{ fontSize: 14, color: C.textMuted, margin: '0 0 4px', lineHeight: 1.5 }}>You have studied the full cycle analysis methodology as applied on {BRAND.name}.</p>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
@@ -3035,7 +3036,7 @@ function CompletionScreen({ moduleNum, onStartNext, onHome, onBack }) {
 
           <div style={{ background: 'rgba(251,191,36,0.07)', border: `1px solid ${C.amber}55`, borderRadius: 10, padding: '12px 14px', marginBottom: 16 }}>
             <p style={{ fontSize: 12, color: C.amber, lineHeight: 1.6, margin: 0 }}>
-              ⚠️ <strong>PineX is not a SEBI registered investment advisor.</strong> Everything on PineX is for educational and informational purposes only. Please consult a SEBI registered financial advisor before making any investment decisions.
+              ⚠️ <strong>{BRAND.name} is not a SEBI registered investment advisor.</strong> Everything on {BRAND.name} is for educational and informational purposes only. Please consult a SEBI registered financial advisor before making any investment decisions.
             </p>
           </div>
 
@@ -3134,7 +3135,7 @@ function CompletionScreen({ moduleNum, onStartNext, onHome, onBack }) {
 function FeaturedResearchModule() {
   const navigate = useNavigate()
   const hasKey = (() => {
-    try { return Boolean(localStorage.getItem('pinex_gemini_key')) }
+    try { return Boolean(localStorage.getItem(`${BRAND.storagePrefix}_gemini_key`)) }
     catch { return false }
   })()
 
@@ -3159,7 +3160,7 @@ function FeaturedResearchModule() {
   // here skipped the educational content, which was the wrong default.
   const handleClick = () => {
     let lang = 'en'
-    try { lang = localStorage.getItem('pinex_lang') || 'en' } catch {}
+    try { lang = localStorage.getItem(`${BRAND.storagePrefix}_lang`) || 'en' } catch {}
     navigate(`/learn/research_assistant?lang=${lang}`)
   }
 
@@ -3317,7 +3318,7 @@ export default function Learn() {
     return (
       <>
         <Helmet>
-          <title>Learn — Stock Market Basics | PineX</title>
+          <title>{`Learn — Stock Market Basics | ${BRAND.name}`}</title>
           <meta name="description" content="Learn cycle analysis stages, Nifty 50, and how the Indian stock market works. Simple English, tap-through lessons." />
         </Helmet>
 
@@ -3336,7 +3337,7 @@ export default function Learn() {
             <div style={{ padding: '6px 0 16px' }}>
               <h1 style={{ fontSize: 22, fontWeight: 800, color: C.textHeading, margin: '0 0 6px' }}>All Courses</h1>
               <p style={{ fontSize: 13, color: C.textMuted, margin: 0, lineHeight: 1.5 }}>
-                {MODULES.length} modules · the complete cycle analysis method as applied on PineX.
+                {MODULES.length} modules · the complete cycle analysis method as applied on {BRAND.name}.
               </p>
             </div>
 
@@ -3405,18 +3406,18 @@ export default function Learn() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: C.textHeading, marginBottom: 6 }}>Reading Criteria Scores</div>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>PineX shows a criteria score such as 5/6. This means 5 of the 6 mathematical criteria used in cycle analysis are currently met.</p>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>{BRAND.name} shows a criteria score such as 5/6. This means 5 of the 6 mathematical criteria used in cycle analysis are currently met.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>The 6 criteria measure: price vs trend line · trend line slope · RS vs Nifty · OBV direction · volume vs average · proximity to trend line</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>A higher score means more criteria are met. What the score means for your analysis is your decision.</p>
                   <p style={{ fontSize: 12, color: C.textFaint, lineHeight: 1.6, margin: 0 }}>ℹ️ Data only · Not advice</p>
                 </div>
                 <div style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: C.textHeading, marginBottom: 6 }}>Tagging Your Own Phases</div>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>PineX does not classify stocks into phases automatically.</p>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>{BRAND.name} does not classify stocks into phases automatically.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>On any stock page you can tag a stock using the My Classification buttons: Basing · Advancing · Topping · Declining</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>These represent your own analysis based on what you observe in the criteria scores and charts.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>Your tags are private and stored in your account only.</p>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: 0 }}>PineX provides the data. You provide the judgment.</p>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: 0 }}>{BRAND.name} provides the data. You provide the judgment.</p>
                 </div>
                 <div style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: C.textHeading, marginBottom: 6 }}>What Criteria Updates Mean</div>
@@ -3437,14 +3438,14 @@ export default function Learn() {
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>Market breadth shows what percentage of NSE stocks are above their 30-week trend lines.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>This is a factual count — not a prediction or recommendation.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>Reference points used in cycle analysis: Above 60% — majority above trend. 40-60% — mixed market conditions. Below 40% — majority below trend.</p>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: 0 }}>PineX shows this number. What it means for your analysis is your own judgment.</p>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: 0 }}>{BRAND.name} shows this number. What it means for your analysis is your own judgment.</p>
                 </div>
                 <div style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: C.textHeading, marginBottom: 6 }}>Sector Breadth Context</div>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>Sector breadth shows the same measurement within a single sector.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>Example: FMCG 78% above trend lines. This means 78% of FMCG stocks are above their own 30W trend lines.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>In cycle analysis this helps assess whether strength in one stock is backed by broader sector participation.</p>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: 0 }}>PineX shows the number. You decide what it tells you.</p>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: 0 }}>{BRAND.name} shows the number. You decide what it tells you.</p>
                 </div>
                 <div style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: C.textHeading, marginBottom: 6 }}>The Daily Checklist</div>
@@ -3458,20 +3459,20 @@ export default function Learn() {
 
             {/* SECTION 3 — About PineX */}
             <div style={{ marginTop: 30 }}>
-              <h2 style={{ fontSize: 13, fontWeight: 700, color: C.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 12px' }}>About PineX</h2>
+              <h2 style={{ fontSize: 13, fontWeight: 700, color: C.textMuted, textTransform: 'uppercase', letterSpacing: '0.08em', margin: '0 0 12px' }}>About {BRAND.name}</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: C.textHeading, marginBottom: 6 }}>What PineX Is</div>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>PineX is a financial data and education platform for NSE stocks.</p>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: C.textHeading, marginBottom: 6 }}>What {BRAND.name} Is</div>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>{BRAND.name} is a financial data and education platform for NSE stocks.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>All data is end-of-day (EOD) only. No real-time or intraday data.</p>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>PineX is NOT registered with SEBI as a Research Analyst or Investment Adviser.</p>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>Nothing on PineX constitutes investment advice, a research report, or a recommendation to buy, sell, or hold any security.</p>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>{BRAND.name} is NOT registered with SEBI as a Research Analyst or Investment Adviser.</p>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>Nothing on {BRAND.name} constitutes investment advice, a research report, or a recommendation to buy, sell, or hold any security.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: 0 }}>All investment decisions are your own responsibility. Consult a SEBI-registered adviser before making any financial decision.</p>
                 </div>
                 <div style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 12, padding: 14 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: C.textHeading, marginBottom: 6 }}>How Calculations Work</div>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>All criteria and scores on PineX are pre-calculated mathematical results stored in our database.</p>
-                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>When you apply a filter PineX retrieves matching pre-calculated data from the database.</p>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>All criteria and scores on {BRAND.name} are pre-calculated mathematical results stored in our database.</p>
+                  <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>When you apply a filter {BRAND.name} retrieves matching pre-calculated data from the database.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: '0 0 8px' }}>No real-time calculation occurs on your request. No human analyst is involved. All outputs are automated mathematical results from EOD price and volume data.</p>
                   <p style={{ fontSize: 13, color: C.textMuted, lineHeight: 1.6, margin: 0 }}>This is a data query tool — not a research service.</p>
                 </div>
@@ -3486,7 +3487,7 @@ export default function Learn() {
   return (
     <>
       <Helmet>
-        <title>Learn — Stock Market Basics | PineX</title>
+        <title>{`Learn — Stock Market Basics | ${BRAND.name}`}</title>
         <meta name="description" content="Learn cycle analysis stages, Nifty 50, and how the Indian stock market works. Simple English, tap-through lessons." />
       </Helmet>
 

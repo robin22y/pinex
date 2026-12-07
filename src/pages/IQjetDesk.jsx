@@ -25,6 +25,7 @@ import { IQJET_ADMIN_PROMPT, IQJET_PUBLIC_TELEGRAM_PROMPT } from '../constants/i
 // rest of this page; surfaced as a tab so bulk point ops live next to
 // the brief generator rather than in /admin/*.
 import PointsManager from '../components/admin/PointsManager'
+import { BRAND } from '../brand.js'
 
 const ADMIN_EMAIL = 'robin22y@gmail.com'
 const EDGE_FUNCTION_NAME = 'iqjet-brief'
@@ -3590,7 +3591,7 @@ function PublicBroadcastPanel({ data }) {
         // Audit log is best-effort — don't surface a logging failure
         // as a "post failed" to the admin.
       }
-      setPostOk('Posted to t.me/pinexin ✓')
+      setPostOk(`Posted to t.me/${BRAND.social.telegramChannel} ✓`)
       window.setTimeout(() => setPostOk(''), 3000)
     } catch (e) {
       setPostError(String(e?.message || e))
@@ -3610,7 +3611,7 @@ function PublicBroadcastPanel({ data }) {
         <div>
           <p style={eyebrow}>Public Broadcast</p>
           <p style={muted}>
-            SEBI-safe observation post to the t.me/pinexin channel. No
+            SEBI-safe observation post to the t.me/{BRAND.social.telegramChannel} channel. No
             recommendations, no verdicts — data + an open question.
           </p>
         </div>
@@ -3712,7 +3713,7 @@ function PublicBroadcastPanel({ data }) {
             cursor:   canPost ? 'pointer' : 'not-allowed',
           }}
         >
-          {posting ? 'Posting…' : 'Post to t.me/pinexin'}
+          {posting ? 'Posting…' : `Post to t.me/${BRAND.social.telegramChannel}`}
         </button>
         {touched[picked] && variants[picked] && (
           <button
@@ -4084,7 +4085,7 @@ async function exportStockCardToPdf(node, row) {
   ].join(';')
   footer.textContent =
     'Educational data only. Not investment advice. Not SEBI-registered. ' +
-    'Source: PineX nightly data pipeline. Verify on NSE/BSE before acting. pinex.in'
+    `Source: ${BRAND.name} nightly data pipeline. Verify on NSE/BSE before acting. ${BRAND.domain}`
   node.appendChild(footer)
 
   // ── Strip internal data-source labels from section titles ──────

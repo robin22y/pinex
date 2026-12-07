@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import PineXMark from '../components/PineXMark'
 
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 // ── /pricing ────────────────────────────────────────────────────────────────
 // "Coming soon" placeholder. No prices are displayed — pricing tiers and the
 // payment surface are still being finalised. Until then this page exists to
@@ -54,10 +55,10 @@ export default function Pricing() {
   return (
     <>
       <Helmet>
-        <title>Pricing — PineX</title>
+        <title>{`Pricing — ${BRAND.name}`}</title>
         <meta
           name="description"
-          content="PineX paid tiers are launching soon. Educational data only — not investment advice. Join the waitlist to be notified."
+          content={`${BRAND.name} paid tiers are launching soon. Educational data only — not investment advice. Join the waitlist to be notified.`}
         />
       </Helmet>
 
@@ -263,7 +264,7 @@ export default function Pricing() {
                 letterSpacing: '-0.01em',
               }}
             >
-              Continue exploring PineX (free)
+              Continue exploring {BRAND.name} (free)
             </button>
             <Link
               to="/methodology"
@@ -295,7 +296,7 @@ export default function Pricing() {
               fontStyle: 'italic',
             }}
           >
-            Educational data only. Not investment advice. PineX is not a SEBI
+            Educational data only. Not investment advice. {BRAND.name} is not a SEBI
             registered investment advisor. Pricing, refund, and cancellation
             terms will be published in our{' '}
             <Link to="/terms" style={{ color: C.textMuted, textDecoration: 'underline' }}>

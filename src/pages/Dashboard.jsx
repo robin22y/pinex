@@ -15,6 +15,7 @@ import { stageBadge, stageDisplayName, canonicalStageForBadge } from '../lib/sta
 import { fetchPhaseHistory, sessionsInCurrentPhase, formatPhaseAge } from '../lib/phaseHelpers'
 
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 const TOAST_KEY = 'stockiq_toast'
 const BORDER = 'var(--border)'
 const HOVER_ROW = 'var(--bg-elevated)'
@@ -198,7 +199,7 @@ function InviteSection() {
   const hasError = !!(inviteData && inviteData.error)
   const code = inviteData?.invite_code || null
   const credits = inviteData?.invite_credits ?? 0
-  const inviteLink = code ? `https://pinex.in/invite/${code}` : null
+  const inviteLink = code ? `${BRAND.url}/invite/${code}` : null
 
   const handleCopy = () => {
     if (!inviteLink) return
@@ -242,7 +243,7 @@ function InviteSection() {
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <div style={{ flex: 1, padding: '8px 12px', borderRadius: 6, background: 'var(--bg-elevated)', border: '1px solid var(--border)', fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                pinex.in/invite/{code}
+                {BRAND.domain}/invite/{code}
               </div>
               <button
                 onClick={handleCopy}
@@ -1174,7 +1175,7 @@ export default function Dashboard() {
   return (
     <>
       <Helmet>
-        <title>Dashboard — PineX</title>
+        <title>{`Dashboard — ${BRAND.name}`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       {/* Page header */}
@@ -1650,10 +1651,10 @@ export default function Dashboard() {
               const newSepia = !isSepiaMode
               if (newSepia) {
                 root.setAttribute('data-theme', 'sepia')
-                localStorage.setItem('pinex-theme', 'sepia')
+                localStorage.setItem(`${BRAND.storagePrefix}-theme`, 'sepia')
               } else {
                 root.removeAttribute('data-theme')
-                localStorage.setItem('pinex-theme', 'dark')
+                localStorage.setItem(`${BRAND.storagePrefix}-theme`, 'dark')
               }
               setIsSepiaMode(newSepia)
               window.dispatchEvent(new Event('pinex-theme-change'))
@@ -1689,7 +1690,7 @@ export default function Dashboard() {
           padding: '12px 16px',
         }}>
           <span style={{ fontSize: 12, color: 'var(--text-muted)' }}><PineXMark /></span>
-          <span style={{ fontSize: 11, color: 'var(--text-disabled)' }}>v1.0 · pinex.in</span>
+          <span style={{ fontSize: 11, color: 'var(--text-disabled)' }}>v1.0 · {BRAND.domain}</span>
         </div>
         <div style={{ padding: '8px 16px', fontSize: 10, color: 'var(--text-disabled)', textAlign: 'center', borderTop: '1px solid var(--border)', lineHeight: 1.6 }}>
           Data is for educational purposes only. Not investment advice.

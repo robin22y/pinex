@@ -15,7 +15,7 @@
       // disagreed with each other.
       (function() {
         try {
-          var t = localStorage.getItem('pinex-theme')
+          var t = localStorage.getItem('%BRAND_KEY_THEME%')
           if (t === 'dark') return
           if (t !== 'sepia' &&
               window.matchMedia &&
@@ -56,7 +56,7 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=optional"
     />
 
-    <title>PineX — Market Structure</title>
+    <title>%BRAND_NAME% — Market Structure</title>
     <!-- Static fallback meta only. All per-page meta (description,
          og:*, twitter:*) is rendered by the page-level <Helmet> in
          each route so LinkedIn / X / Facebook / Slack scrapers see
@@ -65,13 +65,13 @@
          geo, og:locale/site_name, twitter:image:alt, JSON-LD). -->
     <meta
       name="description"
-      content="PineX — Market structure intelligence for Indian retail traders. See what to look at before you open charts."
+      content="%BRAND_NAME% — Market structure intelligence for Indian retail traders. See what to look at before you open charts."
     />
     <meta
       name="keywords"
       content="indian stock screener, NSE stock analysis, stage analysis india, stage 2 stocks, swing trading india, nifty stocks screener, delivery volume NSE, stock market india, free stock screener india, nifty 500 stocks, SwingX"
     />
-    <meta name="author" content="PineX" />
+    <meta name="author" content="%BRAND_NAME%" />
     <meta name="robots" content="index, follow" />
     <!-- Canonical is owned by the page-level <Helmet> in each route now,
          so Lighthouse only sees one canonical per page instead of three
@@ -81,19 +81,19 @@
     <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
 
     <meta property="og:locale" content="en_IN" />
-    <meta property="og:site_name" content="PineX" />
+    <meta property="og:site_name" content="%BRAND_NAME%" />
 
-    <meta name="twitter:image" content="https://pinex.in/og-image.png" />
+    <meta name="twitter:image" content="%BRAND_OG_IMAGE%" />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="%BRAND_MARK%" />
+    <link rel="apple-touch-icon" href="%BRAND_APPLE_TOUCH%" />
 
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "PineX",
-        "url": "https://pinex.in",
+        "name": "%BRAND_NAME%",
+        "url": "%BRAND_URL%",
         "description": "Indian stock market intelligence platform using cycle analysis for NSE stocks",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "Web, iOS, Android",
@@ -121,14 +121,14 @@
       {
         "@context": "https://schema.org",
         "@type": "Dataset",
-        "name": "PineX NSE Cycle Analysis",
+        "name": "%BRAND_NAME% NSE Cycle Analysis",
         "description": "Daily cycle stage classification for 2,125 NSE stocks. Advancing, Basing, Topping and Declining stages updated daily.",
-        "url": "https://pinex.in",
+        "url": "%BRAND_URL%",
         "license": "https://creativecommons.org/licenses/by-nc/4.0/",
         "creator": {
           "@type": "Organization",
-          "name": "PineX",
-          "url": "https://pinex.in"
+          "name": "%BRAND_NAME%",
+          "url": "%BRAND_URL%"
         },
         "keywords": [
           "NSE stocks",
@@ -158,7 +158,7 @@
       // and save the request + transfer.
       (function() {
         try {
-          if (localStorage.getItem('pinex_lang') === 'ml') {
+          if (localStorage.getItem('%BRAND_KEY_LANG%') === 'ml') {
             var l = document.createElement('link')
             l.rel = 'stylesheet'
             l.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600;700&display=optional'
@@ -209,7 +209,7 @@
   <body>
     <div id="root">
       <div id="app-loading-shell">
-        <div class="brand">Pine<span class="accent">X</span></div>
+        <div class="brand">%BRAND_WORDMARK_LEAD%<span class="accent">%BRAND_WORDMARK_ACCENT%</span></div>
         <div class="spinner" aria-hidden="true"></div>
       </div>
     </div>

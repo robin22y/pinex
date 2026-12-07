@@ -4,6 +4,8 @@
  * POST { regenerate: true } → calls Claude, saves draft, returns message
  * Env: CLAUDE_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_KEY
  */
+const { BRAND } = require('../../src/brand.js')
+
 const https = require('https')
 
 const HEADERS = {
@@ -181,7 +183,7 @@ function buildSectorPrompt(sector) {
     return (n >= 0 ? '+' : '') + n.toFixed(2) + '%'
   }
 
-  return `You are writing a sector spotlight post for the PineX Telegram channel (@pinexin) — an Indian retail investor community focused on cycle (stage) analysis.
+  return `You are writing a sector spotlight post for the ${BRAND.name} Telegram channel (@${BRAND.social.telegramChannel}) — an Indian retail investor community focused on cycle (stage) analysis.
 
 SECTOR DATA FROM OUR SYSTEM:
 Sector / Index: ${name}
@@ -228,7 +230,7 @@ function buildSpotlightPrompt(stock, company, delivery) {
   const volRatio = delivery?.vol_ratio != null ? `${Number(delivery.vol_ratio).toFixed(2)}x avg` : '—'
   const swingX = delivery?.high_conviction ? 'Yes ⚡' : 'No'
 
-  return `You are writing a stock spotlight post for the PineX Telegram channel (@pinexin) — an Indian retail investor community focused on cycle (stage) analysis.
+  return `You are writing a stock spotlight post for the ${BRAND.name} Telegram channel (@${BRAND.social.telegramChannel}) — an Indian retail investor community focused on cycle (stage) analysis.
 
 STOCK DATA FROM OUR SYSTEM (use these exact numbers in your post):
 Symbol: ${symbol}
@@ -272,7 +274,7 @@ function buildPrompt(stocks, history) {
     `- ${s.symbol} (${s.sector || ''}) RS: ${(s.rs_vs_nifty || 0).toFixed(1)}% Del: ${Math.round(s.avg_delivery_30d || 0)}%`
   ).join('\n') || 'None meeting all criteria this week.'
 
-  return `You are writing a weekly market update for Indian retail investors on a Telegram channel called PineX.
+  return `You are writing a weekly market update for Indian retail investors on a Telegram channel called ${BRAND.name}.
 
 MARKET DATA THIS WEEK:
 - Nifty 50: ${nifty}

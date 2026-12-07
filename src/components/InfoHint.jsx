@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { BRAND } from '../brand.js'
 
 const INFO_CONTENT = {
   stage2: {
     title: 'Advancing — Confirmed Uptrend',
-    body: "Price is above the 30W trend line and the trend line is rising. This is the PineX ideal buying zone — institutions often participate and momentum tends to be positive.",
+    body: `Price is above the 30W trend line and the trend line is rising. This is the ${BRAND.name} ideal buying zone — institutions often participate and momentum tends to be positive.`,
     color: 'var(--accent)',
   },
   stage1: {
@@ -18,12 +19,12 @@ const INFO_CONTENT = {
   },
   stage4: {
     title: 'Declining — Downtrend',
-    body: 'Price is below the falling 30W trend line. This is the markdown phase. PineX rule: never buy during the Declining phase. Wait for a Basing phase to form.',
+    body: `Price is below the falling 30W trend line. This is the markdown phase. ${BRAND.name} rule: never buy during the Declining phase. Wait for a Basing phase to form.`,
     color: 'var(--negative)',
   },
   ma30w: {
     title: '30W Trend Line',
-    body: "The average closing price over the last 30 weeks (~7 months). PineX uses this as the primary trend indicator. Price above a rising 30W Trend Line = uptrend. Price below a falling 30W Trend Line = downtrend.",
+    body: `The average closing price over the last 30 weeks (~7 months). ${BRAND.name} uses this as the primary trend indicator. Price above a rising 30W Trend Line = uptrend. Price below a falling 30W Trend Line = downtrend.`,
   },
   obv: {
     title: 'OBV — On Balance Volume',
@@ -119,7 +120,7 @@ const INFO_CONTENT = {
   },
   new_52w_lows: {
     title: '52-Week Lows',
-    body: 'Number of stocks hitting new 52-week lows. Rising lows while the index holds highs is a classic PineX divergence — hidden weakness beneath the surface.',
+    body: `Number of stocks hitting new 52-week lows. Rising lows while the index holds highs is a classic ${BRAND.name} divergence — hidden weakness beneath the surface.`,
   },
   divergence: {
     title: 'Market Divergence Watch',

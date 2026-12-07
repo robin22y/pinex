@@ -10,6 +10,7 @@
 // userBootstrap.js sits below both.
 
 import { supabase } from './supabase'
+import { BRAND } from '../brand.js'
 
 
 // ── Referral code generation ──────────────────────────────────────────────
@@ -73,7 +74,7 @@ export async function ensureUserPoints(userId) {
 // Used by both the /join/:code on-ramp (Join.jsx) and any downstream
 // surface that wants to consume / clear the captured referral. Centralised
 // so the storage key isn't string-duplicated across files.
-export const REFERRAL_LS_KEY = 'pinex_referral_code'
+export const REFERRAL_LS_KEY = `${BRAND.storagePrefix}_referral_code`
 
 export function stashReferralCode(rawCode) {
   if (!rawCode || typeof rawCode !== 'string') return

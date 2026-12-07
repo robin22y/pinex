@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { C } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 export default function MarketPulse({ data }) {
   const [pulseData, setPulseData] = useState(normalizeData(data))
@@ -146,7 +147,7 @@ export default function MarketPulse({ data }) {
             PX
           </div>
           <div>
-            <div style={{ fontSize: '18px', fontWeight: 600 }}>pinex.in</div>
+            <div style={{ fontSize: '18px', fontWeight: 600 }}>{BRAND.domain}</div>
             <div style={{ fontSize: '11px', letterSpacing: '0.1em', textTransform: 'uppercase', color: colors.cyan, fontWeight: 500 }}>
               Market Pulse
             </div>
@@ -426,7 +427,7 @@ export default function MarketPulse({ data }) {
           Subscribe via Telegram Bot →
         </button>
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '12px', flexWrap: 'wrap' }}>
-          <a href="https://t.me/pinex_market_pulse" style={{
+          <a href={`https://t.me/${BRAND.social.telegramPulse}`} style={{
             padding: '8px 16px',
             background: 'transparent',
             color: colors.cyan,
@@ -467,8 +468,8 @@ export default function MarketPulse({ data }) {
 
       {/* Footer */}
       <div style={{ fontSize: '10px', color: '#6A727E', paddingTop: '16px', marginTop: '16px', borderTop: '1px solid rgba(6, 229, 255, 0.1)', textAlign: 'center' }}>
-        🛡️ Data only • Not investment advice • Not SEBI registered • Visit <a href="https://www.pinex.in" style={{ color: colors.cyan, textDecoration: 'none' }}>
-          www.pinex.in
+        🛡️ Data only • Not investment advice • Not SEBI registered • Visit <a href={`${BRAND.url}`} style={{ color: colors.cyan, textDecoration: 'none' }}>
+          www.{BRAND.domain}
         </a>
       </div>
     </div>

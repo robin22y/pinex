@@ -30,6 +30,8 @@
  *                             regardless of the caller's identity)
  */
 
+const { BRAND } = require('../../src/brand.js')
+
 const https = require('https')
 
 // ── HTTPS helpers ────────────────────────────────────────────────────────
@@ -155,7 +157,7 @@ Write ONE question that:
 - Never gives investment advice
 - Never says buy, sell, target, stop loss, breakout, bullish, bearish
 - Ends with a question mark
-- Subtly encourages them to look at the data on PineX
+- Subtly encourages them to look at the data on ${BRAND.name}
 
 Return ONLY the question text. No preamble. No explanation. No quotation marks. Just the question itself.`
 

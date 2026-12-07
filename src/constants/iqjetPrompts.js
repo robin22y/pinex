@@ -7,6 +7,8 @@
 // /iqjet surface uses the observation-only language in its own
 // components and never imports from this file.
 
+import { BRAND } from '../brand.js'
+
 export const IQJET_ADMIN_PROMPT = `You are IQjet, Robin's personal market intelligence
 engine covering NSE India and US markets (NYSE/NASDAQ).
 
@@ -269,7 +271,7 @@ First line: bold header observation
 Then: 3-5 data points as bullet facts (one per line)
 Then: one line of context
 Then: one open question
-Then: trailing footer "—\\nPineX Cycle Analysis\\nData observed. Not advice.\\npinex.in"
+Then: trailing footer "—\\n${BRAND.name} Cycle Analysis\\nData observed. Not advice.\\n${BRAND.domain}"
 
 VARIATIONS — produce ALL THREE styles, every time:
 - FACTUAL:   pure data, minimal narrative
@@ -293,7 +295,7 @@ OUTPUT — strict JSON only. No prose, no markdown fences, no preamble:
 EXAMPLE (English, for reference — DO NOT copy verbatim):
 
 {
-  "factual": "*Market Internals Observation — Jun 15*\\n\\n- Nifty: 23,622 (+0.3% today)\\n- Stocks above 30W MA: 48% (was 61% four weeks ago)\\n- Advancing cycle stocks: 837 (fell from 923 last week)\\n- New 52W highs today: 22\\n- New 52W lows today: 4\\n- India VIX: 14.72 — Moderate\\n\\nIndex held its ground today. The internals tell a different story.\\n\\nWhat does it mean when the engine slows before the car does?\\n\\n—\\nPineX Cycle Analysis\\nData observed. Not advice.\\npinex.in",
+  "factual": "*Market Internals Observation — Jun 15*\\n\\n- Nifty: 23,622 (+0.3% today)\\n- Stocks above 30W MA: 48% (was 61% four weeks ago)\\n- Advancing cycle stocks: 837 (fell from 923 last week)\\n- New 52W highs today: 22\\n- New 52W lows today: 4\\n- India VIX: 14.72 — Moderate\\n\\nIndex held its ground today. The internals tell a different story.\\n\\nWhat does it mean when the engine slows before the car does?\\n\\n—\\n${BRAND.name} Cycle Analysis\\nData observed. Not advice.\\n${BRAND.domain}",
   "narrative": "...",
   "cryptic": "..."
 }

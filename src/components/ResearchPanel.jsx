@@ -10,6 +10,7 @@ import {
   REFUSAL_TEXT,
 } from '../lib/researchAssistant'
 import { C } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 // ── ResearchPanel — Bring-Your-Own-Key Gemini chat on stock detail ──────
 // Two render states:
@@ -65,7 +66,7 @@ export default function ResearchPanel({ symbol, company, conditions, description
           fontFamily: 'Newsreader, ui-serif, Georgia, serif',
         }}>
           Add your free Gemini key in Settings to activate. Your key stays on
-          this device — PineX never sees it.
+          this device — {BRAND.name} never sees it.
         </p>
         <Link
           to="/account#research"
@@ -325,7 +326,7 @@ function ActivePanel({ symbol, company, conditions, description, userId }) {
         fontStyle: 'italic',
         textAlign: 'center',
       }}>
-        ⓘ Your key · Your AI · PineX sees nothing<br />
+        ⓘ Your key · Your AI · {BRAND.name} sees nothing<br />
         Not investment advice. Consult a SEBI-registered adviser for buy/sell decisions.
       </div>
     </div>

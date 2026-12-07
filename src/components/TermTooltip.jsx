@@ -16,6 +16,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { C } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 const TERMS = {
   'basing': {
@@ -44,7 +45,7 @@ const TERMS = {
     moduleLabel: 'Learn about Criteria →',
   },
   'swingx': {
-    short: 'PineX filter showing stocks that meet all five cycle criteria today.',
+    short: `${BRAND.name} filter showing stocks that meet all five cycle criteria today.`,
     module: 'stage2_advancing',
     moduleLabel: 'Learn about SwingX →',
   },
@@ -79,7 +80,7 @@ const TERMS = {
     moduleLabel: 'Learn about Delivery →',
   },
   '30w ma': {
-    short: 'The 30-week moving average — the long-term trend line PineX uses as the cycle reference.',
+    short: `The 30-week moving average — the long-term trend line ${BRAND.name} uses as the cycle reference.`,
     module: 'core_foundation',
     moduleLabel: 'Learn the methodology →',
   },

@@ -6,6 +6,7 @@ import StageChart from '../components/academy/StageChart'
 import ByokExplainer, { BYOK_MODULE_KEY } from '../components/ByokExplainer'
 
 import Icon from '../components/ui/Icon'
+import { BRAND, applyBrandDeep } from '../brand.js'
 // Languages supported by every module in the DB-driven academy.
 // Display labels are in-language so each option is recognisable
 // regardless of the user's current display language.
@@ -33,13 +34,13 @@ export default function ModuleLesson() {
   // linking + back/forward keeps the right language without polluting
   // the history stack.
   const [lang, setLang] = useState(
-    () => params.get('lang') || localStorage.getItem('pinex_lang') || 'en',
+    () => params.get('lang') || localStorage.getItem(`${BRAND.storagePrefix}_lang`) || 'en',
   )
 
   function changeLang(next) {
     if (!next || next === lang) return
     setLang(next)
-    try { localStorage.setItem('pinex_lang', next) } catch {}
+    try { localStorage.setItem(`${BRAND.storagePrefix}_lang`, next) } catch {}
     setSearchParams((prev) => {
       const p = new URLSearchParams(prev)
       p.set('lang', next)
@@ -99,9 +100,10 @@ export default function ModuleLesson() {
           .order('sort_order'),
       ])
 
-      setModule(modRes.data || null)
-      setLessons(lessonRes.data || [])
-      setQuestions(qRes.data || [])
+      // {{brand}} in stored copy → BRAND.name (docs/RENAME.md)
+      setModule(applyBrandDeep(modRes.data || null))
+      setLessons(applyBrandDeep(lessonRes.data || []))
+      setQuestions(applyBrandDeep(qRes.data || []))
     } catch {
       setModule(null)
     }

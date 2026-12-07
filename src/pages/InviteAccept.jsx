@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { validateInviteCode } from '../lib/invites'
 import { supabase } from '../lib/supabase'
 import PineXMark from '../components/PineXMark'
+import { BRAND } from '../brand.js'
 
 export default function InviteAccept() {
   const { code } = useParams()
@@ -150,7 +151,7 @@ export default function InviteAccept() {
             You've been invited by
           </div>
           <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--accent)' }}>
-            {inviter?.full_name || 'a PineX member'}
+            {inviter?.full_name || `a ${BRAND.name} member`}
           </div>
           <div style={{ marginTop: 12, fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
             <PineXMark />
@@ -204,7 +205,7 @@ export default function InviteAccept() {
               opacity: status === 'loading' ? 0.7 : 1,
             }}
           >
-            {status === 'loading' ? 'Setting up...' : 'Join PineX →'}
+            {status === 'loading' ? 'Setting up...' : `Join ${BRAND.name} →`}
           </button>
 
           <div style={{ marginTop: 12, fontSize: 10, color: 'var(--text-disabled)', textAlign: 'center' }}>

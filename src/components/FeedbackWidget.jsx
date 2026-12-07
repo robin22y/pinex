@@ -46,6 +46,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context'
+import { BRAND } from '../brand.js'
 
 export default function FeedbackWidget() {
   const { user } = useAuth()
@@ -182,7 +183,7 @@ export default function FeedbackWidget() {
                     color: 'var(--text-primary)',
                   }}
                 >
-                  How is PineX for you?
+                  How is {BRAND.name} for you?
                 </div>
                 <div
                   style={{

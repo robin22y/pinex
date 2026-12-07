@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { BRAND } from '../brand.js'
 
 /**
  * Unsubscribe — token-based opt-out page reached from the
@@ -89,7 +90,7 @@ export default function Unsubscribe() {
               }}
             >
               You will no longer receive market update emails from
-              PineX. You can re-enable them anytime from your
+              {BRAND.name}. You can re-enable them anytime from your
               profile settings.
             </div>
             <a
@@ -100,7 +101,7 @@ export default function Unsubscribe() {
                 textDecoration: 'none',
               }}
             >
-              Back to PineX →
+              Back to {BRAND.name} →
             </a>
           </>
         )}
@@ -115,8 +116,8 @@ export default function Unsubscribe() {
           <div style={{ color: '#FBBF24', fontSize: 14, lineHeight: 1.6 }}>
             Something went wrong on our end. Please try the link
             again in a few minutes, or contact{' '}
-            <a href="mailto:support@pinex.in" style={{ color: '#00C805' }}>
-              support@pinex.in
+            <a href={`mailto:${BRAND.email.support}`} style={{ color: '#00C805' }}>
+              {BRAND.email.support}
             </a>
             .
           </div>

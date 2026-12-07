@@ -19,9 +19,10 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../context'
 import { supabase } from '../../lib/supabase'
 import { CONFIG } from '../../config'
+import { BRAND } from '../../brand.js'
 
 function flagKey(userId) {
-  return `pinex_welcome_seen_${userId}`
+  return `${BRAND.storagePrefix}_welcome_seen_${userId}`
 }
 
 export default function WelcomeModal() {
@@ -118,7 +119,7 @@ export default function WelcomeModal() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Welcome to PineX"
+      aria-label={`Welcome to ${BRAND.name}`}
       style={{
         position: 'fixed',
         inset: 0,
@@ -157,7 +158,7 @@ export default function WelcomeModal() {
           fontWeight: 700,
           marginBottom: 12,
         }}>
-          Welcome to PineX
+          Welcome to {BRAND.name}
         </p>
 
         <h2 style={{
@@ -264,7 +265,7 @@ export default function WelcomeModal() {
             Before you explore:
           </div>
           <p style={{ margin: 0, fontSize: 13, color: '#CBD5E1', lineHeight: 1.65 }}>
-            PineX shows market data patterns. It does not tell you what to buy.
+            {BRAND.name} shows market data patterns. It does not tell you what to buy.
           </p>
           <div style={{ margin: '10px 0 0', fontSize: 13, color: '#CBD5E1', lineHeight: 1.7 }}>
             Always:

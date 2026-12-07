@@ -32,6 +32,7 @@
  *      no ai_config row)
  */
 import { I18N_LANGS, classify, englishUnits, storyIndex, unitKey } from '../../src/components/study/i18n.js'
+import { BRAND } from '../../src/brand.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const BATCH = 30
@@ -54,7 +55,7 @@ Keep exactly as written:
 - markdown symbols (###, **, *, -, links) — keep the symbols, but DO translate the words after them, including every ### heading
 
 Keep ALL financial and accounting terms in English, written in Latin script inside the Malayalam sentence, the way Kerala readers use them: revenue, profit, EBITDA, margin, cash flow, working capital, receivables, inventory, debt, order book, promoter, subsidiary, related party, crore, lakh and so on. The glossary below lists them; treat any similar financial term the same way even if it is not listed.
-Keep the labels "(PineX calculation)" and "(company expectation)" in English.
+Keep the labels "(${BRAND.calcLabel})" and "(company expectation)" in English.
 Translate only the explanation around those terms.
 
 Input: a JSON object { key: English text }.

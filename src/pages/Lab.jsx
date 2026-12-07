@@ -16,6 +16,7 @@ import useProGate from '../hooks/useProGate'
 
 import Icon from '../components/ui/Icon'
 import Tooltip from '../components/ui/Tooltip'
+import { BRAND } from '../brand.js'
 
 // ── SwingXEducationalBanner ───────────────────────────────────────
 // Dismissible top-of-Lab educational banner. localStorage key
@@ -97,7 +98,7 @@ function SwingXEducationalBanner() {
         📚 How to use this data
       </div>
       <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.6, color: '#CBD5E1' }}>
-        These stocks meet PineX cycle conditions based on historical pattern analysis.
+        These stocks meet {BRAND.name} cycle conditions based on historical pattern analysis.
       </p>
       <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.6, color: '#CBD5E1' }}>
         This is not a buy recommendation.
@@ -884,7 +885,7 @@ const DEFAULT_FILTERS = {
 // return. sessionStorage survives tab visibility changes + same-
 // session refreshes; it clears on browser close so a new session
 // starts on Stage 2 again.
-const LAB_STORAGE_KEY = 'pinex_lab_state'
+const LAB_STORAGE_KEY = `${BRAND.storagePrefix}_lab_state`
 
 function readLabSession() {
   if (typeof window === 'undefined') return null
@@ -1677,8 +1678,8 @@ function ResultsBody({
             {filteredRows.length > 0 && (
               <ExportMenu
                 label="Export" align="left"
-                filename="PineX_screen"
-                title="PineX Lab"
+                filename={`${BRAND.name}_screen`}
+                title={`${BRAND.name} Lab`}
                 getRows={() => filteredRows.map((m) => {
                   const tl = tlPct(m)
                   return {
@@ -2108,7 +2109,7 @@ function Chip({ label, onClear }) {
 function Shell({ title, children, maxWidth = 760 }) {
   return (
     <>
-      <Helmet><title>{title} | PineX Lab</title></Helmet>
+      <Helmet><title>{`${title} | ${BRAND.name} Lab`}</title></Helmet>
       <div style={{ minHeight: '100vh', background: C.base, color: C.text, width: '100%', maxWidth, margin: '0 auto' }}>{children}</div>
     </>
   )

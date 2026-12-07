@@ -24,9 +24,10 @@
 import { useEffect, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { C, FONTS } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 const SECTIONS = [
-  { id: 'what-is-pinex',         title: '1. What is PineX' },
+  { id: 'what-is-pinex',         title: `1. What is ${BRAND.name}` },
   { id: 'cycle-stages',          title: '2. How to read cycle stages' },
   { id: 'market-breadth',        title: '3. How to read market breadth' },
   { id: 'historical-conditions', title: '4. How to read historical conditions' },
@@ -56,15 +57,15 @@ export default function Help() {
   return (
     <>
       <Helmet>
-        <title>How to read PineX · Help</title>
+        <title>{`How to read ${BRAND.name} · Help`}</title>
       </Helmet>
 
       <div style={page}>
         <header style={headerWrap}>
-          <h1 style={pageTitle}>How to read PineX</h1>
+          <h1 style={pageTitle}>How to read {BRAND.name}</h1>
           <p style={pageLede}>
             A short guide to the five things that show up on most
-            PineX pages. No jargon, no formulas — just the read.
+            {BRAND.name} pages. No jargon, no formulas — just the read.
           </p>
 
           {/* ── Table of contents — anchor links ─────────────── */}
@@ -78,9 +79,9 @@ export default function Help() {
           </nav>
         </header>
 
-        <Section id="what-is-pinex" title="1. What is PineX" isDesktop={isDesktop}>
+        <Section id="what-is-pinex" title={`1. What is ${BRAND.name}`} isDesktop={isDesktop}>
           <P>
-            PineX is a market behaviour exploration platform for
+            {BRAND.name} is a market behaviour exploration platform for
             Indian equities.
           </P>
           <P>
@@ -261,7 +262,7 @@ Early → Maturing → Late cycle`}
 
         <footer style={footerWrap}>
           <p style={footerCopy}>
-            PineX shows how market conditions have behaved
+            {BRAND.name} shows how market conditions have behaved
             historically. It does not provide investment advice,
             recommendations, or predictions. All data is
             end-of-day. Past conditions do not guarantee future

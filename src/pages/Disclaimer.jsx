@@ -12,6 +12,7 @@
  * after a user taps "Disclaimer" in the footer.
  */
 import { Helmet } from 'react-helmet-async'
+import { BRAND } from '../brand.js'
 
 const PAGE = {
   minHeight:    '100vh',
@@ -78,7 +79,7 @@ export default function Disclaimer() {
   return (
     <>
       <Helmet>
-        <title>Disclaimer — PineX</title>
+        <title>{`Disclaimer — ${BRAND.name}`}</title>
         <meta name="robots" content="index, follow" />
       </Helmet>
       <main style={PAGE}>
@@ -87,11 +88,11 @@ export default function Disclaimer() {
 
           {/* Section 1 — intro */}
           <p style={P}>
-            PineX is an educational market data observation platform.
+            {BRAND.name} is an educational market data observation platform.
           </p>
 
           {/* Section 2 */}
-          <h2 style={H2}>WHAT PINEX IS:</h2>
+          <h2 style={H2}>WHAT {BRAND.name.toUpperCase()} IS:</h2>
           <ul style={UL}>
             <li style={LI}>Historical market data analysis</li>
             <li style={LI}>Cycle stage classification</li>
@@ -99,7 +100,7 @@ export default function Disclaimer() {
           </ul>
 
           {/* Section 3 */}
-          <h2 style={H2}>WHAT PINEX IS NOT:</h2>
+          <h2 style={H2}>WHAT {BRAND.name.toUpperCase()} IS NOT:</h2>
           <ul style={UL}>
             <li style={LI}>A SEBI-registered Investment Adviser</li>
             <li style={LI}>A stock recommendation service</li>
@@ -123,7 +124,7 @@ export default function Disclaimer() {
             <li style={LI}>All data is end-of-day (EOD)</li>
             <li style={LI}>Data may be delayed or inaccurate</li>
             <li style={LI}>Always cross-check with official NSE/BSE sources</li>
-            <li style={LI}>PineX does not guarantee data accuracy</li>
+            <li style={LI}>{BRAND.name} does not guarantee data accuracy</li>
           </ul>
 
           {/* Section 6 */}
@@ -161,7 +162,7 @@ export default function Disclaimer() {
           {/* Section 8 */}
           <h2 style={H2}>CONTACT:</h2>
           <p style={P}>
-            <a style={ANCHOR} href="mailto:support@pinex.in">support@pinex.in</a>
+            <a style={ANCHOR} href={`mailto:${BRAND.email.support}`}>{BRAND.email.support}</a>
           </p>
 
           {/* Footer line */}

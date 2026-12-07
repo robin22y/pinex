@@ -5,6 +5,7 @@ import { signInWithEmail, signInWithGoogle } from '../lib/auth'
 import PineXMark from '../components/PineXMark'
 
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 function GoogleLogo() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
@@ -66,7 +67,7 @@ export default function Login() {
   return (
     <>
       <Helmet>
-        <title>Sign In — PineX</title>
+        <title>{`Sign In — ${BRAND.name}`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', display: 'flex' }}>
@@ -132,7 +133,7 @@ export default function Login() {
           </div>
 
           <p style={{ fontSize: 12, color: 'var(--text-disabled)', margin: 0 }}>
-            Â© 2025 PineX Â· For educational purposes only
+            Â© 2025 {BRAND.name} Â· For educational purposes only
           </p>
         </div>
       </div>
@@ -185,7 +186,7 @@ export default function Login() {
               <div style={{ fontWeight: 700, marginBottom: 2, color: '#00C805' }}>
                 Welcome back 👋
               </div>
-              You already have a PineX account. Sign in below with your email
+              You already have a {BRAND.name} account. Sign in below with your email
               and password — or use Google if that&apos;s how you registered.
             </div>
           )}

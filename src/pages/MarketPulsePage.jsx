@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import MarketPulse from '../components/MarketPulse'
 import PineXMark from '../components/PineXMark'
 import { C } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 export default function MarketPulsePage() {
   const navigate = useNavigate()
@@ -59,7 +60,7 @@ export default function MarketPulsePage() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }} onClick={() => navigate('/')}>
           <PineXMark size={24} />
-          <span style={{ fontSize: '18px', fontWeight: 600, color: C.text }}>PineX</span>
+          <span style={{ fontSize: '18px', fontWeight: 600, color: C.text }}>{BRAND.name}</span>
         </div>
 
         <nav style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>

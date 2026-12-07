@@ -27,6 +27,7 @@
  *   paths are silently no-op because awardPoints requires userId).
  */
 import { useEffect, useRef, useState } from 'react'
+import { BRAND } from '../../brand.js'
 
 const VISIBLE_MS  = 3200    // per-toast dwell time
 const MAX_STACK   = 4       // soft cap — older toasts drop off the top
@@ -37,7 +38,7 @@ const EXIT_MS     = 180
 // dict) because the surface is tiny — adding a new earning action means
 // touching one place.
 const ACTION_LABELS = {
-  welcome_bonus:        'Welcome to PineX',
+  welcome_bonus:        `Welcome to ${BRAND.name}`,
   daily_login:          'Daily login',
   discovery_tap:        'Home nudge explored',
   validation_earned:    'Watchlist nudge',

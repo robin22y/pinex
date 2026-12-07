@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { C } from '../../styles/tokens'
+import { BRAND } from '../../brand.js'
 
 // ── /admin/pipeline ──────────────────────────────────────────────────────
 // Three sections:
@@ -372,8 +373,8 @@ function formatRefreshTs(iso) {
 }
 
 // localStorage keys for the live-model cache (admin refresh).
-const LIVE_MODELS_LS_KEY = 'pinex_ai_config_live_models'
-const LIVE_MODELS_TS_LS_KEY = 'pinex_ai_config_live_models_ts'
+const LIVE_MODELS_LS_KEY = `${BRAND.storagePrefix}_ai_config_live_models`
+const LIVE_MODELS_TS_LS_KEY = `${BRAND.storagePrefix}_ai_config_live_models_ts`
 
 // ── AI Model Configuration ───────────────────────────────────────────────
 // Lets admins change Gemini model names without a code deployment.
@@ -506,7 +507,7 @@ function AiConfigSection() {
     const { testModel } = await import('../../lib/aiConfig')
     // Use the admin's own browser-stored Gemini key — no server-side key needed.
     let apiKey = ''
-    try { apiKey = localStorage.getItem('pinex_gemini_key') || '' } catch {}
+    try { apiKey = localStorage.getItem(`${BRAND.storagePrefix}_gemini_key`) || '' } catch {}
     if (!apiKey) {
       setTestResult(prev => ({
         ...prev,

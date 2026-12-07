@@ -7,6 +7,7 @@ import './index.css'
 import './i18n'
 import App from './App.jsx'
 import { startPosthog } from './lib/posthog'
+import { BRAND } from './brand.js'
 
 // ── Production console warning — anti-social-engineering nudge ─────────
 // A common scam pattern targets retail-trading platforms: an attacker
@@ -33,9 +34,9 @@ if (typeof window !== 'undefined' && import.meta.env.PROD) {
     console.log(
       '%cThis console is for developers.\n\n' +
       'If someone told you to run commands here — that is a social ' +
-      'engineering attack. PineX data is protected by server-side ' +
+      `engineering attack. ${BRAND.name} data is protected by server-side ` +
       'security that cannot be bypassed from this console.\n\n' +
-      'Real PineX support will NEVER ask you to run code here.',
+      `Real ${BRAND.name} support will NEVER ask you to run code here.`,
       'color: #E2E8F0; font-size: 14px; line-height: 1.6;',
     )
   }, 100)

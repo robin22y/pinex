@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import Icon from './ui/Icon'
-const COOKIE_KEY = 'pinex_cookies_accepted'
+import { BRAND } from '../brand.js'
+const COOKIE_KEY = `${BRAND.storagePrefix}_cookies_accepted`
 
 export default function CookieBanner() {
   const navigate = useNavigate()

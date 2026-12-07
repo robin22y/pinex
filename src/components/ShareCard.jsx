@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { Share2 as ShareIcon, X } from 'lucide-react'
 import { C } from '../styles/tokens'
 import StagePill from './StagePill'
+import { BRAND } from '../brand.js'
 
 /**
  * Social Share Card — renders a clean, minimal square card for sharing.
@@ -13,7 +14,7 @@ export default function ShareCard({ stock, onClose }) {
   const handleShare = async () => {
     if (!navigator.share) {
       // Fallback: copy to clipboard
-      const text = `${stock.name} (${stock.symbol}) on PineX - ${window.location.origin}/stock/${stock.symbol}`
+      const text = `${stock.name} (${stock.symbol}) on ${BRAND.name} - ${window.location.origin}/stock/${stock.symbol}`
       navigator.clipboard.writeText(text).catch(console.error)
       return
     }
@@ -21,7 +22,7 @@ export default function ShareCard({ stock, onClose }) {
     try {
       await navigator.share({
         title: `${stock.name} (${stock.symbol})`,
-        text: `Check out ${stock.symbol} on PineX - a premium stock terminal.`,
+        text: `Check out ${stock.symbol} on ${BRAND.name} - a premium stock terminal.`,
         url: `${window.location.origin}/stock/${stock.symbol}`,
       })
     } catch (err) {
@@ -92,10 +93,10 @@ export default function ShareCard({ stock, onClose }) {
           {/* Footer */}
           <div className="border-t pt-4" style={{ borderColor: C.border }}>
             <p className="text-xs font-semibold mb-3" style={{ color: C.text }}>
-              PineX Premium Stock Terminal
+              {BRAND.name} Premium Stock Terminal
             </p>
             <p className="text-[10px]" style={{ color: C.textFaint }}>
-              Not investment advice. Verify independently. PineX uses proprietary methodology.
+              Not investment advice. Verify independently. {BRAND.name} uses proprietary methodology.
             </p>
           </div>
         </div>

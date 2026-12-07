@@ -4,6 +4,7 @@ import Fuse from 'fuse.js'
 import { C } from '../styles/tokens'
 import StagePill from '../components/StagePill'
 import { hasSupabaseEnv, supabase } from '../lib/supabase'
+import { BRAND } from '../brand.js'
 
 export default function SearchPage() {
   const navigate = useNavigate()
@@ -76,7 +77,7 @@ export default function SearchPage() {
         })
         // Load recent searches once the index is ready.
         try {
-          const saved = JSON.parse(localStorage.getItem('pinex_recent_searches') || '[]')
+          const saved = JSON.parse(localStorage.getItem(`${BRAND.storagePrefix}_recent_searches`) || '[]')
           setRecentSearches(Array.isArray(saved) ? saved.slice(0, 5) : [])
         } catch {}
       })
@@ -146,9 +147,9 @@ export default function SearchPage() {
     if (!symbol) return
     // Save to recent searches
     try {
-      const recent = JSON.parse(localStorage.getItem('pinex_recent_searches') || '[]')
+      const recent = JSON.parse(localStorage.getItem(`${BRAND.storagePrefix}_recent_searches`) || '[]')
       const updated = [symbol, ...recent.filter(s => s !== symbol)].slice(0, 5)
-      localStorage.setItem('pinex_recent_searches', JSON.stringify(updated))
+      localStorage.setItem(`${BRAND.storagePrefix}_recent_searches`, JSON.stringify(updated))
     } catch {}
     navigate(`/stock/${symbol}`)
   }

@@ -9,6 +9,7 @@ import Icon from '../components/ui/Icon'
 // ModuleLesson.jsx when anything deep-links to /learn/<BYOK_MODULE_KEY>.
 import ByokExplainer, { BYOK_MODULE_KEY } from '../components/ByokExplainer'
 import { CONFIG } from '../config'
+import { BRAND } from '../brand.js'
 const LANGS = [
   { code: 'en', label: 'EN', full: 'English' },
   { code: 'hi', label: 'हि', full: 'हिंदी' },
@@ -365,25 +366,25 @@ export default function Academy() {
   } = useAcademy()
 
   const [lang, setLang] = useState(
-    localStorage.getItem('pinex_lang') || 'en'
+    localStorage.getItem(`${BRAND.storagePrefix}_lang`) || 'en'
   )
 
   const setLanguage = (l) => {
     setLang(l)
-    localStorage.setItem('pinex_lang', l)
+    localStorage.setItem(`${BRAND.storagePrefix}_lang`, l)
   }
 
   // Per-device "show Pro modules" preference. Default = true (Pro
   // visible upfront for discoverability). The literal string check
   // means a brand-new browser without the key set falls back to true.
   const [showPro, setShowPro] = useState(
-    () => localStorage.getItem('pinex_show_pro_modules') !== 'false',
+    () => localStorage.getItem(`${BRAND.storagePrefix}_show_pro_modules`) !== 'false',
   )
 
   const toggleShowPro = () => {
     setShowPro((cur) => {
       const next = !cur
-      try { localStorage.setItem('pinex_show_pro_modules', String(next)) } catch {}
+      try { localStorage.setItem(`${BRAND.storagePrefix}_show_pro_modules`, String(next)) } catch {}
       return next
     })
   }
@@ -517,7 +518,7 @@ export default function Academy() {
           marginBottom: 8,
           fontFamily: 'inherit',
         }}>
-          PineX Academy
+          {BRAND.name} Academy
         </div>
 
         {/* Human headline */}
@@ -819,7 +820,7 @@ export default function Academy() {
               lineHeight: 1.6,
               marginBottom: 16,
             }}>
-              PineX Certified — Market Structure Analysis
+              {BRAND.name} Certified — Market Structure Analysis
             </div>
             <div style={{
               display: 'inline-block',

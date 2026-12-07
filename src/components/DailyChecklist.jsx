@@ -3,6 +3,7 @@ import FactsOnlyDisclaimer from './FactsOnlyDisclaimer'
 import ObservationQuestion from './ObservationQuestion'
 
 import Icon from './ui/Icon'
+import { BRAND } from '../brand.js'
 /**
  * DailyChecklist — six questions the reader runs themselves before
  * opening any stock. The questions enforce the PineX editorial line:
@@ -35,7 +36,7 @@ function todayKey() {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')
-  return `pinex_daily_checklist_${y}-${m}-${day}`
+  return `${BRAND.storagePrefix}_daily_checklist_${y}-${m}-${day}`
 }
 
 function readChecked() {

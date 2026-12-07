@@ -6,4 +6,4 @@ Disallow: /admin
 Disallow: /dashboard
 Disallow: /api/
 
-Sitemap: https://pinex.in/sitemap.xml
+Sitemap: {{brand_url}}/sitemap.xml

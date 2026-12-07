@@ -31,8 +31,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { BRAND } from '../../brand.js'
 
-const STORAGE_KEY = 'pinex_home_last_snapshot'
+const STORAGE_KEY = `${BRAND.storagePrefix}_home_last_snapshot`
 const AWAY_THRESHOLD_MS = 24 * 60 * 60 * 1000
 const AUTO_DISMISS_MS = 5000
 

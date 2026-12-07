@@ -17,6 +17,7 @@
 import { createElement } from 'react'
 import { setFormatLang } from './format.js'
 import { CATEGORY_LABELS, DEVELOPMENT_LABELS, SEVERITY_LABELS } from './labels.js'
+import { BRAND } from '../../brand.js'
 
 export const UI_DEFAULTS = {
   // header bar, dials, story
@@ -37,7 +38,7 @@ export const UI_DEFAULTS = {
   data_hint: 'Tap a panel header to collapse or expand',
   see_numbers: 'See the numbers',
   source_none: 'Source: company filings.',
-  calc_by_pinex: 'Calculations by PineX.',
+  calc_by_pinex: `Calculations by ${BRAND.name}.`,
   and_more: 'and {n} more',
   as_of: 'As of {date}',
   other: 'Other',
@@ -56,13 +57,13 @@ export const UI_DEFAULTS = {
   standalone: 'Standalone',
   consolidated: 'Consolidated',
   reported_figures: 'Reported figures',
-  quarter_caption: '{unit}, unless stated. Margins and changes are computed by PineX from the reported figures.',
-  fy_caption: 'Fiscal years, {basis}. {unit}; EPS in {eps}. Margins computed by PineX.',
+  quarter_caption: `{unit}, unless stated. Margins and changes are computed by ${BRAND.name} from the reported figures.`,
+  fy_caption: `Fiscal years, {basis}. {unit}; EPS in {eps}. Margins computed by ${BRAND.name}.`,
   basis_standalone: 'standalone',
   basis_consolidated: 'consolidated',
   reporting_currency: 'reporting currency',
   kpi_caption: 'Key operating figures as the company reports them, latest period first. Annual columns cover the fiscal year; quarterly columns, the quarter.',
-  segment_caption: 'Segment revenue, {unit} ({basis}). Share and margin computed by PineX.',
+  segment_caption: `Segment revenue, {unit} ({basis}). Share and margin computed by ${BRAND.name}.`,
   share_at: 'Share, {period}',
   shareholding_caption: 'Disclosed shareholding, % of total shares. Categories follow the company’s filings and can overlap (for example, mutual funds are usually part of domestic institutions).',
   ownership_note: 'Changes in holdings disclosed in shareholding filings. Disclosure thresholds vary by market, so a holding that drops below the threshold is shown as no longer disclosed.',

@@ -16,6 +16,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context'
+import { BRAND } from '../brand.js'
 
 const Ctx = createContext(null)
 
@@ -95,7 +96,7 @@ function SignupModal({ onClose }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Sign up to PineX"
+        aria-label={`Sign up to ${BRAND.name}`}
         style={{
           position: 'fixed',
           bottom: 0,

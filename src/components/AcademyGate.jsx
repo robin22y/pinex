@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context'
 import { useAcademy } from '../hooks/useAcademy'
+import { BRAND } from '../brand.js'
 
 /**
  * AcademyGate — wraps a protected route.
@@ -203,8 +204,8 @@ function DeadlineBanner({ daysLeft }) {
             }}
           >
             {daysLeft === 1
-              ? 'Last day to complete PineX Academy'
-              : `${daysLeft} days left to complete PineX Academy`}
+              ? `Last day to complete ${BRAND.name} Academy`
+              : `${daysLeft} days left to complete ${BRAND.name} Academy`}
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             Complete the quiz to keep full access
@@ -553,7 +554,7 @@ export function AcademyRequired({
             marginBottom: 10,
           }}
         >
-          Start PineX Academy →
+          Start {BRAND.name} Academy →
         </button>
 
         {/* Secondary — back button only when no onClose
@@ -586,7 +587,7 @@ export function AcademyRequired({
             lineHeight: 1.6,
           }}
         >
-          PineX Academy is free and takes about 8 minutes. Educational
+          {BRAND.name} Academy is free and takes about 8 minutes. Educational
           purposes only. Not investment advice.
         </div>
       </div>
@@ -629,7 +630,7 @@ function DeadlinePassed() {
             marginBottom: 24,
           }}
         >
-          Your 10-day grace period has ended. Complete PineX Academy to
+          Your 10-day grace period has ended. Complete {BRAND.name} Academy to
           restore full access. It only takes 8 minutes.
         </div>
         <button

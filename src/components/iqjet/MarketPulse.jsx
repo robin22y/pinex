@@ -14,6 +14,7 @@
 
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { BRAND } from '../../brand.js'
 
 const VERDICT_COLOURS = {
   STRONG:    { bg: 'rgba(46, 204, 113, 0.16)', fg: '#2ecc71' },
@@ -287,7 +288,7 @@ function buildClipboardText(div, mi) {
   }
   lines.push('')
   lines.push('Paste this into your AI for an interpretation.')
-  lines.push('Source: pinex.in/iqjet')
+  lines.push(`Source: ${BRAND.domain}/iqjet`)
   return lines.join('\n')
 }
 

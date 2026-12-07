@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context'
 import { supabase } from '../../lib/supabase'
+import { BRAND } from '../../brand.js'
 
 // While You Were Away — landing block shown when the signed-in user
 // hasn't been around for ≥ 72 hours. Reads two market_internals rows
@@ -82,7 +83,7 @@ export default function WhileYouWereAway() {
   // Previous last_active_at — session snapshot first, then profile fallback.
   const prevLastActive = useMemo(() => {
     if (typeof window === 'undefined') return null
-    const sessionSnap = sessionStorage.getItem('pinex_prev_last_active_at')
+    const sessionSnap = sessionStorage.getItem(`${BRAND.storagePrefix}_prev_last_active_at`)
     if (sessionSnap) return sessionSnap
     return profile?.last_active_at || null
   }, [profile?.last_active_at])

@@ -41,8 +41,9 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context'
 import { awardPoints } from '../lib/pointsAwarder'
+import { BRAND, applyBrandDeep } from '../brand.js'
 
-const LOCAL_KEY = 'pinex_academy_v2'
+const LOCAL_KEY = `${BRAND.storagePrefix}_academy_v2`
 
 // WHY: Module ids must match `academy_modules.id`
 // (also the key on `user_module_progress`).
@@ -115,7 +116,8 @@ export function useAcademy() {
         .select('*')
         .eq('is_published', true)
         .order('sort_order')
-      setModules(data || [])
+      // {{brand}} in stored copy → BRAND.name (docs/RENAME.md)
+      setModules(applyBrandDeep(data || []))
     } catch {
       setModules([])
     }
@@ -444,7 +446,7 @@ export function useAcademy() {
           const idx = ACCESS_REQUIREMENTS.advanced.indexOf(moduleId)
           if (idx >= 0 && idx <= 7) {
             const todayUTC = new Date().toISOString().slice(0, 10)
-            const countKey = `pinex_academy_today_${todayUTC}`
+            const countKey = `${BRAND.storagePrefix}_academy_today_${todayUTC}`
             let todayCount = 0
             try {
               todayCount = Number(sessionStorage.getItem(countKey) || '0')

@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { C } from '../styles/tokens'
 import Icon from './ui/Icon'
+import { BRAND } from '../brand.js'
 
 // Icons are Flaticon-style class suffixes — Icon strips the `fi-rr-` prefix
 // and renders the matching lucide SVG.
@@ -105,7 +106,7 @@ export default function HowToUseDrawer({ open, onClose }) {
             key="how-sheet"
             role="dialog"
             aria-modal="true"
-            aria-label="How to use PineX"
+            aria-label={`How to use ${BRAND.name}`}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={0.2}
@@ -148,7 +149,7 @@ export default function HowToUseDrawer({ open, onClose }) {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>How to use PineX</span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>How to use {BRAND.name}</span>
                 <span style={{ fontSize: 11, color: C.textMuted }}>
                   Step {step + 1} of {STEPS.length}
                 </span>

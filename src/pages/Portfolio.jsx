@@ -9,6 +9,7 @@ import { useAuth } from '../context'
 import { hasSupabaseEnv, supabase } from '../lib/supabase'
 
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 function asNum(v) {
   const n = Number(v)
   return Number.isFinite(n) ? n : 0
@@ -235,7 +236,7 @@ export default function Portfolio() {
   return (
     <>
       <Helmet>
-        <title>Portfolio — PineX</title>
+        <title>{`Portfolio — ${BRAND.name}`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
     <div className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-4">

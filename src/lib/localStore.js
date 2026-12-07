@@ -14,7 +14,9 @@
 // All functions swallow errors (quota exceeded, private-mode, disabled storage)
 // and degrade to in-memory-only behaviour rather than throwing.
 
-const PREFIX = 'pinex_v1'
+import { BRAND } from '../brand.js'
+
+const PREFIX = `${BRAND.storagePrefix}_v1`
 
 function keyFor(namespace, userId) {
   return `${PREFIX}:${namespace}:${userId || 'guest'}`

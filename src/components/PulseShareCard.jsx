@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { BRAND, brandFileSlug } from '../brand.js'
 
 // ── Theme tokens — detect current theme from CSS variables ────────────────────
 const getThemeColors = () => {
@@ -72,7 +73,7 @@ const loadLogo = () => new Promise((resolve) => {
   img.onload = () => resolve(img)
   img.onerror = () => resolve(null)
   img.crossOrigin = 'anonymous'
-  img.src = '/favicon.svg'
+  img.src = BRAND.logo.mark
 })
 
 // ── Canvas draw function ───────────────────────────────────────────────────
@@ -162,7 +163,7 @@ async function drawCard(internals, sectors, marketPulse) {
   ctx.fillStyle = ACCENT_PINEX
   ctx.textBaseline = 'top'
   ctx.textAlign = 'left'
-  ctx.fillText('pinex.in', PX + p(logo ? 56 : 0), Y + p(4))
+  ctx.fillText(`${BRAND.domain}`, PX + p(logo ? 56 : 0), Y + p(4))
 
   ctx.font = `400 ${p(16)}px ${MONO}`
   ctx.fillStyle = TEXT_MUTED
@@ -376,7 +377,7 @@ async function drawCard(internals, sectors, marketPulse) {
   // URL reads as a plain call-back, not a logo repeat.
   ctx.font = `400 ${p(13)}px ${MONO}`
   ctx.fillStyle = TEXT_MUTED
-  ctx.fillText('Visit www.pinex.in', W * S / 2, Y + p(22))
+  ctx.fillText(`Visit www.${BRAND.domain}`, W * S / 2, Y + p(22))
   ctx.textAlign = 'left'
 
   // Bottom accent bar — push the trim height down enough to clear the
@@ -426,7 +427,7 @@ export default function PulseShareCard({ internals, sectors, marketPulse, onClos
     try {
       const canvas = await captureCanvas()
       const link = document.createElement('a')
-      link.download = `pinex-pulse-${internals?.date || 'today'}.png`
+      link.download = `${brandFileSlug()}-pulse-${internals?.date || 'today'}.png`
       link.href = canvas.toDataURL('image/png')
       link.click()
     } finally {
@@ -443,19 +444,19 @@ export default function PulseShareCard({ internals, sectors, marketPulse, onClos
         if (!blob) { setBusy(false); return }
         const file = new File(
           [blob],
-          `pinex-pulse-${internals?.date || 'today'}.png`,
+          `${brandFileSlug()}-pulse-${internals?.date || 'today'}.png`,
           { type: 'image/png' }
         )
         try {
           if (navigator.share && navigator.canShare?.({ files: [file] })) {
             await navigator.share({
-              title: 'PineX Market Pulse',
-              text: `NSE Market Breadth: ${internals?.above_ma30w_pct}% | pinex.in/pulse`,
+              title: `${BRAND.name} Market Pulse`,
+              text: `NSE Market Breadth: ${internals?.above_ma30w_pct}% | ${BRAND.domain}/pulse`,
               files: [file],
             })
           } else {
             const link = document.createElement('a')
-            link.download = `pinex-pulse-${internals?.date || 'today'}.png`
+            link.download = `${brandFileSlug()}-pulse-${internals?.date || 'today'}.png`
             link.href = canvas.toDataURL('image/png')
             link.click()
           }

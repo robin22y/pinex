@@ -27,6 +27,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { awardPoints } from '../lib/pointsAwarder'
 import { C } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 const MAX_RESULTS = 3
 
@@ -50,7 +51,7 @@ function shortDate(iso) {
   } catch { return iso }
 }
 
-const DISMISS_LS_KEY = 'pinex_ywr_dismissed'
+const DISMISS_LS_KEY = `${BRAND.storagePrefix}_ywr_dismissed`
 
 function readDismissedDate() {
   try { return sessionStorage.getItem(DISMISS_LS_KEY) || null }

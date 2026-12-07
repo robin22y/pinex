@@ -14,6 +14,7 @@ import { Helmet } from 'react-helmet-async'
 import { useNavigate } from 'react-router-dom'
 
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 // ─────────────────────────────────────────────────────────────────────────
 // TRANSLATION-FRIENDLY STRINGS
 // All user-visible text lives here so a translator can swap to Hindi /
@@ -133,7 +134,7 @@ export default function RiskManagement() {
 
   return (
     <main style={{ minHeight: '100vh', background: 'var(--bg-primary)', padding: '20px 16px 80px', color: 'var(--text-primary)' }}>
-      <Helmet><title>Risk Management | PineX Learn</title></Helmet>
+      <Helmet><title>{`Risk Management | ${BRAND.name} Learn`}</title></Helmet>
 
       {/* Header */}
       <header style={{ maxWidth: 1180, margin: '0 auto 24px' }}>

@@ -7,6 +7,7 @@ import { useAuth } from '../context'
 import PineXMark from './PineXMark'
 
 import Icon from './ui/Icon'
+import { BRAND } from '../brand.js'
 /* ── helpers ──────────────────────────────────────────────────────── */
 const fmt = (n) =>
   n == null ? '—' : '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })
@@ -408,7 +409,7 @@ export function ShareCardCanvas({ symbol, company, price, delivery, shareholding
             Scan India's Markets
           </p>
           <p style={{ margin: 0, fontSize: 9, fontWeight: 700, color: 'var(--info)', letterSpacing: '-0.01em' }}>
-            pinex.in/{symbol?.toLowerCase()}
+            {BRAND.domain}/{symbol?.toLowerCase()}
           </p>
         </div>
       </div>
@@ -471,7 +472,7 @@ export default function StockShareModal({ symbol, company, price, delivery, shar
       const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'))
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
-      link.download = `${symbol}-PineX.png`
+      link.download = `${symbol}-${BRAND.name}.png`
       link.href = url
       document.body.appendChild(link)
       link.click()
@@ -492,12 +493,12 @@ export default function StockShareModal({ symbol, company, price, delivery, shar
       const canvas = await captureImage()
       if (!canvas) return
       const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'))
-      const file = new File([blob], `${symbol}-PineX.png`, { type: 'image/png' })
+      const file = new File([blob], `${symbol}-${BRAND.name}.png`, { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `${symbol} on PineX`,
-          text: `Check out ${company?.name || symbol} on PineX — India's Market Intelligence`,
+          title: `${symbol} on ${BRAND.name}`,
+          text: `Check out ${company?.name || symbol} on ${BRAND.name} — India's Market Intelligence`,
         })
         setShared(true)
         setTimeout(() => setShared(false), 2000)

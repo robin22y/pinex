@@ -8,6 +8,8 @@
 // WebSocket and Supabase Realtime crashes
 // without it. The createClient call below
 // passes it in via `global: { WebSocket: ws }`.
+const { BRAND } = require('../../src/brand.js')
+
 const ws = require('ws')
 const { createClient } = require('@supabase/supabase-js')
 
@@ -59,7 +61,7 @@ exports.handler = async (event) => {
         invited_by_code: inviteCode,
         invited_by_user: profile.id,
       },
-      redirectTo: `${process.env.SITE_URL || 'https://pinex.in'}/welcome`,
+      redirectTo: `${process.env.SITE_URL || `${BRAND.url}`}/welcome`,
     })
 
     if (error) throw error

@@ -26,6 +26,7 @@ import { useAuth } from '../context'
 import { C } from '../styles/tokens'
 
 import Icon from './ui/Icon'
+import { BRAND } from '../brand.js'
 const PHASE_COLOR = {
   Advancing: C.green,
   Basing:    C.amber,
@@ -113,7 +114,7 @@ export default function WowMoment() {
     let sharedViaNative = false
     try {
       if (navigator.share) {
-        await navigator.share({ text, title: 'PineX — My analysis' })
+        await navigator.share({ text, title: `${BRAND.name} — My analysis` })
         sharedViaNative = true
       }
     } catch {
@@ -344,7 +345,7 @@ function buildShareText(m) {
     '',
     'Not luck. Process.',
     '',
-    'pinex.in',
+    `${BRAND.domain}`,
     '',
     'Educational analysis · Not advice',
   ].join('\n')

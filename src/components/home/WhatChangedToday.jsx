@@ -38,6 +38,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { BRAND } from '../../brand.js'
 
 const AWAY_THRESHOLD_MS = 24 * 60 * 60 * 1000
 const SECTOR_PICK_COUNT = 1            // only the top sector now
@@ -57,7 +58,7 @@ function pickSectorName(row) {
 function wasAwayFromSnapshot() {
   if (typeof window === 'undefined') return false
   try {
-    const snap = sessionStorage.getItem('pinex_prev_last_active_at')
+    const snap = sessionStorage.getItem(`${BRAND.storagePrefix}_prev_last_active_at`)
     if (!snap) return false
     const then = new Date(snap).getTime()
     if (!Number.isFinite(then)) return false

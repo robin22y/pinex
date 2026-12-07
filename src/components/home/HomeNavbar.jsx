@@ -3,6 +3,7 @@ import StockSearchBar from '../StockSearchBar'
 import { HOME } from '../../styles/homeSkin'
 import { C } from '../../styles/tokens'
 import { signInWithGoogle } from '../../lib/auth'
+import { BRAND } from '../../brand.js'
 
 function initials(name, email) {
   const source = String(name || email || '').trim()
@@ -33,7 +34,7 @@ export default function HomeNavbar({ loggedIn, displayName, avatarUrl, userEmail
           style={{ color: '#38bdf8' }}
           title="Home"
         >
-          PineX
+          {BRAND.name}
         </a>
 
         <div className="min-w-0 flex-1">

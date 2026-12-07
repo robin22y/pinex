@@ -27,7 +27,8 @@ import { C } from '../styles/tokens'
 import { TELEGRAM_BOT_USERNAME } from '../lib/siteMeta'
 
 import Icon from './ui/Icon'
-const DISMISS_KEY = 'pinex_tg_popup_dismissed_v1'
+import { BRAND } from '../brand.js'
+const DISMISS_KEY = `${BRAND.storagePrefix}_tg_popup_dismissed_v1`
 
 // Random token generator — uses crypto.randomUUID() everywhere modern.
 // Fallback to Math.random() for ancient browsers (the token is only

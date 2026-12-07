@@ -19,6 +19,7 @@ import { hasText } from './data.js'
 import { studyDials } from './charts/dials.js'
 import DirCard from './DirCard.jsx'
 import { t } from './uiText.js'
+import { BRAND } from '../../brand.js'
 
 const byLead = (a, b) =>
   Number(Boolean(b.company.featured)) - Number(Boolean(a.company.featured)) ||
@@ -75,7 +76,7 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
     <>
       <div className="bar">
         <div className="wrap">
-          <span className="code">PINEX</span>
+          <span className="code">{BRAND.name.toUpperCase()}</span>
           <span>
             <span className="lab">{t('dir_research')}</span> <span className="v">{t('dir_company_studies')}</span>
           </span>

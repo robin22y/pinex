@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
 import { C } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 const STAGE_OPTIONS = ['Basing', 'Advancing', 'Topping', 'Declining']
 
@@ -117,7 +118,7 @@ export default function StockFlagModal({ open, onClose, onSubmitted, symbol, com
               ) : (
                 <>
                   <div style={{ fontSize: 12, color: C.textMuted, marginBottom: 14 }}>
-                    PineX shows: <span style={{ color: C.text, fontWeight: 700 }}>{currentPhase || 'Unknown'}</span>
+                    {BRAND.name} shows: <span style={{ color: C.text, fontWeight: 700 }}>{currentPhase || 'Unknown'}</span>
                   </div>
 
                   <div style={{ fontSize: 12, color: C.text, marginBottom: 8 }}>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { hasSupabaseEnv, supabase } from '../lib/supabase'
 import { stageAccentColor, stageBadge } from '../lib/stageUi'
 import StagePill from './StagePill'
+import { BRAND } from '../brand.js'
 
 const BORDER = 'var(--border)'
 const MUTED = 'var(--text-muted)'
@@ -355,7 +356,7 @@ async function fetchDeliverySignalsForHeatMap(supabaseClient) {
 // Cache heatmap rows per timeframe — keyed by build ID so deploys auto-bust it.
 const HM_CACHE_TTL = 15 * 60 * 1000
 const hmCacheKey = (tf) =>
-  `pinex_hm_${tf}_${typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : '0'}`
+  `${BRAND.storagePrefix}_hm_${tf}_${typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : '0'}`
 
 function getHmCached(tf) {
   try {

@@ -39,6 +39,7 @@ import {
   computeDistributionDays,
 } from '../../lib/distributionDays'
 import { computeFollowThrough, marketCondition } from '../../lib/followThrough'
+import { BRAND } from '../../brand.js'
 
 /** Volume proxy per index. Both point at NIFTYBEES for the MVP. */
 const PROXY_SYMBOL = 'NIFTYBEES'
@@ -468,7 +469,7 @@ function MethodologyModal({ onClose }) {
         </div>
 
         <p style={{ margin: '14px 0 0', fontSize: 10, color: C.textFaint, lineHeight: 1.6 }}>
-          NSE does not publish index-level volume. PineX uses {PROXY_SYMBOL} — a liquid
+          NSE does not publish index-level volume. {BRAND.name} uses {PROXY_SYMBOL} — a liquid
           Nifty 50 ETF — as the volume proxy. Observational data only; past conditions
           do not guarantee future outcomes.
         </p>

@@ -10,6 +10,7 @@
  */
 import { Link } from 'react-router-dom'
 import { C } from '../../styles/tokens'
+import { BRAND } from '../../brand.js'
 
 export default function Footer() {
   return (
@@ -27,7 +28,7 @@ export default function Footer() {
     >
       <div style={{ maxWidth: 640, margin: '0 auto' }}>
         <p style={{ margin: 0 }}>
-          PineX displays historical market behaviour and market-structure observations. It does not provide investment advice, recommendations, or trade instructions.
+          {BRAND.name} displays historical market behaviour and market-structure observations. It does not provide investment advice, recommendations, or trade instructions.
         </p>
         <p style={{ margin: '10px 0 0' }}>
           Always independently verify all data at nseindia.com before making any financial decision.
@@ -36,7 +37,7 @@ export default function Footer() {
           Consult a SEBI-registered investment adviser for personalised guidance.
         </p>
         <p style={{ margin: '10px 0 0' }}>
-          PineX is not a SEBI-registered Investment Adviser.
+          {BRAND.name} is not a SEBI-registered Investment Adviser.
         </p>
 
         {/* ── Moved here from DisclaimerStrip ──────────────────────────

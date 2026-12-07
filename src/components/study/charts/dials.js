@@ -10,6 +10,7 @@
 import { arr, financialSeries, hasText, kpiRows, latestRevisions, monthIndex, shKey } from '../series.js'
 import { currencySymbol, fiscalLabel, formatDateEn, formatFigure, formatMonthYearEn, formatNumber, formatPct, givenDecimals, kpiUnit, toNum } from '../format.js'
 import { CHART_KEYS } from './keys.js'
+import { BRAND } from '../../../brand.js'
 
 const n = toNum
 const MINUS = '−'
@@ -110,7 +111,7 @@ export function defaultDials(study) {
       ring_value: m < 0 ? null : clamp01(m / 100),
       color_slot: 1,
       chart_key: 'margins',
-      note: `EBITDA as a share of revenue in ${fiscalLabel(r)}${pm === null ? '' : `, against ${formatPct(pm)} in ${fiscalLabel(ago)}`}. ${m < 0 ? 'A red ring marks a negative figure.' : 'The ring shows the margin on a 0–100% scale.'} PineX calculation.`,
+      note: `EBITDA as a share of revenue in ${fiscalLabel(r)}${pm === null ? '' : `, against ${formatPct(pm)} in ${fiscalLabel(ago)}`}. ${m < 0 ? 'A red ring marks a negative figure.' : 'The ring shows the margin on a 0–100% scale.'} ${BRAND.calcLabel}.`,
       source_id: r.source_id || null,
     })
   }
@@ -137,7 +138,7 @@ export function defaultDials(study) {
           ? `Cash from operations was negative in ${fiscalLabel(r)}. A red ring marks a negative figure.`
           : conv === null
             ? `Cash from operations in ${fiscalLabel(r)}. No ring: EBITDA is not on file.`
-            : `Cash from operations in ${fiscalLabel(r)}. The ring shows it as a share of EBITDA (${fig(r.ebitda, u)}): ${formatPct(conv * 100, 0)}${conv >= 1 ? ' or more' : ''}. PineX calculation.`,
+            : `Cash from operations in ${fiscalLabel(r)}. The ring shows it as a share of EBITDA (${fig(r.ebitda, u)}): ${formatPct(conv * 100, 0)}${conv >= 1 ? ' or more' : ''}. ${BRAND.calcLabel}.`,
       source_id: r.source_id || null,
     })
   }
@@ -161,7 +162,7 @@ export function defaultDials(study) {
       note:
         share === null
           ? `Total borrowings at ${formatMonthYearEn(r.period_end)}. No ring: equity is not on file.`
-          : `Total borrowings at ${formatMonthYearEn(r.period_end)}, against equity of ${fig(r.equity, u)}. The ring shows debt as a share of debt plus equity: ${formatPct(share * 100, 0)}. PineX calculation.`,
+          : `Total borrowings at ${formatMonthYearEn(r.period_end)}, against equity of ${fig(r.equity, u)}. The ring shows debt as a share of debt plus equity: ${formatPct(share * 100, 0)}. ${BRAND.calcLabel}.`,
       source_id: r.source_id || null,
     })
   }
@@ -181,7 +182,7 @@ export function defaultDials(study) {
       ring_value: clamp01(p),
       color_slot: 2,
       chart_key: 'interest_share',
-      note: `Finance cost of ${fig(ir.finance_cost, u)} against EBITDA of ${fig(ir.ebitda, u)} in ${fiscalLabel(ir)}. The ring shows the share${p > 1 ? ' (full: interest is more than EBITDA)' : ''}. PineX calculation.`,
+      note: `Finance cost of ${fig(ir.finance_cost, u)} against EBITDA of ${fig(ir.ebitda, u)} in ${fiscalLabel(ir)}. The ring shows the share${p > 1 ? ' (full: interest is more than EBITDA)' : ''}. ${BRAND.calcLabel}.`,
       source_id: ir.source_id || null,
     })
   }

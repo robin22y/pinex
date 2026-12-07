@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { readLocal, writeLocal } from '../lib/localStore'
 import { useAuth } from '../context'
 import ProBadge from './ProBadge'
+import { BRAND } from '../brand.js'
 
 // ── My Classification ───────────────────────────────────────────────────────
 // Lets a logged-in user attach THEIR OWN phase label to a stock. PineX never
@@ -165,7 +166,7 @@ export default function MyClassification({ symbol }) {
           <p className="m-0 mb-2">
             These labels reflect YOUR analysis based on the criteria you see above.
           </p>
-          <p className="m-0 mb-2">PineX does not classify stocks. You decide — based on the data.</p>
+          <p className="m-0 mb-2">{BRAND.name} does not classify stocks. You decide — based on the data.</p>
           <p className="m-0">Your classification is stored privately in your account only.</p>
         </div>
       ) : null}

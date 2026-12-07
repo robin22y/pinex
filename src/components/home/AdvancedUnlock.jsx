@@ -28,8 +28,9 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../context'
 import { supabase } from '../../lib/supabase'
 import { CONFIG } from '../../config'
+import { BRAND } from '../../brand.js'
 
-const HOLD_KEY    = 'pinex_advanced_hold_until'
+const HOLD_KEY    = `${BRAND.storagePrefix}_advanced_hold_until`
 const HOLD_DAYS   = 3
 const STREAK_GATE = 5
 
@@ -169,7 +170,7 @@ function AdvancedUnlockInner() {
           You notice things most people miss.
         </p>
         <p style={{ margin: '14px 0 0', fontSize: 15, lineHeight: 1.65, color: '#CBD5E1' }}>
-          There&rsquo;s one more layer to PineX &mdash; <em>market internals</em>. The engine beneath everything you&rsquo;ve been reading.
+          There&rsquo;s one more layer to {BRAND.name} &mdash; <em>market internals</em>. The engine beneath everything you&rsquo;ve been reading.
         </p>
         <p style={{ margin: '14px 0 0', fontSize: 15, lineHeight: 1.65, color: '#CBD5E1' }}>
           It&rsquo;s not for everyone.

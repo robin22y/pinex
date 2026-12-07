@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import PineXMark from '../components/PineXMark'
 
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 // ── /methodology ────────────────────────────────────────────────────────────
 // Fully public "white box" page. No login, no data fetching — static content.
 // Documents the exact mathematical formula behind every criterion so PineX is
@@ -120,10 +121,10 @@ export default function Methodology() {
   return (
     <>
       <Helmet>
-        <title>How PineX Calculates Criteria | PineX Methodology</title>
+        <title>{`How ${BRAND.name} Calculates Criteria | ${BRAND.name} Methodology`}</title>
         <meta
           name="description"
-          content="The exact mathematical formula behind every PineX criterion. PineX is a transparent calculator applied to end-of-day NSE data — not research or advice."
+          content={`The exact mathematical formula behind every ${BRAND.name} criterion. ${BRAND.name} is a transparent calculator applied to end-of-day NSE data — not research or advice.`}
         />
       </Helmet>
       <div style={{ background: C.bg, minHeight: '100vh', color: C.text }}>
@@ -163,20 +164,20 @@ export default function Methodology() {
               How <PineXMark /> Calculates Criteria
             </p>
             <p style={{ margin: '6px 0 0', fontSize: 13, color: C.muted, lineHeight: 1.6 }}>
-              Every score on PineX is automated maths applied to end-of-day data. The exact formulas are below — anyone can verify them.
+              Every score on {BRAND.name} is automated maths applied to end-of-day data. The exact formulas are below — anyone can verify them.
             </p>
           </div>
 
           {/* 1 — What PineX is */}
-          <Section title="What PineX Is" blue>
+          <Section title={`What ${BRAND.name} Is`} blue>
             <p style={{ margin: '0 0 12px', fontSize: 15, color: C.muted, lineHeight: 1.75 }}>
-              PineX is a data tool that applies mathematical filters to end-of-day NSE stock data. All criteria shown on PineX are the result of mathematical calculations applied to publicly available price, volume, and relative-strength data.
+              {BRAND.name} is a data tool that applies mathematical filters to end-of-day NSE stock data. All criteria shown on {BRAND.name} are the result of mathematical calculations applied to publicly available price, volume, and relative-strength data.
             </p>
             <p style={{ margin: '0 0 12px', fontSize: 15, color: C.muted, lineHeight: 1.75 }}>
               No human analyst is involved in generating any score or result. All outputs are automated calculations.
             </p>
             <p style={{ margin: 0, fontSize: 15, color: C.text, lineHeight: 1.75, fontWeight: 600 }}>
-              PineX is not a research analyst. PineX does not provide investment advice.
+              {BRAND.name} is not a research analyst. {BRAND.name} does not provide investment advice.
             </p>
           </Section>
 
@@ -233,7 +234,7 @@ export default function Methodology() {
               <li>Index data — Nifty 500 for RS calculations</li>
             </ul>
             <p style={{ margin: '10px 0 0', fontSize: 13, color: C.faint, lineHeight: 1.7 }}>
-              PineX does not guarantee the accuracy of data obtained from third-party sources.
+              {BRAND.name} does not guarantee the accuracy of data obtained from third-party sources.
             </p>
           </Section>
 
@@ -241,10 +242,10 @@ export default function Methodology() {
           <Section title="Legal Statement" last>
             <div style={{ padding: '16px 18px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', borderRadius: 12 }}>
               <p style={{ margin: '0 0 12px', fontSize: 14, color: C.muted, lineHeight: 1.75 }}>
-                PineX is a financial data and education platform. PineX is <strong style={{ color: C.text }}>NOT</strong> registered with SEBI as a Research Analyst or Investment Adviser.
+                {BRAND.name} is a financial data and education platform. {BRAND.name} is <strong style={{ color: C.text }}>NOT</strong> registered with SEBI as a Research Analyst or Investment Adviser.
               </p>
               <p style={{ margin: '0 0 6px', fontSize: 14, color: C.muted, lineHeight: 1.75 }}>
-                Nothing on PineX constitutes:
+                Nothing on {BRAND.name} constitutes:
               </p>
               <ul style={{ margin: '0 0 12px', paddingLeft: 18, color: C.muted, fontSize: 14, lineHeight: 1.8 }}>
                 <li>Investment advice</li>

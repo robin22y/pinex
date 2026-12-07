@@ -132,6 +132,34 @@
   to = "/company"
   status = 301
 
+# ── Old logo / icon paths → /brand/ ─────────────────────────────────
+# Logo files moved to public/brand/ (see src/brand.js). These keep old
+# links (cached social previews, old PWA installs, bookmarks) working.
+[[redirects]]
+  from = "/favicon.svg"
+  to = "/brand/mark.svg"
+  status = 301
+
+[[redirects]]
+  from = "/og-image.png"
+  to = "/brand/og.png"
+  status = 301
+
+[[redirects]]
+  from = "/apple-touch-icon.png"
+  to = "/brand/apple-touch-icon.png"
+  status = 301
+
+[[redirects]]
+  from = "/pwa-192.png"
+  to = "/brand/pwa-192.png"
+  status = 301
+
+[[redirects]]
+  from = "/pwa-512.png"
+  to = "/brand/pwa-512.png"
+  status = 301
+
 # ── Company Studies (static pages, Phase 5) ─────────────────────────
 # scripts/prerender_studies.mjs writes dist/company/<slug>/index.html,
 # dist/company/index.html and dist/company/404.html during the build.

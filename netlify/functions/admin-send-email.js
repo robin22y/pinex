@@ -4,6 +4,8 @@
 // Uses service key so only callable
 // by verified admin sessions.
 
+const { BRAND, applyBrand } = require('../../src/brand.js')
+
 const { Resend } = require('resend')
 const { createClient } = require(
   '@supabase/supabase-js')
@@ -142,9 +144,9 @@ exports.handler = async (event) => {
       }
       try {
         const { error } = await resend.emails.send({
-          from: 'PineX <noreply@pinex.in>',
+          from: `${BRAND.name} <${BRAND.email.noreply}>`,
           to: recipient,
-          subject: 'Re: Your PineX feedback',
+          subject: `Re: Your ${BRAND.name} feedback`,
           html: feedbackReplyTemplate(
             u.full_name || 'there',
             String(replyText).trim(),
@@ -282,9 +284,9 @@ exports.handler = async (event) => {
               : new Date()
                   .toLocaleDateString('en-IN'))
           .replace(/\{\{certificate_url\}\}/g,
-            'https://pinex.in/certificate')
+            `${BRAND.url}/certificate`)
           .replace(/\{\{app_url\}\}/g,
-            'https://pinex.in')
+            `${BRAND.url}`)
         // Per-user var pass — only string keys are substituted to
         // keep the substitution surface honest (no Number(undefined)
         // smuggled through). Unknown keys silently no-op.
@@ -301,12 +303,12 @@ exports.handler = async (event) => {
       }
 
       const emailData = {
-        from: 'PineX <noreply@pinex.in>',
+        from: `${BRAND.name} <${BRAND.email.noreply}>`,
         // testEmail override — see top-of-handler
         // request-shape comment.
         to: testEmail || u.email,
-        subject: replaceVars(template.subject),
-        html: replaceVars(template.html_body),
+        subject: applyBrand(replaceVars(template.subject)), // {{brand}} → BRAND.name
+        html: applyBrand(replaceVars(template.html_body)),
       }
 
       const { error } =
@@ -413,16 +415,16 @@ function feedbackReplyTemplate(name, reply, originalMsg, rating, emoji) {
     </div>
     <div style="padding:24px 28px;">
       <h2 style="color:#E2E8F0;font-size:18px;margin:0 0 12px;letter-spacing:-0.02em;">Hi ${safeName} 👋</h2>
-      <p style="color:#94A3B8;line-height:1.7;font-size:14px;margin:0 0 16px;">Thank you for your feedback. Here is a personal reply from the PineX team.</p>
+      <p style="color:#94A3B8;line-height:1.7;font-size:14px;margin:0 0 16px;">Thank you for your feedback. Here is a personal reply from the ${BRAND.name} team.</p>
       <div style="background:#151A22;border:1px solid #1E2530;border-left:3px solid #00C805;border-radius:0 8px 8px 0;padding:14px 16px;margin-bottom:20px;">
         <div style="font-size:14px;color:#E2E8F0;line-height:1.7;">${safeReply}</div>
       </div>
       ${originalBlock}
-      <p style="color:#94A3B8;line-height:1.7;font-size:14px;margin:0 0 16px;">We read every piece of feedback and it shapes how PineX evolves. Thank you for being part of the early community.</p>
-      <a href="https://pinex.in" style="display:inline-block;background:#00C805;color:#000;padding:11px 24px;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px;">Back to PineX →</a>
+      <p style="color:#94A3B8;line-height:1.7;font-size:14px;margin:0 0 16px;">We read every piece of feedback and it shapes how ${BRAND.name} evolves. Thank you for being part of the early community.</p>
+      <a href="${BRAND.url}" style="display:inline-block;background:#00C805;color:#000;padding:11px 24px;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px;">Back to ${BRAND.name} →</a>
     </div>
     <div style="padding:16px 28px;border-top:1px solid #1E2530;background:#0B0E11;font-size:10px;color:#334155;font-style:italic;line-height:1.7;">
-      Educational data only. Not investment advice. Not SEBI registered. pinex.in
+      Educational data only. Not investment advice. Not SEBI registered. ${BRAND.domain}
     </div>
   </div>
 </body>

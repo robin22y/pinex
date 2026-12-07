@@ -23,6 +23,7 @@ import {
   Legend,
 } from 'recharts'
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 
 // ── Synthetic stage data ────────────────────────────────────────────────
 // 30 weekly bars per stage. Smooth, illustrative — not real stock data.
@@ -142,7 +143,7 @@ export default function WhenToSell() {
 
   return (
     <main style={{ minHeight: '100vh', background: 'var(--bg-primary)', padding: '20px 16px 80px', color: 'var(--text-primary)' }}>
-      <Helmet><title>When to Sell a Stock | PineX Learn</title></Helmet>
+      <Helmet><title>{`When to Sell a Stock | ${BRAND.name} Learn`}</title></Helmet>
 
       {/* Header */}
       <header style={{ maxWidth: 1180, margin: '0 auto 24px' }}>

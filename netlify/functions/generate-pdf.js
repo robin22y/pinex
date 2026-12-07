@@ -1,3 +1,5 @@
+const { BRAND } = require('../../src/brand.js')
+
 const React = require('react')
 const { createClient } = require('@supabase/supabase-js')
 const {
@@ -82,7 +84,7 @@ function buildDoc(payload) {
       React.createElement(
         View,
         { style: styles.headerRow },
-        React.createElement(Text, { style: styles.logo }, 'PineX'),
+        React.createElement(Text, { style: styles.logo }, `${BRAND.name}`),
         React.createElement(Text, { style: styles.smallMuted }, `Generated: ${generatedAt}`),
       ),
       React.createElement(
@@ -258,7 +260,7 @@ exports.handler = async (event) => {
       headers: {
         ...cors,
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${payload.symbol}_PineX_Report.pdf"`,
+        'Content-Disposition': `attachment; filename="${payload.symbol}_${BRAND.name}_Report.pdf"`,
       },
       isBase64Encoded: true,
       body: Buffer.from(buffer).toString('base64'),

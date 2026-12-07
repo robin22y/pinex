@@ -31,6 +31,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { C } from '../../styles/tokens'
 import { supabase } from '../../lib/supabase'
 import useProGate from '../../hooks/useProGate'
+import { BRAND } from '../../brand.js'
 
 // ── Match tolerances. Mirror pattern-match/index.ts so the
 //    client-side query returns the same row set as the edge function.
@@ -421,7 +422,7 @@ function Header() {
         HISTORICAL CONDITIONS
       </p>
       <p style={{ ...muted, margin: '4px 0 0', fontSize: 13 }}>
-        Similar historical occurrences in the PineX database
+        Similar historical occurrences in the {BRAND.name} database
       </p>
     </>
   )

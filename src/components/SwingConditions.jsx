@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { C } from '../styles/tokens'
 import { isStageOnePlus } from '../lib/stageUi'
 import InfoHint from './InfoHint'
+import { BRAND } from '../brand.js'
 
 // ── Cycle Analysis Criteria ─────────────────────────────────────────────────
 // Presentation-only view of the pre-calculated swing_conditions row. Every
@@ -230,7 +231,7 @@ export default function SwingConditions({
 
       {/* Footer disclaimer */}
       <p className="m-0 mt-4 text-[11px] italic leading-snug" style={{ color: 'var(--text-muted)' }}>
-        Beta stage — errors possible. PineX calculations may differ from official sources. Verify
+        Beta stage — errors possible. {BRAND.calcLabel}s may differ from official sources. Verify
         independently. Not investment advice. Not SEBI registered.
       </p>
     </div>

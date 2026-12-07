@@ -1,3 +1,5 @@
+const { BRAND } = require('../../src/brand.js')
+
 const Anthropic = require('@anthropic-ai/sdk')
 const { createClient } = require('@supabase/supabase-js')
 
@@ -61,7 +63,7 @@ exports.handler = async (event) => {
         headers,
         body: JSON.stringify({
           answer:
-            'PineX explains data but cannot give investment advice. For buy/sell decisions, please consult a SEBI registered investment adviser.',
+            `${BRAND.name} explains data but cannot give investment advice. For buy/sell decisions, please consult a SEBI registered investment adviser.`,
         }),
       }
     }

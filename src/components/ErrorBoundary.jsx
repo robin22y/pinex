@@ -16,6 +16,7 @@
 //      a blank page when the app blows up.
 
 import { Component } from 'react'
+import { BRAND } from '../brand.js'
 
 function isChunkError(err) {
   return !!(
@@ -105,7 +106,7 @@ export default class ErrorBoundary extends Component {
                 marginBottom: 24,
               }}
             >
-              PineX has been updated. Reload to get the latest version.
+              {BRAND.name} has been updated. Reload to get the latest version.
             </div>
             <button
               onClick={() => {
@@ -127,7 +128,7 @@ export default class ErrorBoundary extends Component {
                 cursor: 'pointer',
               }}
             >
-              Reload PineX →
+              Reload {BRAND.name} →
             </button>
           </div>
         </div>

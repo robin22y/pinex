@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { BRAND } from '../brand.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -23,7 +24,7 @@ export const supabase = createClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true,
-      storageKey: 'pinex-auth',
+      storageKey: `${BRAND.storagePrefix}-auth`,
     },
   },
 )

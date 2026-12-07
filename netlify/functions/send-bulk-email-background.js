@@ -33,11 +33,13 @@
 //   don't hammer Resend's per-second budget. The cap is the limit,
 //   not the batch size; we still send all of them, just paced.
 
+const { BRAND, applyBrand } = require('../../src/brand.js')
+
 const { Resend } = require('resend')
 const { createClient } = require('@supabase/supabase-js')
 const ws = require('ws')
 
-const FROM = 'PineX <robin@pinex.in>'
+const FROM = `${BRAND.name} <${BRAND.email.contact}>`
 const MAX_RECIPIENTS = 1000  // sanity cap so a misuse can't fan out to 50k
 
 function sleep(ms) {
@@ -51,7 +53,8 @@ function firstName(name) {
 }
 
 function personalise(template, name) {
-  return String(template || '').split('{name}').join(firstName(name))
+  // {{brand}} → BRAND.name too (docs/RENAME.md)
+  return applyBrand(String(template || '').split('{name}').join(firstName(name)))
 }
 
 // Plain-text -> styled HTML card. The admin composes in plain text
@@ -154,7 +157,7 @@ function toHtml(plain) {
     ${paragraphsHtml}
     ${ctaHtml}
   </div>
-  <div class="footer">Educational data only. Not investment advice. Not SEBI registered. pinex.in</div>
+  <div class="footer">Educational data only. Not investment advice. Not SEBI registered. ${BRAND.domain}</div>
 </div>
 </body>
 </html>`

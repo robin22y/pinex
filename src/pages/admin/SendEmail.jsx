@@ -33,6 +33,7 @@ import { useAuth } from '../../context'
 import Card from '../../components/ui/Card'
 import SectionLabel from '../../components/ui/SectionLabel'
 import Icon from '../../components/ui/Icon'
+import { BRAND } from '../../brand.js'
 
 const BORDER = 'var(--border)'
 const MUTED  = 'var(--text-muted)'
@@ -50,23 +51,23 @@ const ENGLISH_TEMPLATE = {
   subject: 'The market moved. Where do your stocks stand now?',
   body: `Hi {name},
 
-It has been a while since you last opened PineX.
+It has been a while since you last opened ${BRAND.name}.
 
 NSE stocks rotate between cycle stages weekly — what you saw last time may not be where things stand today.
 
 Quick check: search any stock you follow and see its current cycle position, in plain English.
 
-https://pinex.in
+${BRAND.url}
 
 Three things you can do in under a minute:
   • See which sectors are leading this week
   • Get notified when stocks in your watchlist shift stages
-  • Use our Telegram bot for one-tap checks: t.me/pinexin
+  • Use our Telegram bot for one-tap checks: t.me/${BRAND.social.telegramChannel}
 
 No charts to read. No jargon. Just where each stock stands today.
 
 — Robin
-Founder, PineX
+Founder, ${BRAND.name}
 
 PS — Reply to this email if you cannot log in. Happy to help.`,
 }
@@ -75,23 +76,23 @@ const MALAYALAM_TEMPLATE = {
   subject: 'മാർക്കറ്റ് മാറി. നിങ്ങളുടെ stocks എവിടെ?',
   body: `നമസ്കാരം {name},
 
-കുറച്ചാഴ്ച ആയി PineX തുറന്നിട്ട്.
+കുറച്ചാഴ്ച ആയി ${BRAND.name} തുറന്നിട്ട്.
 
 NSE stocks ഓരോ ആഴ്ചയും cycle stages-ൽ rotate ചെയ്യും — കഴിഞ്ഞ തവണ കണ്ടത് ഇന്ന് വ്യത്യസ്തമാകാം.
 
 പെട്ടെന്ന് ഒരു check: നിങ്ങൾ follow ചെയ്യുന്ന stock search ചെയ്ത് ഇപ്പോഴത്തെ cycle position കാണൂ.
 
-https://pinex.in
+${BRAND.url}
 
 30 seconds കൊണ്ട് ചെയ്യാവുന്നത്:
   • ഈ ആഴ്ച ഏത് sectors ലീഡ് ചെയ്യുന്നു എന്ന് കാണാം
   • Watchlist stocks മാറുമ്പോൾ alerts കിട്ടും
-  • Telegram bot: t.me/pinexin
+  • Telegram bot: t.me/${BRAND.social.telegramChannel}
 
 ലളിതമായ ഭാഷയിൽ. Jargon ഇല്ല. ഓരോ stock ഉം ഇന്ന് എവിടെ നിൽക്കുന്നു എന്ന് മാത്രം.
 
 — Robin
-PineX
+${BRAND.name}
 
 PS — Login problem ഉണ്ടെങ്കിൽ reply ചെയ്യൂ.`,
 }

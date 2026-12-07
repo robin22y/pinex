@@ -25,15 +25,16 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../context'
 import { CONFIG } from '../../config'
+import { BRAND } from '../../brand.js'
 
 function flagKey(userId) {
-  return `pinex_pro_seen_${userId}`
+  return `${BRAND.storagePrefix}_pro_seen_${userId}`
 }
 
 function flipFlagPresent() {
   if (typeof window === 'undefined') return false
   try {
-    return sessionStorage.getItem('pinex_pro_just_flipped') === '1'
+    return sessionStorage.getItem(`${BRAND.storagePrefix}_pro_just_flipped`) === '1'
   } catch {
     return false
   }
@@ -75,7 +76,7 @@ function ProUnlockModalInner() {
   function handleDismiss() {
     try {
       localStorage.setItem(flagKey(user.id), '1')
-      sessionStorage.removeItem('pinex_pro_just_flipped')
+      sessionStorage.removeItem(`${BRAND.storagePrefix}_pro_just_flipped`)
     } catch { /* ignore */ }
     setShouldShow(false)
   }

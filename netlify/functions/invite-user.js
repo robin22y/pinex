@@ -3,6 +3,8 @@
 // lacks native WebSocket. The 'ws' package
 // provides it. Without this import the
 // function crashes immediately on cold start.
+const { BRAND } = require('../../src/brand.js')
+
 const ws = require('ws')
 const { createClient } = require('@supabase/supabase-js')
 
@@ -72,7 +74,7 @@ exports.handler = async (event) => {
         full_name: name,
         invited_from_waitlist: true,
       },
-      redirectTo: `${process.env.SITE_URL || 'https://pinex.in'}/welcome`,
+      redirectTo: `${process.env.SITE_URL || `${BRAND.url}`}/welcome`,
     })
 
     if (inviteError) {

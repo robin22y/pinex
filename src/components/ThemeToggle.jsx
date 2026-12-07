@@ -33,8 +33,9 @@
  */
 
 import { useState, useEffect } from 'react'
+import { BRAND } from '../brand.js'
 
-const STORAGE_KEY = 'pinex-theme'
+const STORAGE_KEY = `${BRAND.storagePrefix}-theme`
 
 /**
  * Put the resolved theme on <html>. Single writer, so the attribute and

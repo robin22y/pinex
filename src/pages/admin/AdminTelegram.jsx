@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { hasSupabaseEnv, supabase } from '../../lib/supabase'
 
 import Icon from '../../components/ui/Icon'
+import { BRAND } from '../../brand.js'
 const C = {
   bg: '#05070A', surface: '#0B0F18', surface2: '#111620',
   border: 'var(--border)', text: 'var(--text-primary)', muted: 'var(--text-muted)',
@@ -19,22 +20,22 @@ const TABS = [
 ]
 
 const TARGETS = [
-  { id: 'channel', label: 'Channel', icon: 'ti-broadcast', desc: 'Send to @pinexin channel' },
+  { id: 'channel', label: 'Channel', icon: 'ti-broadcast', desc: `Send to @${BRAND.social.telegramChannel} channel` },
   { id: 'all',     label: 'All subscribers', icon: 'ti-users', desc: 'Send to all bot subscribers' },
   { id: 'test',    label: 'Test (me)',        icon: 'ti-test-pipe', desc: 'Send only to yourself' },
 ]
 
 const TEMPLATES = [
-  { label: 'Market alert', text: '🚨 Market Alert\n\nNifty showing unusual activity. Check pinex.in for details.\n\npinex.in' },
-  { label: 'Sector update', text: '📈 Sector Update\n\nIT sector leading today\'s rally. Banking consolidating.\n\nFull breakdown: pinex.in' },
-  { label: 'Cycle criteria watch', text: '📊 Cycle Criteria Watch\n\nSeveral Advancing-phase stocks are mathematically near key trend levels per the PineX framework.\nData classification only — not a recommendation.\n\npinex.in' },
+  { label: 'Market alert', text: `🚨 Market Alert\n\nNifty showing unusual activity. Check ${BRAND.domain} for details.\n\n${BRAND.domain}` },
+  { label: 'Sector update', text: `📈 Sector Update\n\nIT sector leading today\'s rally. Banking consolidating.\n\nFull breakdown: ${BRAND.domain}` },
+  { label: 'Cycle criteria watch', text: `📊 Cycle Criteria Watch\n\nSeveral Advancing-phase stocks are mathematically near key trend levels per the ${BRAND.name} framework.\nData classification only — not a recommendation.\n\n${BRAND.domain}` },
   // One-time launch announcement for the BYOK Research Assistant.
   // Manually sent by admin — not part of any automated pipeline.
   {
     label: '🔬 Research Assistant Launch',
     text:
-      '🔬 New on PineX — Research Assistant\n\n' +
-      'You can now connect your own free Gemini AI key to PineX.\n\n' +
+      `🔬 New on ${BRAND.name} — Research Assistant\n\n` +
+      `You can now connect your own free Gemini AI key to ${BRAND.name}.\n\n` +
       'Ask anything about any NSE stock:\n' +
       '📊 Valuation metrics\n' +
       '👥 Shareholding trends\n' +
@@ -42,9 +43,9 @@ const TEMPLATES = [
       '🔄 Cycle position explained\n' +
       '🎯 Trading methodology framework\n\n' +
       'Your questions are completely private.\n' +
-      'PineX never sees them.\n' +
+      `${BRAND.name} never sees them.\n` +
       'Takes 2 minutes to set up.\n\n' +
-      'Learn how: pinex.in/learn\n' +
+      `Learn how: ${BRAND.domain}/learn\n` +
       '(Module 9 — Research Assistant)\n\n' +
       'Then go to Settings → Research Assistant\n' +
       'to add your free key.\n\n' +
@@ -184,7 +185,7 @@ function StockSpotlightPanel() {
       `[Add your analysis here]`,
       ``,
       `Data for educational purposes only. Not investment advice.`,
-      `pinex.in/${s.symbol.toLowerCase()}`,
+      `${BRAND.domain}/${s.symbol.toLowerCase()}`,
     ].filter(l => l !== null)
     setMessage(lines.join('\n'))
   }
@@ -456,7 +457,7 @@ function StockSpotlightPanel() {
           }}
         >
           <i className={`ti ${sending ? 'ti-loader-2' : 'ti-send'}`} style={{ fontSize: 16 }} />
-          {sending ? 'Sending…' : 'Send to @pinexin channel'}
+          {sending ? 'Sending…' : `Send to @${BRAND.social.telegramChannel} channel`}
         </button>
         {result && (
           <div style={{
@@ -666,7 +667,7 @@ function AIBroadcastPanel() {
           }}
         >
           <i className={`ti ${sending ? 'ti-loader-2' : 'ti-send'}`} style={{ fontSize: 16 }} />
-          {sending ? 'Sending…' : 'Send to @pinexin channel'}
+          {sending ? 'Sending…' : `Send to @${BRAND.social.telegramChannel} channel`}
         </button>
 
         {result && (
@@ -874,7 +875,7 @@ function CustomMessagePanel() {
 
       <div style={{ padding: '12px 14px', borderRadius: 8, background: C.surface, border: '1px solid var(--border)' }}>
         <p style={{ margin: 0, fontSize: 11, color: C.faint, lineHeight: 1.6 }}>
-          <strong style={{ color: C.muted }}>Channel:</strong> Messages go to @pinexin — visible to all channel members.<br />
+          <strong style={{ color: C.muted }}>Channel:</strong> Messages go to @{BRAND.social.telegramChannel} — visible to all channel members.<br />
           <strong style={{ color: C.muted }}>All subscribers:</strong> Sends individually to users who ran /subscribe on the bot.<br />
           <strong style={{ color: C.muted }}>Test:</strong> Sends only to the channel (safe preview).<br />
           Telegram rate limit: ~30 messages/sec.
@@ -952,7 +953,7 @@ function SectorSpotlightPanel() {
       `[Add your analysis here — key stocks, news, outlook]`,
       ``,
       `Data for educational purposes only. Not investment advice.`,
-      `pinex.in`,
+      `${BRAND.domain}`,
     ]
     setMessage(lines.join('\n'))
   }
@@ -1175,7 +1176,7 @@ function SectorSpotlightPanel() {
             }}
           >
             <i className={`ti ${sending ? 'ti-loader-2' : 'ti-send'}`} style={{ fontSize: 16 }} />
-            {sending ? 'Sending…' : 'Send to @pinexin channel'}
+            {sending ? 'Sending…' : `Send to @${BRAND.social.telegramChannel} channel`}
           </button>
           {result?.ok && (
             <div style={{ padding: '12px 16px', borderRadius: 10, background: C.greenBg, border: `1px solid ${C.green}40`, display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -1230,7 +1231,7 @@ export default function AdminTelegram() {
           Telegram Broadcast
         </h1>
         <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>
-          AI-generated weekly updates and custom messages to the PineX channel.
+          AI-generated weekly updates and custom messages to the {BRAND.name} channel.
         </p>
       </div>
 
@@ -1261,7 +1262,7 @@ export default function AdminTelegram() {
               <strong style={{ color: C.green, fontWeight: 700 }}>
                 {subCounts.linked.toLocaleString('en-IN')}
               </strong>
-              {' '}linked to PineX
+              {' '}linked to {BRAND.name}
             </span>
             {subCounts.total === 0 && (
               <span style={{

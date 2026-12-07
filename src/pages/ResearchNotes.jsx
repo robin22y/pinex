@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context'
 import { C } from '../styles/tokens'
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 
 // ── ResearchNotes ───────────────────────────────────────────────────────
 // Saved AI insights from the Research Assistant. Each note is a single
@@ -153,7 +154,7 @@ export default function ResearchNotes() {
   return (
     <div style={{ padding: '20px 16px 48px', maxWidth: 760, margin: '0 auto' }}>
       <Helmet>
-        <title>My Research Notes — PineX</title>
+        <title>{`My Research Notes — ${BRAND.name}`}</title>
       </Helmet>
 
       {/* Header */}

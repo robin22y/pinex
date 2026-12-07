@@ -5,6 +5,7 @@
  */
 import { formatDate, formatPct, isoDate, toNum } from './format.js'
 import { ownershipDirection } from './data.js'
+import { BRAND } from '../../brand.js'
 
 export const DEVELOPMENT_LABELS = {
   filing: 'Filing',
@@ -46,7 +47,7 @@ export const CATEGORY_LABELS = {
   other: 'Other',
 }
 
-export const BYLINE = 'PineX Research'
+export const BYLINE = `${BRAND.research}`
 
 // Small fixed map (ICU country names differ between Node and browsers).
 const COUNTRIES = {
@@ -68,7 +69,7 @@ export const LEVEL_LABELS = {
 export const ESTIMATE_LABELS = {
   company: 'Company estimate',
   third_party: 'Third-party estimate',
-  pinex_calc: 'PineX calculation',
+  pinex_calc: `${BRAND.calcLabel}`,
 }
 
 export function whenLabel(row) {

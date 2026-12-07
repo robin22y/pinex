@@ -20,8 +20,9 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context'
 import { C } from '../styles/tokens'
 import { TELEGRAM_BOT_LINK_URL } from '../lib/siteMeta'
+import { BRAND } from '../brand.js'
 
-const SESSION_DISMISS_KEY = 'pinex_tg_card_dismissed'
+const SESSION_DISMISS_KEY = `${BRAND.storagePrefix}_tg_card_dismissed`
 // Bot deeplink imported from siteMeta so a rename ripples cleanly
 // to every component that opens the bot.
 const BOT_DEEPLINK = TELEGRAM_BOT_LINK_URL

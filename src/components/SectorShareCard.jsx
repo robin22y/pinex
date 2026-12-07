@@ -6,6 +6,7 @@ import { useRef, useState } from 'react'
 import PineXMark from './PineXMark'
 
 import Icon from './ui/Icon'
+import { BRAND, brandFileSlug } from '../brand.js'
 const fmtPct = (n) =>
   n == null ? '—' : (n > 0 ? '+' : '') + Number(n).toFixed(2) + '%'
 
@@ -126,7 +127,7 @@ export function SectorCardCanvas({ sectors, period }) {
         <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', margin: '14px 0 10px' }} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <p style={{ margin: 0, fontSize: 9, color: '#475569', letterSpacing: '0.04em' }}>Scan India's Markets</p>
-          <p style={{ margin: 0, fontSize: 9, fontWeight: 700, color: '#38BDF8', letterSpacing: '-0.01em' }}>pinex.in</p>
+          <p style={{ margin: 0, fontSize: 9, fontWeight: 700, color: '#38BDF8', letterSpacing: '-0.01em' }}>{BRAND.domain}</p>
         </div>
       </div>
     </div>
@@ -166,7 +167,7 @@ export default function SectorShareModal({ sectors, onClose }) {
       const canvas = await captureImage()
       if (!canvas) return
       const link = document.createElement('a')
-      link.download = `pinex-sectors-${period.toLowerCase()}.png`
+      link.download = `${brandFileSlug()}-sectors-${period.toLowerCase()}.png`
       link.href = canvas.toDataURL('image/png')
       link.click()
     } finally {
@@ -183,14 +184,14 @@ export default function SectorShareModal({ sectors, onClose }) {
         if (!blob) return
         try {
           await navigator.share({
-            title: `PineX · Sector Snapshot (${period})`,
-            files: [new File([blob], `pinex-sectors-${period.toLowerCase()}.png`, { type: 'image/png' })],
+            title: `${BRAND.name} · Sector Snapshot (${period})`,
+            files: [new File([blob], `${brandFileSlug()}-sectors-${period.toLowerCase()}.png`, { type: 'image/png' })],
           })
           setShared(true)
           setTimeout(() => setShared(false), 2000)
         } catch {
           const link = document.createElement('a')
-          link.download = `pinex-sectors-${period.toLowerCase()}.png`
+          link.download = `${brandFileSlug()}-sectors-${period.toLowerCase()}.png`
           link.href = canvas.toDataURL('image/png')
           link.click()
         }

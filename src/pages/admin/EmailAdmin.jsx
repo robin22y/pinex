@@ -28,6 +28,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context'
 
 import Icon from '../../components/ui/Icon'
+import { BRAND } from '../../brand.js'
 // The three transactional emails the system
 // sends today. Adding a new template is two
 // steps: add it here AND insert the row in
@@ -471,7 +472,7 @@ export default function EmailAdmin() {
                   {
                     label: 'CTA Button',
                     insert:
-                      '<a href="https://pinex.in" style="display:inline-block;background:#00C805;color:#000;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;">Go to PineX →</a>',
+                      `<a href="${BRAND.url}" style="display:inline-block;background:#00C805;color:#000;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;">Go to ${BRAND.name} →</a>`,
                     tip: 'Green CTA button',
                   },
                   {
@@ -513,7 +514,7 @@ Use {{name}}, {{email}}, {{score}}, {{date}} as variables.
 
 Example:
 <p>Hi {{name}},</p>
-<p>Congratulations on completing PineX Academy!</p>`}
+<p>Congratulations on completing ${BRAND.name} Academy!</p>`}
                 style={{
                   width: '100%',
                   boxSizing: 'border-box',
@@ -650,7 +651,7 @@ Example:
             ['{{score}}', 'Academy completion score %'],
             ['{{date}}', 'Date of action'],
             ['{{certificate_url}}', 'Link to certificate page'],
-            ['{{app_url}}', 'https://pinex.in'],
+            ['{{app_url}}', `${BRAND.url}`],
           ].map(([v, desc]) => (
             <div
               key={v}

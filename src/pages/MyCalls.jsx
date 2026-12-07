@@ -28,6 +28,7 @@ import { useAuth } from '../context'
 import { computeGuruScore } from '../lib/guruScore'
 import { hasSupabaseEnv, supabase } from '../lib/supabase'
 import { C } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 function ScoreRing({ score, size = 120 }) {
   const radius = 45
@@ -124,7 +125,7 @@ function GuruCertCard({ scoreResult, displayName, cardRef }) {
             color: medalColor,
             fontWeight: 600,
           }}>
-            PineX Cycle Analysis
+            {BRAND.name} Cycle Analysis
           </p>
           <p style={{
             margin: '6px 0 0',
@@ -223,7 +224,7 @@ function GuruCertCard({ scoreResult, displayName, cardRef }) {
           Past cycle observations ·{'\n'}Not investment advice
         </p>
         <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: medalColor }}>
-          pinex.in
+          {BRAND.domain}
         </p>
       </div>
     </div>
@@ -367,7 +368,7 @@ export default function MyCalls() {
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `PineX_GuruScore_${scoreResult?.score || 0}.png`
+      link.download = `${BRAND.name}_GuruScore_${scoreResult?.score || 0}.png`
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -419,7 +420,7 @@ export default function MyCalls() {
   return (
     <>
       <Helmet>
-        <title>My Guru Score — PineX</title>
+        <title>{`My Guru Score — ${BRAND.name}`}</title>
       </Helmet>
 
       {/* Hidden share card — captured by html2canvas */}
@@ -458,7 +459,7 @@ export default function MyCalls() {
               Your track record starts here
             </p>
             <p className="mt-2 text-sm" style={{ color: C.textMuted }}>
-              Add stocks to your watchlist and PineX will track how they perform from the day you spotted them.
+              Add stocks to your watchlist and {BRAND.name} will track how they perform from the day you spotted them.
             </p>
             <button
               type="button"
@@ -500,7 +501,7 @@ export default function MyCalls() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs font-semibold tracking-widest uppercase" style={{ color: medalColor }}>
-                    PineX Cycle Analysis
+                    {BRAND.name} Cycle Analysis
                   </p>
                   <p className="mt-2 text-2xl font-bold" style={{ color: C.text }}>
                     Guru Score
@@ -578,7 +579,7 @@ export default function MyCalls() {
             {/* Disclaimer */}
             <p className="text-xs italic" style={{ color: C.textMuted }}>
               This shows price movement after you added stocks to your watchlist, tracked from that date.
-              PineX does not give investment advice. Past cycle observations are not a guarantee of future performance.
+              {BRAND.name} does not give investment advice. Past cycle observations are not a guarantee of future performance.
             </p>
 
             {/* Individual calls list */}

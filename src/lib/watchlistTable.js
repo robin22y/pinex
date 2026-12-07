@@ -32,6 +32,7 @@
 //   localStorage. Real users are unaffected.
 
 import { supabase } from './supabase'
+import { BRAND } from '../brand.js'
 
 const WATCHLIST_ROW_FIELDS =
   'id, company_id, symbol, added_at, price_at_add, reference_date, reference_price, group_name, notes'
@@ -40,7 +41,7 @@ const WATCHLIST_ROW_FIELDS =
 // DEV_USER.id — that user has no real Supabase
 // session so all writes go to localStorage.
 const DEV_USER_ID = '00000000-0000-0000-0000-0000000000d1'
-const LOCAL_KEY = 'pinex_dev_watchlist'
+const LOCAL_KEY = `${BRAND.storagePrefix}_dev_watchlist`
 
 function isDevUser(userId) {
   return userId === DEV_USER_ID

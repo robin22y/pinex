@@ -42,6 +42,7 @@ import { supabase } from '../lib/supabaseClient'
 import { C } from '../styles/tokens'
 import ResearchTools from '../components/home/ResearchTools'
 import StudiesStrip from '../components/home/StudiesStrip'
+import { BRAND } from '../brand.js'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -136,13 +137,13 @@ export default function Home() {
   return (
     <>
       <Helmet>
-        <title>PineX — NSE stage counts and sector participation</title>
+        <title>{`${BRAND.name} — NSE stage counts and sector participation`}</title>
       </Helmet>
 
       <div className="home-page" style={S.page}>
         {/* ── 1. HEADER ────────────────────────────────────────────── */}
         <h1 style={S.header}>
-          PineX
+          {BRAND.name}
           {dataDate && <span style={S.headerDate}> · {dataDate}</span>}
         </h1>
 

@@ -15,6 +15,7 @@
 
 import { supabase } from './supabase'
 import { getAiConfig } from './aiConfig'
+import { BRAND } from '../brand.js'
 
 // Hardcoded fallback for the Research Assistant model. Used when the
 // ai_config table fetch fails for any reason — never blocks the call.
@@ -24,8 +25,8 @@ import { getAiConfig } from './aiConfig'
 const DEFAULT_RESEARCH_MODEL = 'gemini-3.1-flash-lite'
 
 // ── Local storage helpers ────────────────────────────────────────────────
-const KEY_NAME       = 'pinex_gemini_key'
-const SAVED_AT_NAME  = 'pinex_gemini_saved_at'
+const KEY_NAME       = `${BRAND.storagePrefix}_gemini_key`
+const SAVED_AT_NAME  = `${BRAND.storagePrefix}_gemini_saved_at`
 
 export function getStoredGeminiKey() {
   try {
@@ -161,9 +162,9 @@ export function isBlockedQuestion(text) {
 
 // ── System prompt — research assistant persona + guardrails ─────────────
 function buildSystemPrompt(context) {
-  return `You are a personal research assistant for a trader using PineX cycle analysis.
+  return `You are a personal research assistant for a trader using ${BRAND.name} cycle analysis.
 
-STOCK CONTEXT (from PineX data):
+STOCK CONTEXT (from ${BRAND.name} data):
 Stock: ${context.symbol || ''}
 Company: ${context.companyName || ''}
 Phase: ${context.phase || 'Unknown'}
@@ -642,7 +643,7 @@ export async function logResearchUsage({
 
 // localStorage flag — set after logKeySaved fires successfully. Prevents
 // duplicate events on every page mount via ensureKeyRegistered.
-const KEY_LOGGED_FLAG = 'pinex_gemini_key_logged'
+const KEY_LOGGED_FLAG = `${BRAND.storagePrefix}_gemini_key_logged`
 
 // ── ensureKeyRegistered ─────────────────────────────────────────────────
 // Backfill helper for users who saved their Gemini key BEFORE the

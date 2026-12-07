@@ -23,6 +23,7 @@ import { Helmet } from 'react-helmet-async'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context'
+import { BRAND } from '../brand.js'
 
 const LANGUAGES = [
   { key: 'en', label: 'EN', display: 'English'   },
@@ -52,7 +53,7 @@ const SECTION_LABELS = {
     stage: 'Stage',
     rs: 'RS vs Nifty',
     as_of: 'As of',
-    footer_l1: 'PineX — pinex.in',
+    footer_l1: `${BRAND.name} — ${BRAND.domain}`,
     footer_l2: 'This is educational content only.',
     footer_l3: 'Not investment advice.',
     footer_l4: 'Verify at nseindia.com',
@@ -68,7 +69,7 @@ const SECTION_LABELS = {
     stage: 'സ്റ്റേജ്',
     rs: 'നിഫ്റ്റി-യുമായി ആപേക്ഷിക ശക്തി',
     as_of: 'തീയതി',
-    footer_l1: 'PineX — pinex.in',
+    footer_l1: `${BRAND.name} — ${BRAND.domain}`,
     footer_l2: 'ഇത് വിദ്യാഭ്യാസ ഉള്ളടക്കം മാത്രമാണ്.',
     footer_l3: 'നിക്ഷേപ ഉപദേശമല്ല.',
     footer_l4: 'nseindia.com ൽ പരിശോധിക്കുക.',
@@ -84,7 +85,7 @@ const SECTION_LABELS = {
     stage: 'स्टेज',
     rs: 'निफ्टी सापेक्ष शक्ति',
     as_of: 'तारीख',
-    footer_l1: 'PineX — pinex.in',
+    footer_l1: `${BRAND.name} — ${BRAND.domain}`,
     footer_l2: 'यह केवल शैक्षिक सामग्री है।',
     footer_l3: 'निवेश सलाह नहीं है।',
     footer_l4: 'nseindia.com पर सत्यापित करें।',
@@ -100,7 +101,7 @@ const SECTION_LABELS = {
     stage: 'நிலை',
     rs: 'நிஃப்டி ஒப்பீட்டு வலிமை',
     as_of: 'தேதி',
-    footer_l1: 'PineX — pinex.in',
+    footer_l1: `${BRAND.name} — ${BRAND.domain}`,
     footer_l2: 'இது கல்வி உள்ளடக்கம் மட்டுமே.',
     footer_l3: 'முதலீட்டு ஆலோசனை அல்ல.',
     footer_l4: 'nseindia.com இல் சரிபார்க்கவும்.',
@@ -305,7 +306,7 @@ export default function CompanyStudy() {
   return (
     <>
       <Helmet>
-        <title>{(company?.name || symU)} — Company Study · PineX</title>
+        <title>{`${company?.name || symU} — Company Study · ${BRAND.name}`}</title>
         <meta name="description" content={`Deep dive into ${company?.name || symU} — what they do, how they make money, where they stand in the market cycle today.`} />
       </Helmet>
       <main style={pageBg}>
@@ -479,7 +480,7 @@ function PrintableSurface({ symbol, company, study, live, lang, title, labels })
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
         <div style={{ width: 28, height: 28, borderRadius: 6, background: '#F4ECD8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, color: '#1E1E1E', fontSize: 16 }}>p</div>
-        <div style={{ fontSize: 12, color: '#64748B' }}>PineX — Company Study</div>
+        <div style={{ fontSize: 12, color: '#64748B' }}>{BRAND.name} — Company Study</div>
       </div>
       <h1 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>
         {symbol}

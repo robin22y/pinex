@@ -5,6 +5,7 @@ import { useAuth } from '../../context'
 import { askGemini, getStoredGeminiKey } from '../../lib/researchAssistant'
 
 import Icon from '../../components/ui/Icon'
+import { BRAND } from '../../brand.js'
 const LANGS = [
   { code: 'en', label: 'English' },
   { code: 'hi', label: 'Hindi' },
@@ -48,7 +49,7 @@ function AdminTranslateRow({ editLesson, lang, onTranslated }) {
       `Translate the following finance-education content to ${langLabel} for an Indian retail-trader audience.\n\n` +
       `Rules:\n` +
       `- Translate naturally, not literally. Keep flow and tone.\n` +
-      `- Keep these in English verbatim: PineX, NSE, BSE, Nifty, Sensex, all stock symbols (RELIANCE, TCS, etc.), numbers, percentages, ₹ amounts, technical terms (RSI, OHLC, MA, EPS, ROE, OBV, MACD).\n` +
+      `- Keep these in English verbatim: ${BRAND.name}, NSE, BSE, Nifty, Sensex, all stock symbols (RELIANCE, TCS, etc.), numbers, percentages, ₹ amounts, technical terms (RSI, OHLC, MA, EPS, ROE, OBV, MACD).\n` +
       `- Preserve every paragraph break and bullet structure (→ markers, etc.).\n` +
       `- Do NOT add a preface, explanation, or commentary. Output ONLY the translated text.\n\n` +
       `Source:\n${src}`

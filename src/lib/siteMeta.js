@@ -12,28 +12,30 @@
 // page-level content for everything else.
 // ─────────────────────────────────────────────────────────────────
 
+import { BRAND } from '../brand.js'
+
 // Hard-coded so the canonical URL is always production, regardless of
 // what VITE_SITE_URL the preview deploy (Netlify, etc.) might set.
 // Lighthouse was flagging conflicting canonicals because preview builds
 // were emitting netlify.app URLs as canonical — never want that.
-export const SITE_URL = 'https://pinex.in'
+export const SITE_URL = BRAND.url
 
-export const SITE_NAME = 'PineX'
+export const SITE_NAME = BRAND.name
 
 // Telegram bot — single source of truth for the username + deeplink.
 // Any component that talks about "open the bot" should import these
 // rather than hard-coding "@pinex_Alerts_bot" or t.me URLs. Renames
 // (e.g. switching to a different bot, moving to staging) become a
 // one-line change.
-export const TELEGRAM_BOT_USERNAME = 'pinex_Alerts_bot'
+export const TELEGRAM_BOT_USERNAME = BRAND.social.telegramBot
 export const TELEGRAM_BOT_HANDLE = `@${TELEGRAM_BOT_USERNAME}`
 export const TELEGRAM_BOT_LINK_URL = `https://t.me/${TELEGRAM_BOT_USERNAME}?start=link`
 
 export const DEFAULT_TITLE =
-  'PineX — Free Indian Stock Screener | NSE Stage Analysis, Cycle Criteria & Market Breadth'
+  `${BRAND.name} — Free Indian Stock Screener | NSE Stage Analysis, Cycle Criteria & Market Breadth`
 
 export const DEFAULT_DESCRIPTION =
-  'PineX is a free Indian stock market intelligence platform tracking 2,100+ NSE stocks. ' +
+  `${BRAND.name} is a free Indian stock market intelligence platform tracking 2,100+ NSE stocks. ` +
   'Stage 2 uptrend classification, delivery volume data, SwingX cycle-criteria matches, ' +
   'Mansfield relative strength rankings, sector rotation and market breadth — all built ' +
   'on Weinstein Stage Analysis. End-of-day data only. Educational use, not investment advice.'
@@ -75,18 +77,18 @@ export const DEFAULT_KEYWORDS = [
   'nse stocks list',
 ].join(', ')
 
-export const OG_TITLE = 'PineX — Indian Stock Intelligence Platform · Free NSE Screener'
+export const OG_TITLE = `${BRAND.name} — Indian Stock Intelligence Platform · Free NSE Screener`
 
 export const OG_DESCRIPTION =
   'Track 2,100+ NSE stocks with Stage Analysis, SwingX cycle criteria, delivery data and ' +
   'market breadth. Built for Indian retail investors. Free, educational, EOD data only.'
 
-export const TWITTER_TITLE = 'PineX — Free Indian Stock Screener & Market Breadth'
+export const TWITTER_TITLE = `${BRAND.name} — Free Indian Stock Screener & Market Breadth`
 
 export const TWITTER_DESCRIPTION =
   'Stage 2 classification, SwingX cycle criteria, delivery data & sector strength for 2,100+ NSE stocks. Free.'
 
-export const OG_IMAGE = `${SITE_URL}/og-image.png`
+export const OG_IMAGE = `${SITE_URL}${BRAND.logo.ogImage}`
 
 // ─────────────────────────────────────────────────────────────────
 // Schema.org JSON-LD. Google uses this for rich-result eligibility.
@@ -103,7 +105,7 @@ export const STRUCTURED_DATA = {
       '@id': `${SITE_URL}/#org`,
       name: SITE_NAME,
       url: SITE_URL,
-      logo: `${SITE_URL}/favicon.svg`,
+      logo: `${SITE_URL}${BRAND.logo.mark}`,
       sameAs: [
         // Add social profiles here as they go live; an empty array is
         // valid but populated ones help Google's knowledge panel.
@@ -135,7 +137,7 @@ export const STRUCTURED_DATA = {
         'Market breadth (A/D line, 52W highs/lows, % above 30W MA)',
         'Sector rotation and strength',
         'Shareholding patterns and pledge tracking',
-        'PineX Academy — free educational modules',
+        `${BRAND.name} Academy — free educational modules`,
       ],
       audience: {
         '@type': 'Audience',

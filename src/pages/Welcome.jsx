@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { BRAND } from '../brand.js'
 
 // Welcome screen shown after a user accepts an
 // invite. The CTA hierarchy steers new users
@@ -21,21 +22,21 @@ const LANGS = [
 
 const T = {
   en: {
-    title: 'Welcome to PineX',
+    title: `Welcome to ${BRAND.name}`,
     access_ready:
-      'Your access is ready. PineX shows Cycle Analysis for 2,100+ NSE stocks.',
+      `Your access is ready. ${BRAND.name} shows Cycle Analysis for 2,100+ NSE stocks.`,
     academy_cta:
       'Complete the 8-minute academy to unlock the full screener',
     what_next: 'What to do next',
     steps: [
       {
-        title: 'Start PineX Academy first',
+        title: `Start ${BRAND.name} Academy first`,
         desc: 'Takes 8 minutes. Read the lessons to unlock the full screener and SwingX.',
         actionLabel: 'Start learning →',
       },
       {
         title: 'Search any stock',
-        desc: 'See its PineX cycle, moving average position, and technical structure.',
+        desc: `See its ${BRAND.name} cycle, moving average position, and technical structure.`,
       },
       {
         title: 'Check SwingX',
@@ -46,21 +47,21 @@ const T = {
         desc: 'Track stage changes and price movement from your dashboard.',
       },
     ],
-    start_academy: '🎓 Start PineX Academy →',
+    start_academy: `🎓 Start ${BRAND.name} Academy →`,
     explore_first: 'Explore first, learn later',
     disclaimer: 'Educational data only. Not investment advice.',
   },
 
   hi: {
-    title: 'PineX में आपका स्वागत है',
+    title: `${BRAND.name} में आपका स्वागत है`,
     access_ready:
-      'आपकी एक्सेस तैयार है। PineX 2,100+ NSE शेयरों के लिए Stage Analysis दिखाता है।',
+      `आपकी एक्सेस तैयार है। ${BRAND.name} 2,100+ NSE शेयरों के लिए Stage Analysis दिखाता है।`,
     academy_cta:
       'पूरा Screener unlock करने के लिए 8 मिनट की Academy पूरी करें',
     what_next: 'आगे क्या करें',
     steps: [
       {
-        title: 'पहले PineX Academy शुरू करें',
+        title: `पहले ${BRAND.name} Academy शुरू करें`,
         desc: 'सिर्फ 8 मिनट। Lessons पढ़ें और पूरा Screener और SwingX unlock करें।',
         actionLabel: 'सीखना शुरू करें →',
       },
@@ -77,21 +78,21 @@ const T = {
         desc: 'अपने Dashboard से Stage बदलाव और कीमत पर नज़र रखें।',
       },
     ],
-    start_academy: '🎓 PineX Academy शुरू करें →',
+    start_academy: `🎓 ${BRAND.name} Academy शुरू करें →`,
     explore_first: 'पहले explore करें, बाद में सीखें',
     disclaimer: 'केवल शैक्षणिक उद्देश्यों के लिए। निवेश की सलाह नहीं।',
   },
 
   ml: {
-    title: 'PineX-ലേക്ക് സ്വാഗതം',
+    title: `${BRAND.name}-ലേക്ക് സ്വാഗതം`,
     access_ready:
-      'നിങ്ങളുടെ ആക്‌സസ് തയ്യാറാണ്. PineX 2,100-ലധികം NSE ഓഹരികൾക്കായി Stage Analysis കാണിക്കുന്നു.',
+      `നിങ്ങളുടെ ആക്‌സസ് തയ്യാറാണ്. ${BRAND.name} 2,100-ലധികം NSE ഓഹരികൾക്കായി Stage Analysis കാണിക്കുന്നു.`,
     academy_cta:
       'പൂർണ്ണ Screener unlock ചെയ്യാൻ 8 മിനിറ്റ് Academy പൂർത്തിയാക്കുക',
     what_next: 'അടുത്തതായി എന്ത് ചെയ്യണം',
     steps: [
       {
-        title: 'ആദ്യം PineX Academy തുടങ്ങുക',
+        title: `ആദ്യം ${BRAND.name} Academy തുടങ്ങുക`,
         desc: '8 മിനിറ്റ് മതി. Lessons വായിച്ച് Screener ഉം SwingX ഉം unlock ചെയ്യൂ.',
         actionLabel: 'പഠനം തുടങ്ങുക →',
       },
@@ -108,21 +109,21 @@ const T = {
         desc: 'Dashboard-ൽ നിന്ന് Stage മാറ്റങ്ങളും വില നീക്കങ്ങളും നിരീക്ഷിക്കൂ.',
       },
     ],
-    start_academy: '🎓 PineX Academy തുടങ്ങുക →',
+    start_academy: `🎓 ${BRAND.name} Academy തുടങ്ങുക →`,
     explore_first: 'ആദ്യം explore ചെയ്യൂ, പിന്നെ പഠിക്കാം',
     disclaimer: 'വിദ്യാഭ്യാസ ആവശ്യങ്ങൾക്ക് മാത്രം. നിക്ഷേപ ഉപദേശമല്ല.',
   },
 
   ta: {
-    title: 'PineX-க்கு வரவேற்கிறோம்',
+    title: `${BRAND.name}-க்கு வரவேற்கிறோம்`,
     access_ready:
-      'உங்கள் அணுகல் தயாராக உள்ளது. PineX 2,100-க்கும் மேற்பட்ட NSE பங்குகளுக்கான Stage Analysis காட்டுகிறது.',
+      `உங்கள் அணுகல் தயாராக உள்ளது. ${BRAND.name} 2,100-க்கும் மேற்பட்ட NSE பங்குகளுக்கான Stage Analysis காட்டுகிறது.`,
     academy_cta:
       'முழு Screener-ஐ திறக்க 8 நிமிட Academy-ஐ முடிக்கவும்',
     what_next: 'அடுத்து என்ன செய்வது',
     steps: [
       {
-        title: 'முதலில் PineX Academy தொடங்கவும்',
+        title: `முதலில் ${BRAND.name} Academy தொடங்கவும்`,
         desc: '8 நிமிடங்கள் மட்டுமே. Lessons படித்து Screener மற்றும் SwingX திறக்கவும்.',
         actionLabel: 'கற்கத் தொடங்கவும் →',
       },
@@ -139,7 +140,7 @@ const T = {
         desc: 'Dashboard-ல் Stage மாற்றங்கள் மற்றும் விலை நகர்வுகளை கண்காணிக்கவும்.',
       },
     ],
-    start_academy: '🎓 PineX Academy தொடங்கவும் →',
+    start_academy: `🎓 ${BRAND.name} Academy தொடங்கவும் →`,
     explore_first: 'முதலில் explore செய்யுங்கள், பிறகு கற்கலாம்',
     disclaimer: 'கல்வி நோக்கங்களுக்கு மட்டுமே. முதலீட்டு ஆலோசனை அல்ல.',
   },
@@ -148,13 +149,13 @@ const T = {
 export default function Welcome() {
   const navigate = useNavigate()
   const [lang, setLang] = useState(
-    () => localStorage.getItem('pinex_lang') || 'en',
+    () => localStorage.getItem(`${BRAND.storagePrefix}_lang`) || 'en',
   )
 
   const setLanguage = (l) => {
     setLang(l)
     try {
-      localStorage.setItem('pinex_lang', l)
+      localStorage.setItem(`${BRAND.storagePrefix}_lang`, l)
     } catch {
       // ignore — privacy mode / quota
     }

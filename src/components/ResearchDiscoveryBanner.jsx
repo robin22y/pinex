@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { BYOK_MODULE_KEY } from './ByokExplainer'
 import { getStoredGeminiKey } from '../lib/researchAssistant'
 import { C } from '../styles/tokens'
+import { BRAND } from '../brand.js'
 
 // ── ResearchDiscoveryBanner ─────────────────────────────────────────────
 // Mounted on the home page to surface the Research Assistant feature.
@@ -32,7 +33,7 @@ import { C } from '../styles/tokens'
 // quick-start card; it stays in the prop signature so existing call
 // sites keep compiling, but it's no longer used internally.
 
-const DISMISS_KEY = 'pinex_research_banner_dismissed'
+const DISMISS_KEY = `${BRAND.storagePrefix}_research_banner_dismissed`
 
 export default function ResearchDiscoveryBanner({ searchInputRef, onPrefillSearch, onDismissed }) {
   const navigate = useNavigate()
@@ -48,7 +49,7 @@ export default function ResearchDiscoveryBanner({ searchInputRef, onPrefillSearc
   // compact layout, so the effect dropped with it.
   useEffect(() => {
     function onStorage(e) {
-      if (e.key === 'pinex_gemini_key') {
+      if (e.key === `${BRAND.storagePrefix}_gemini_key`) {
         setHasKey(Boolean(getStoredGeminiKey()))
       }
       if (e.key === DISMISS_KEY) {
@@ -72,7 +73,7 @@ export default function ResearchDiscoveryBanner({ searchInputRef, onPrefillSearc
     // Previously this routed to research_assistant (broader overview),
     // which made the dismiss-vs-set-up decision needlessly two-click.
     let lang = 'en'
-    try { lang = localStorage.getItem('pinex_lang') || 'en' } catch {}
+    try { lang = localStorage.getItem(`${BRAND.storagePrefix}_lang`) || 'en' } catch {}
     navigate(`/learn/${BYOK_MODULE_KEY}?lang=${lang}`)
   }
 
@@ -218,7 +219,7 @@ export default function ResearchDiscoveryBanner({ searchInputRef, onPrefillSearc
           fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5,
           maxWidth: 520,
         }}>
-          Run structural queries across 7 data categories. Your Gemini key stays on your device — PineX never sees your questions or outputs.
+          Run structural queries across 7 data categories. Your Gemini key stays on your device — {BRAND.name} never sees your questions or outputs.
         </p>
 
         {/* Full-width CTA — "free, 2 min" rolled into the button text. */}

@@ -4,6 +4,7 @@ import HeatMap from '../components/HeatMap'
 import { useAuth } from '../context'
 
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 /** Standalone heatmap route for terminal Home sidebar. */
 export default function Heatmap() {
   const navigate = useNavigate()
@@ -13,7 +14,7 @@ export default function Heatmap() {
     return (
       <>
         <Helmet>
-          <title>NSE Sector Heatmap — Market Breadth | PineX</title>
+          <title>{`NSE Sector Heatmap — Market Breadth | ${BRAND.name}`}</title>
         </Helmet>
         <div style={{ minHeight: '100vh', background: 'var(--bg-primary)', display: 'flex', flexDirection: 'column' }}>
           <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--bg-surface)' }}>
@@ -44,7 +45,7 @@ export default function Heatmap() {
   return (
     <>
       <Helmet>
-        <title>NSE Sector Heatmap — Market Breadth | PineX</title>
+        <title>{`NSE Sector Heatmap — Market Breadth | ${BRAND.name}`}</title>
         <meta
           name="description"
           content="Visual heatmap of Nifty sector performance and market breadth. Spot leading and lagging sectors across Indian equities."

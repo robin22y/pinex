@@ -24,6 +24,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context'
 import { C } from '../styles/tokens'
 import Skeleton from './ui/Skeleton'
+import { BRAND } from '../brand.js'
 
 const PHASES = ['Basing', 'Advancing', 'Topping', 'Declining']
 
@@ -338,7 +339,7 @@ export default function ClassificationWidget({ symbol, companyId }) {
             userPhase={userPhase}
           />
           <div style={{ fontSize: 11, color: C.textMuted, marginTop: 10 }}>
-            Based on {communityTotal} PineX analys{communityTotal === 1 ? 'is' : 'es'}
+            Based on {communityTotal} {BRAND.name} analys{communityTotal === 1 ? 'is' : 'es'}
           </div>
           <button
             type="button"

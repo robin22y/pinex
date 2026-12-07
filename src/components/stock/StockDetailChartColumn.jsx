@@ -24,6 +24,7 @@ import {
   createChart,
   LineSeries,
 } from 'lightweight-charts'
+import { BRAND } from '../../brand.js'
 
 // ── Theme colours ───────────────────────────────────────────────
 // All resolved at render time from CSS vars so the chart honours
@@ -226,12 +227,12 @@ export default function StockDetailChartColumn({ priceHistoryNewestFirst, delive
   // Daily / Weekly toggle. Persisted across visits so power users
   // who prefer daily candles don't have to switch every time.
   const [tf, setTf] = useState(() => {
-    try { return localStorage.getItem('pinex_chart_tf') === 'daily' ? 'daily' : 'weekly' }
+    try { return localStorage.getItem(`${BRAND.storagePrefix}_chart_tf`) === 'daily' ? 'daily' : 'weekly' }
     catch { return 'weekly' }
   })
   const setTimeframe = (next) => {
     setTf(next)
-    try { localStorage.setItem('pinex_chart_tf', next) } catch { /* ignore */ }
+    try { localStorage.setItem(`${BRAND.storagePrefix}_chart_tf`, next) } catch { /* ignore */ }
   }
 
   const deliveryByDate = useMemo(() => {

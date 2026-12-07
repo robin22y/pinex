@@ -25,6 +25,7 @@ import ProUnlockModal from '../components/onboarding/ProUnlockModal'
 // Self-gates to null until 2026-06-29 AND only for users not on
 // active Pro, so mounting unconditionally here is safe.
 import SubscribeToProNudge from '../components/SubscribeToProNudge'
+import { BRAND } from '../brand.js'
 
 // DEV BYPASS — localhost only
 // Simulates logged-in user for testing
@@ -322,16 +323,16 @@ export function AuthProvider({ children }) {
         let alreadyActiveThisSession = false
         try {
           alreadyActiveThisSession =
-            sessionStorage.getItem('pinex_session_active') === '1'
+            sessionStorage.getItem(`${BRAND.storagePrefix}_session_active`) === '1'
         } catch { /* sessionStorage unavailable */ }
 
         if (!alreadyActiveThisSession) {
           try {
             sessionStorage.setItem(
-              'pinex_prev_last_active_at',
+              `${BRAND.storagePrefix}_prev_last_active_at`,
               profileRow?.last_active_at || '',
             )
-            sessionStorage.setItem('pinex_session_active', '1')
+            sessionStorage.setItem(`${BRAND.storagePrefix}_session_active`, '1')
           } catch { /* ignore */ }
           // ── last_active_at + visit_count + last_visit_day ──
           // Stamp last_active_at every session (same as before) AND
@@ -464,7 +465,7 @@ export function AuthProvider({ children }) {
                     .eq('plan', 'pro_trial')
                   profileRow.plan = 'free'
                   try {
-                    const seenKey = `pinex_trial_expired_seen_${session.user.id}`
+                    const seenKey = `${BRAND.storagePrefix}_trial_expired_seen_${session.user.id}`
                     if (sessionStorage.getItem(seenKey) !== '1') {
                       sessionStorage.setItem(seenKey, '1')
                       window.dispatchEvent(new CustomEvent('pinex:trial-expired'))
@@ -512,7 +513,7 @@ export function AuthProvider({ children }) {
         // security_restrict_points_transactions_insert.sql does NOT
         // whitelist 'welcome_bonus' for client-side INSERT.
         ;(async () => {
-          const flagKey = `pinex_welcome_bonus_${session.user.id}`
+          const flagKey = `${BRAND.storagePrefix}_welcome_bonus_${session.user.id}`
           let already = false
           try { already = localStorage.getItem(flagKey) === '1' } catch { /* private mode */ }
           if (already) return
@@ -522,7 +523,7 @@ export function AuthProvider({ children }) {
               {
                 p_action_type: 'welcome_bonus',
                 p_fallback_points: 500,
-                p_notes: 'Welcome to PineX',
+                p_notes: `Welcome to ${BRAND.name}`,
               },
             )
             if (rpcErr) {
@@ -537,7 +538,7 @@ export function AuthProvider({ children }) {
                   detail: {
                     points: 500,
                     actionType: 'welcome_bonus',
-                    notes: 'Welcome to PineX',
+                    notes: `Welcome to ${BRAND.name}`,
                   },
                 }))
               } catch { /* no-op */ }
@@ -610,7 +611,7 @@ export function AuthProvider({ children }) {
       // calc_streaks.py is the idempotent safety net that runs at 17:30 IST.
       if (session.user?.id) {
         const todayUTC = new Date().toISOString().slice(0, 10)
-        const lastAwardKey = `pinex_daily_login_${session.user.id}_${todayUTC}`
+        const lastAwardKey = `${BRAND.storagePrefix}_daily_login_${session.user.id}_${todayUTC}`
 
         if (!localStorage.getItem(lastAwardKey)) {
           // Check if already awarded today in DB (handles multi-device)

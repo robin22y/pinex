@@ -11,6 +11,8 @@
 
 // ── Media (study_media objects) ─────────────────────────────────────────
 
+import { BRAND } from '../../../brand.js'
+
 const media = (name, width, height, extra = {}) => ({
   id: `m-${name}`,
   storage_path: `https://example.com/media/${name}.jpg`,
@@ -24,7 +26,7 @@ const media = (name, width, height, extra = {}) => ({
   width,
   height,
   alt_text: `Fictional illustration: ${name.replace(/-/g, ' ')}`,
-  credit: 'Illustration: PineX (fictional test image)',
+  credit: `Illustration: ${BRAND.name} (fictional test image)`,
   caption: null,
   focal_x: 0.5,
   focal_y: 0.5,
@@ -140,7 +142,7 @@ export const sampleStudyInr = {
     headline: 'A small coatings supplier that became a specialist in heat-resistant binders.',
     story_hook:
       'For twenty years it made one product for one industry. Then a single customer request changed what the company was.',
-    summary: 'Fictional study used to test the PineX study components.',
+    summary: `Fictional study used to test the ${BRAND.name} study components.`,
     story_md: [
       '### Where it started',
       '',
@@ -468,7 +470,7 @@ export const sampleLabels = {
 export const sampleSectionTitles = { story: 'The story so far' }
 
 export const sampleHome = {
-  brand: { name: 'PineX', tagline: 'Company studies built from filings.' },
+  brand: { name: `${BRAND.name}`, tagline: 'Company studies built from filings.' },
   nav: [
     { label: 'Studies', href: '/company', visible: true },
     { label: 'Series', href: '/series', visible: true },
@@ -477,7 +479,7 @@ export const sampleHome = {
     { label: 'Unsafe', href: 'javascript:alert(1)', visible: true },
   ],
   footer: {
-    text: 'PineX Research publishes company studies for information and education.',
+    text: `${BRAND.research} publishes company studies for information and education.`,
     links: [
       { label: 'About', href: '/about' },
       { label: 'Disclaimer', href: '/disclaimer' },

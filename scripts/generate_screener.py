@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from db import supabase  # noqa: E402
+import brand  # noqa: E402  (name / url read from src/brand.js)
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "static_build"
 HTML_FILE = OUT_DIR / "quickscanner.html"
@@ -327,11 +328,11 @@ footer p+p{margin-top:8px}
 }"""
 
 DISCLAIMER = [
-    "PineX displays historical market behaviour and market-structure "
+    f"{brand.NAME} displays historical market behaviour and market-structure "
     "observations. It does not provide investment advice, recommendations, "
     "or trade instructions.",
     "Always independently verify all data at nseindia.com before making "
-    "any financial decision. PineX is not a SEBI-registered Investment "
+    f"any financial decision. {brand.NAME} is not a SEBI-registered Investment "
     "Adviser.",
 ]
 
@@ -494,11 +495,11 @@ def build_html(as_of, c):
     return (
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-        '<link rel="canonical" href="https://pinex.in/quickscanner">\n'
-        "<title>PineX Screener</title>\n"
+        f'<link rel="canonical" href="{esc(brand.URL)}/quickscanner">\n'
+        f"<title>{esc(brand.NAME)} Screener</title>\n"
         f"<style>{CSS}</style>\n</head>\n<body>\n"
         '<div class="wrap">\n'
-        f"<header><b>PineX Screener</b><time>{esc(date_txt)}</time></header>\n"
+        f"<header><b>{esc(brand.NAME)} Screener</b><time>{esc(date_txt)}</time></header>\n"
         # ONE bar, ONE button. Chain, live count and Clear on the first
         # line; the button below it so a long chain cannot squeeze it.
         '<div class="bar">'
@@ -525,7 +526,7 @@ def build_html(as_of, c):
         # served outside React, so it renders its own copy; the two have to
         # be kept in step by hand and nothing enforces it.
         '<nav class="side" aria-label="Sections">'
-        "<b>PineX</b>"
+        f"<b>{esc(brand.NAME)}</b>"
         '<a href="/pulse">Health</a><a href="/home">Today</a><hr>'
         '<a href="/home?tab=sectors">Sectors</a>'
         '<a class="cur" aria-current="page" href="/quickscanner">Screener</a>'

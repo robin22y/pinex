@@ -5,6 +5,7 @@ import { C } from '../../styles/tokens'
 import MostWatched from './widgets/MostWatched'
 import MostSearched from './widgets/MostSearched'
 import IQjetAccessManager from '../../components/admin/IQjetAccessManager'
+import { BRAND } from '../../brand.js'
 
 // ── /admin Dashboard ─────────────────────────────────────────────────────
 // Read-only overview. Four stat cards in a 2×2 grid + a stale-pipeline
@@ -372,7 +373,7 @@ export default function AdminDashboard() {
             browser session can't read. */}
         <StatCard title="Telegram Bot" icon="ti-brand-telegram" accent="#229ED9">
           <StatRow label="Total subscribers"     value={data.tgTotal} color="#229ED9" />
-          <StatRow label="Linked to PineX"       value={data.tgLinked} color={C.green} />
+          <StatRow label={`Linked to ${BRAND.name}`}       value={data.tgLinked} color={C.green} />
           <StatRow label="Unlinked"              value={Math.max(0, (data.tgTotal || 0) - (data.tgLinked || 0))} color={C.textMuted} />
           <StatRow label="New this week"         value={data.tgWeek} color={C.amber} />
         </StatCard>

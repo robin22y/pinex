@@ -14,6 +14,7 @@ import { useIsMobile } from '../lib/useIsMobile'
 import { hasSupabaseEnv, supabase } from '../lib/supabase'
 import SectorGroupedView from '../components/SectorGroupedView'
 import HeatMap from '../components/HeatMap'
+import { BRAND, brandFileSlug } from '../brand.js'
 
 function pretty(text) {
   return String(text || '')
@@ -196,13 +197,13 @@ function ShareSectorCard({ sector, sectorName, companies, stageCounts, stats, br
       }
       canvas.toBlob(async (blob) => {
         if (!blob) { setBusy(false); return }
-        const filename = `pinex-sector-${String(sectorLabel).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`
+        const filename = `${brandFileSlug()}-sector-${String(sectorLabel).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`
         const file = new File([blob], filename, { type: 'image/png' })
         try {
           if (navigator.share && navigator.canShare?.({ files: [file] })) {
             await navigator.share({
-              title: `${sectorLabel} — PineX Sector Analysis`,
-              text: `${breadthPct}% of ${total} stocks meet advancing criteria · pinex.in`,
+              title: `${sectorLabel} — ${BRAND.name} Sector Analysis`,
+              text: `${breadthPct}% of ${total} stocks meet advancing criteria · ${BRAND.domain}`,
               files: [file],
             })
           } else {
@@ -378,7 +379,7 @@ function ShareSectorCard({ sector, sectorName, companies, stageCounts, stats, br
           fontSize: 10,
           color: '#64748b',
         }}>
-          <div>pinex.in · Sector Analysis · {today}</div>
+          <div>{BRAND.domain} · Sector Analysis · {today}</div>
           <div style={{ marginTop: 2 }}>
             Data observation only · Not investment advice
           </div>
@@ -704,8 +705,8 @@ export default function SectorDetail() {
     return (
       <div className="mx-auto max-w-6xl space-y-5 px-4 pb-10 pt-4">
         <Helmet>
-          <title>All Sectors — NSE Stocks | PineX</title>
-          <meta name="description" content="Sector breadth overview across all NSE sectors — PineX." />
+          <title>{`All Sectors — NSE Stocks | ${BRAND.name}`}</title>
+          <meta name="description" content={`Sector breadth overview across all NSE sectors — ${BRAND.name}.`} />
         </Helmet>
         <section>
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -768,11 +769,11 @@ export default function SectorDetail() {
             sector?.ai_overview
               || 'Stage classification, delivery data and swing conditions — updated daily.'
           )
-          const title = `${label} Stocks — Cycle Analysis · PineX`
+          const title = `${label} Stocks — Cycle Analysis · ${BRAND.name}`
           const desc = `${label} sector cycle analysis. ${stats?.stage2 || 0} stocks in Stage 2. ${overview}`.slice(0, 280)
-          const ogTitle = `${label} — PineX Cycle Analysis`
+          const ogTitle = `${label} — ${BRAND.name} Cycle Analysis`
           const ogDesc = String(overview || `${label} sector analysis updated daily.`).slice(0, 155)
-          const url = `https://pinex.in/sector/${encodeURIComponent(sectorName)}`
+          const url = `${BRAND.url}/sector/${encodeURIComponent(sectorName)}`
           return (
             <>
               <title>{title}</title>
@@ -780,7 +781,7 @@ export default function SectorDetail() {
               <meta property="og:title" content={ogTitle} />
               <meta property="og:description" content={ogDesc} />
               <meta property="og:url" content={url} />
-              <meta property="og:image" content="/og-image.png" />
+              <meta property="og:image" content={BRAND.logo.ogImage} />
               <link rel="canonical" href={url} />
             </>
           )
@@ -809,7 +810,7 @@ export default function SectorDetail() {
         >
           <span aria-hidden style={{ fontSize: 16, lineHeight: 1 }}>⚠️</span>
           <span>
-            This sector has only <strong style={{ color: C.text }}>{companies.length} stock{companies.length === 1 ? '' : 's'}</strong> in PineX. Breadth data may not reflect a broader trend.
+            This sector has only <strong style={{ color: C.text }}>{companies.length} stock{companies.length === 1 ? '' : 's'}</strong> in {BRAND.name}. Breadth data may not reflect a broader trend.
           </span>
         </div>
       )}

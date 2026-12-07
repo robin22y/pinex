@@ -1,3 +1,5 @@
+const { BRAND } = require('../../src/brand.js')
+
 const { createClient } = require('@supabase/supabase-js')
 
 exports.handler = async (event) => {
@@ -70,7 +72,7 @@ exports.handler = async (event) => {
         full_name: name,
         invited_from_waitlist: true,
       },
-      redirectTo: `${process.env.SITE_URL || 'https://pinex.in'}/login`,
+      redirectTo: `${process.env.SITE_URL || `${BRAND.url}`}/login`,
     })
 
     if (error) throw error

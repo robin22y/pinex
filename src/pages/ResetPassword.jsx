@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { updatePassword } from '../lib/auth'
+import { BRAND } from '../brand.js'
 
 function EyeIcon({ open }) {
   if (open) {
@@ -118,14 +119,14 @@ export default function ResetPassword() {
   return (
     <>
       <Helmet>
-        <title>Reset Password — PineX</title>
+        <title>{`Reset Password — ${BRAND.name}`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
     <div className="min-h-screen bg-base px-4 py-10">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-[420px] flex-col justify-center">
         <div className="w-full rounded-2xl border border-border-subtle bg-surface p-8">
           <p className="text-center text-[20px] font-bold text-blue-accent">
-            PineX
+            {BRAND.name}
           </p>
           <h1 className="mt-2 text-center text-2xl font-bold text-white">
             Set new password

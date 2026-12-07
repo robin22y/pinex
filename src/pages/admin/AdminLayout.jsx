@@ -7,6 +7,7 @@ import { hasSupabaseEnv, supabase } from '../../lib/supabase'
 import PineXMark from '../../components/PineXMark'
 
 import Icon from '../../components/ui/Icon'
+import { BRAND } from '../../brand.js'
 const C = {
   bg: '#05070A',
   surface: '#0B0F18',
@@ -296,7 +297,7 @@ export default function AdminLayout() {
   return (
     <>
       <Helmet>
-        <title>{pageTitle} — PineX Admin</title>
+        <title>{`${pageTitle} — ${BRAND.name} Admin`}</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
     <div data-admin-panel style={{ display: 'flex', minHeight: '100vh', background: C.bg, color: C.text }}>

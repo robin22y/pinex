@@ -5,6 +5,7 @@
  * SUPABASE_ANON_KEY or VITE_SUPABASE_ANON_KEY
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { BRAND } from '../../src/brand.js'
 
 function env(key) {
   return Deno.env.get(key) || ''
@@ -121,15 +122,15 @@ export default async (request, context) => {
     const close = price.close
     const description = data.description || ''
 
-    const title = `${symbol} — ${name} Stock Analysis | ${substage} | PineX`
+    const title = `${symbol} — ${name} Stock Analysis | ${substage} | ${BRAND.name}`
     const rsText = formatRs(rs)
     const priceText = formatPrice(close)
 
     const metaDesc = description
-      ? `${description.slice(0, 120)}... ${substage} stage. ${rsText} vs Nifty. Free analysis on PineX.`
-      : `${name} (${symbol}) is currently ${substage}. Price: ${priceText}. RS vs Nifty: ${rsText}. ${sector} sector. Full stage analysis on PineX.`
+      ? `${description.slice(0, 120)}... ${substage} stage. ${rsText} vs Nifty. Free analysis on ${BRAND.name}.`
+      : `${name} (${symbol}) is currently ${substage}. Price: ${priceText}. RS vs Nifty: ${rsText}. ${sector} sector. Full stage analysis on ${BRAND.name}.`
 
-    const ogTitle = `${symbol} Stock Analysis — ${substage} | PineX India`
+    const ogTitle = `${symbol} Stock Analysis — ${substage} | ${BRAND.name} India`
 
     const eTitle = escapeHtml(title)
     const eDesc = escapeHtml(metaDesc)
@@ -157,7 +158,7 @@ export default async (request, context) => {
     const extraHead = `
   <meta property="og:title" content="${eOgTitle}" />
   <meta property="og:description" content="${eDesc}" />
-  <meta property="og:url" content="https://pinex.in/stock/${eSymbol}" />
+  <meta property="og:url" content="${BRAND.url}/stock/${eSymbol}" />
   <meta name="twitter:title" content="${eOgTitle}" />
   <meta name="twitter:description" content="${eDesc}" />
   <script type="application/ld+json">
@@ -168,7 +169,7 @@ export default async (request, context) => {
     "tickerSymbol": "${eSymbol}",
     "exchange": "NSE",
     "description": "${eDesc}",
-    "url": "https://pinex.in/stock/${eSymbol}"
+    "url": "${BRAND.url}/stock/${eSymbol}"
   }
   </script>
 `

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import PineXMark from '../components/PineXMark'
 
 import Icon from '../components/ui/Icon'
+import { BRAND, brandFileSlug } from '../brand.js'
 export default function Certificate() {
   const { user, profile } = useAuth()
   const { progress, modules } = useAcademy()
@@ -48,7 +49,7 @@ export default function Certificate() {
       })
       canvas.toBlob(async (blob) => {
         try {
-          const file = new File([blob], 'pinex-certificate.png', {
+          const file = new File([blob], `${brandFileSlug()}-certificate.png`, {
             type: 'image/png',
           })
           if (
@@ -57,15 +58,15 @@ export default function Certificate() {
             navigator.canShare({ files: [file] })
           ) {
             await navigator.share({
-              title: 'PineX Academy Certificate',
-              text: `I completed PineX Academy with ${pct}% score! Cycle Analysis for NSE stocks.`,
+              title: `${BRAND.name} Academy Certificate`,
+              text: `I completed ${BRAND.name} Academy with ${pct}% score! Cycle Analysis for NSE stocks.`,
               files: [file],
             })
           } else {
             const url = URL.createObjectURL(blob)
             const a = document.createElement('a')
             a.href = url
-            a.download = 'pinex-certificate.png'
+            a.download = `${brandFileSlug()}-certificate.png`
             a.click()
             URL.revokeObjectURL(url)
           }
@@ -294,7 +295,7 @@ export default function Certificate() {
             >
               has demonstrated understanding of
               <br />
-              the PineX Cycle Analysis method
+              the {BRAND.name} Cycle Analysis method
             </div>
 
             {/* Score */}
@@ -349,7 +350,7 @@ export default function Certificate() {
               }}
             >
               {[
-                "PineX 4-Stage methodology",
+                `${BRAND.name} 4-Stage methodology`,
                 '30W Trend Line analysis',
                 'Volume & Delivery confirmation',
                 'Relative Strength vs Index',
@@ -399,7 +400,7 @@ export default function Certificate() {
                   <PineXMark />
                 </div>
                 <div style={{ fontSize: 9, color: '#334155', marginTop: 2 }}>
-                  pinex.in
+                  {BRAND.domain}
                 </div>
                 <div
                   style={{

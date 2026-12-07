@@ -33,6 +33,7 @@ import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
 import { C } from '../styles/tokens'
 import { supabase } from '../lib/supabase'
+import { BRAND } from '../brand.js'
 
 const PAGE_LIMIT = 60
 
@@ -191,7 +192,7 @@ export default function Explore() {
   return (
     <>
       <Helmet>
-        <title>Discover · PineX</title>
+        <title>{`Discover · ${BRAND.name}`}</title>
       </Helmet>
 
       <div style={{

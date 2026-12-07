@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { BRAND } from '../brand.js'
 
 export default function TosAcceptance({ user, onAccepted }) {
   const [loading, setLoading] = useState(false)
@@ -25,14 +26,14 @@ export default function TosAcceptance({ user, onAccepted }) {
           Before you continue
         </div>
         <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 24 }}>
-          PineX provides technical analysis data for educational purposes. Please confirm you understand:
+          {BRAND.name} provides technical analysis data for educational purposes. Please confirm you understand:
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 28 }}>
           {[
             'All data is end-of-day (EOD)',
-            'Nothing on PineX is investment advice',
-            'PineX is not SEBI registered',
+            `Nothing on ${BRAND.name} is investment advice`,
+            `${BRAND.name} is not SEBI registered`,
             'Data is for educational purposes only',
             'I will not redistribute this data',
           ].map((item, i) => (

@@ -45,6 +45,7 @@ import { useAuth } from '../context'
 import { supabase } from '../lib/supabase'
 import ProGateModal from '../components/ui/ProGateModal'
 import { CONFIG } from '../config'
+import { BRAND } from '../brand.js'
 
 export default function useProGate(featureKey, featureName) {
   const { user, isPro } = useAuth()
@@ -63,7 +64,7 @@ export default function useProGate(featureKey, featureName) {
 
     // Once-per-session dedupe. sessionStorage clears on tab close so
     // the nudge re-appears in a fresh session.
-    const seenKey = `pinex_progate_${featureKey}_${user.id}`
+    const seenKey = `${BRAND.storagePrefix}_progate_${featureKey}_${user.id}`
     try {
       if (sessionStorage.getItem(seenKey) === '1') return
     } catch { /* private mode — keep firing */ }

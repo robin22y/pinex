@@ -6,6 +6,7 @@ import { C } from '../../styles/tokens'
 import AdminPointsConfig from './AdminPointsConfig'
 
 import Icon from '../../components/ui/Icon'
+import { BRAND, brandFileSlug } from '../../brand.js'
 // ── /admin/points ────────────────────────────────────────────────────────
 // Three tabs:
 //   - Leaderboard      Top 50 by total_points (sortable table)
@@ -272,7 +273,7 @@ function Leaderboard({ rows, currentAdminId }) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `pinex-leaderboard-${new Date().toISOString().slice(0, 10)}.csv`
+    a.download = `${brandFileSlug()}-leaderboard-${new Date().toISOString().slice(0, 10)}.csv`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -432,8 +433,8 @@ function HighPerformers({ rows, onAward }) {
 function nudgeTemplate(name) {
   const safeName = name?.trim() || 'there'
   const txt =
-    `Hi ${safeName} — your PineX streak has paused. ` +
-    `Log in today to keep earning points toward Pro access. pinex.in`
+    `Hi ${safeName} — your ${BRAND.name} streak has paused. ` +
+    `Log in today to keep earning points toward Pro access. ${BRAND.domain}`
   return txt
 }
 

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import PineXMark from '../components/PineXMark'
 
 import Icon from '../components/ui/Icon'
+import { BRAND } from '../brand.js'
 const C = {
   bg: 'var(--bg-primary)',
   surface: 'var(--bg-surface)',
@@ -30,7 +31,7 @@ const ADAPT_ITEMS = [
   },
   {
     title: '30W Trend Line',
-    body: 'Consistent with the PineX method, we use the 30W Trend Line as the key line between bull and bear phases, calibrated to Indian index behaviour.',
+    body: `Consistent with the ${BRAND.name} method, we use the 30W Trend Line as the key line between bull and bear phases, calibrated to Indian index behaviour.`,
   },
   {
     title: 'RS Rating',
@@ -52,10 +53,10 @@ export default function About() {
   return (
     <>
       <Helmet>
-        <title>About PineX — Indian Stock Market Structure</title>
+        <title>{`About ${BRAND.name} — Indian Stock Market Structure`}</title>
         <meta
           name="description"
-          content="Learn how PineX applies PineX Cycle Analysis, delivery data and RS ratings to 2100+ NSE stocks for Indian retail investors."
+          content={`Learn how ${BRAND.name} applies ${BRAND.name} Cycle Analysis, delivery data and RS ratings to 2100+ NSE stocks for Indian retail investors.`}
         />
       </Helmet>
     <div style={{ background: C.bg, minHeight: '100vh', color: C.text }}>
@@ -104,7 +105,7 @@ export default function About() {
 
         {/* Approach */}
         <Section title="Our Approach">
-          <Para text={`PineX is built around the PineX Cycle Analysis framework — one of the most battle-tested trend-following methodologies in market history — adapted specifically for the Indian equity markets (BSE & NSE).\n\nThe PineX framework identifies four distinct stages that every stock cycles through: basing, advancing, topping, and declining. PineX applies this lens to every stock on BSE and NSE, enriched with India-specific signals.`} />
+          <Para text={`${BRAND.name} is built around the ${BRAND.name} Cycle Analysis framework — one of the most battle-tested trend-following methodologies in market history — adapted specifically for the Indian equity markets (BSE & NSE).\n\nThe ${BRAND.name} framework identifies four distinct stages that every stock cycles through: basing, advancing, topping, and declining. ${BRAND.name} applies this lens to every stock on BSE and NSE, enriched with India-specific signals.`} />
         </Section>
 
         {/* Adapted for India */}
@@ -124,13 +125,13 @@ export default function About() {
 
         {/* Philosophy */}
         <Section title="Our Philosophy">
-          <Para text={`We believe most retail participants lose money not because of bad stock-picking instincts, but because they buy in the wrong stage. A good business bought in Stage 3 or Stage 4 is a bad trade. PineX is designed to help you identify when to act, not just what to act on.\n\nWe do not predict. We observe, classify, and present. The goal is to put the right information in front of you at the right moment — and get out of your way.`} />
+          <Para text={`We believe most retail participants lose money not because of bad stock-picking instincts, but because they buy in the wrong stage. A good business bought in Stage 3 or Stage 4 is a bad trade. ${BRAND.name} is designed to help you identify when to act, not just what to act on.\n\nWe do not predict. We observe, classify, and present. The goal is to put the right information in front of you at the right moment — and get out of your way.`} />
         </Section>
 
         {/* Data */}
         <Section title="Data Sources" last>
           <p style={{ margin: 0, fontSize: 15, color: C.muted, lineHeight: 1.75 }}>
-            PineX aggregates data from BSE (Bombay Stock Exchange) and NSE (National Stock Exchange) including price history, delivery volumes, shareholding patterns, and quarterly financials. All data is sourced from public exchange disclosures and regulatory filings.
+            {BRAND.name} aggregates data from BSE (Bombay Stock Exchange) and NSE (National Stock Exchange) including price history, delivery volumes, shareholding patterns, and quarterly financials. All data is sourced from public exchange disclosures and regulatory filings.
           </p>
         </Section>
 
@@ -155,12 +156,12 @@ export default function About() {
               cursor: 'pointer', letterSpacing: '-0.01em',
             }}
           >
-            See how PineX works →
+            See how {BRAND.name} works →
           </button>
         </div>
 
         <p style={{ fontSize: 12, color: C.faint, marginTop: 24, textAlign: 'center' }}>
-          © 2025 PineX · For educational purposes only
+          © 2025 {BRAND.name} · For educational purposes only
         </p>
       </div>
     </div>

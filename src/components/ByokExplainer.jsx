@@ -22,6 +22,8 @@
 // localised wrappers (header labels, body prose, safety callout)
 // carry the language.
 
+import { BRAND } from '../brand.js'
+
 export const BYOK_MODULE_KEY = 'byok_gemini_explainer'
 
 // Localised titles — fallback for surfaces that don't have the
@@ -41,15 +43,15 @@ const BYOK_CONTENT = {
     body:
 `Gemini is smart. But it doesn't know what happened to your stock today.
 
-When you ask a stock question to the regular Gemini app without connecting PineX, it gives you a textbook answer — general information about the company. It cannot tell you today's market situation, this week's delivery spike, or whether the stock is currently in Stage 2.
+When you ask a stock question to the regular Gemini app without connecting ${BRAND.name}, it gives you a textbook answer — general information about the company. It cannot tell you today's market situation, this week's delivery spike, or whether the stock is currently in Stage 2.
 
-But when you connect your API key to PineX, Gemini gets live data from PineX — today's stage, RSI value, delivery percentage, volume changes. Gemini then explains these hard numbers to you in plain language. Same intelligence, but a completely different and useful answer.
+But when you connect your API key to ${BRAND.name}, Gemini gets live data from ${BRAND.name} — today's stage, RSI value, delivery percentage, volume changes. Gemini then explains these hard numbers to you in plain language. Same intelligence, but a completely different and useful answer.
 
-The most important thing: your API key is stored only on your phone or device. PineX cannot see it. And Google's free tier comfortably handles your daily research without spending a single rupee.`,
+The most important thing: your API key is stored only on your phone or device. ${BRAND.name} cannot see it. And Google's free tier comfortably handles your daily research without spending a single rupee.`,
     withoutLabel: 'Without API Key',
-    withLabel:    'With API Key on PineX',
+    withLabel:    `With API Key on ${BRAND.name}`,
     safety:
-      'Your API key stays only on your device. PineX never sees it.',
+      `Your API key stays only on your device. ${BRAND.name} never sees it.`,
   },
   ml: {
     body:
@@ -57,41 +59,41 @@ The most important thing: your API key is stored only on your phone or device. P
 
 നിങ്ങൾ ഒരു സ്റ്റോക്കിനെക്കുറിച്ച് പൊതുവായ Gemini ആപ്പിനോട് ചോദിച്ചാൽ, അത് നിങ്ങൾക്ക് ഒരു ടെക്സ്റ്റ് ബുക്ക് മറുപടിയാവും നൽകുക—ആ കമ്പനിയെക്കുറിച്ചുള്ള പൊതുവായ വിവരങ്ങൾ മാത്രം. എന്നാൽ ഇന്നത്തെ വിപണിയിലെ കാര്യങ്ങളോ, ഈ ആഴ്ചയിലെ ഡെലിവറി സ്പൈക്കോ (Delivery Spike), അല്ലെങ്കിൽ ആ സ്റ്റോക്ക് ഇപ്പോൾ സ്റ്റേജ് 2-ൽ (Stage 2) ആണോ എന്നോ അതിന് കൃത്യമായി പറയാൻ കഴിയില്ല.
 
-എന്നാൽ നിങ്ങളുടെ API കീ PineX-ലേക്ക് കണക്ട് ചെയ്യുമ്പോൾ, Gemini-ക്ക് PineX-ൽ നിന്നുള്ള ലൈവ് ഡാറ്റ ലഭ്യമാകുന്നു—അതായത് ഇന്നത്തെ സ്റ്റേജ്, ആർ.എസ്.ഐ വാല്യൂ (RSI Value), ഡെലിവറി ശതമാനം, വോളിയം വ്യത്യാസങ്ങൾ എന്നിവ. ഈ കഠിനമായ അക്കങ്ങളെ ലളിതമായ മലയാളത്തിൽ Gemini നിങ്ങൾക്ക് വിവരിച്ചു തരുന്നു. ഒരേ ബുദ്ധിശക്തി, പക്ഷേ തികച്ചും വ്യത്യസ്തവും ഉപയോഗപ്രദവുമായ മറുപടി!
+എന്നാൽ നിങ്ങളുടെ API കീ ${BRAND.name}-ലേക്ക് കണക്ട് ചെയ്യുമ്പോൾ, Gemini-ക്ക് ${BRAND.name}-ൽ നിന്നുള്ള ലൈവ് ഡാറ്റ ലഭ്യമാകുന്നു—അതായത് ഇന്നത്തെ സ്റ്റേജ്, ആർ.എസ്.ഐ വാല്യൂ (RSI Value), ഡെലിവറി ശതമാനം, വോളിയം വ്യത്യാസങ്ങൾ എന്നിവ. ഈ കഠിനമായ അക്കങ്ങളെ ലളിതമായ മലയാളത്തിൽ Gemini നിങ്ങൾക്ക് വിവരിച്ചു തരുന്നു. ഒരേ ബുദ്ധിശക്തി, പക്ഷേ തികച്ചും വ്യത്യസ്തവും ഉപയോഗപ്രദവുമായ മറുപടി!
 
-ഏറ്റവും സുരക്ഷിതമായ കാര്യം: നിങ്ങളുടെ API കീ നിങ്ങളുടെ ഫോണിൽ/ഡിവൈസിൽ മാത്രമേ സൂക്ഷിക്കപ്പെടുകയുള്ളൂ. PineX-ന് അത് കാണാൻ കഴിയില്ല. കൂടാതെ, ഗൂഗിളിന്റെ സൗജന്യ ടയർ (Free Tier) വഴി നിങ്ങളുടെ ദിവസേനയുള്ള റിസേർച്ച് ഒരു രൂപ പോലും ചെലവില്ലാതെ സുഖമായി നടത്താം.`,
+ഏറ്റവും സുരക്ഷിതമായ കാര്യം: നിങ്ങളുടെ API കീ നിങ്ങളുടെ ഫോണിൽ/ഡിവൈസിൽ മാത്രമേ സൂക്ഷിക്കപ്പെടുകയുള്ളൂ. ${BRAND.name}-ന് അത് കാണാൻ കഴിയില്ല. കൂടാതെ, ഗൂഗിളിന്റെ സൗജന്യ ടയർ (Free Tier) വഴി നിങ്ങളുടെ ദിവസേനയുള്ള റിസേർച്ച് ഒരു രൂപ പോലും ചെലവില്ലാതെ സുഖമായി നടത്താം.`,
     withoutLabel: 'API Key ഇല്ലാതെ',
-    withLabel:    'PineX-ൽ API Key ചേർത്തു',
+    withLabel:    `${BRAND.name}-ൽ API Key ചേർത്തു`,
     safety:
-      'നിങ്ങളുടെ API Key നിങ്ങളുടെ ഡിവൈസിൽ മാത്രമേ സൂക്ഷിക്കുകയുള്ളൂ. PineX അത് ഒരിക്കലും കാണില്ല.',
+      `നിങ്ങളുടെ API Key നിങ്ങളുടെ ഡിവൈസിൽ മാത്രമേ സൂക്ഷിക്കുകയുള്ളൂ. ${BRAND.name} അത് ഒരിക്കലും കാണില്ല.`,
   },
   hi: {
     body:
 `Gemini बहुत समझदार है, लेकिन आज आपके स्टॉक में क्या हलचल हुई, उसे नहीं पता।
 
-जब आप PineX को कनेक्ट किए बिना सीधे Gemini ऐप से किसी स्टॉक के बारे में पूछते हैं, तो वह आपको केवल किताबी ज्ञान देता है—कंपनी के बारे में सामान्य बातें जो पुरानी हो सकती हैं। उसे आज के मार्केट का हाल, इस हफ्ते के डिलीवरी स्पाइक (Delivery Spike), या स्टॉक अभी स्टेज 2 (Stage 2) में है या नहीं, इसकी कोई लाइव जानकारी नहीं होती।
+जब आप ${BRAND.name} को कनेक्ट किए बिना सीधे Gemini ऐप से किसी स्टॉक के बारे में पूछते हैं, तो वह आपको केवल किताबी ज्ञान देता है—कंपनी के बारे में सामान्य बातें जो पुरानी हो सकती हैं। उसे आज के मार्केट का हाल, इस हफ्ते के डिलीवरी स्पाइक (Delivery Spike), या स्टॉक अभी स्टेज 2 (Stage 2) में है या नहीं, इसकी कोई लाइव जानकारी नहीं होती।
 
-लेकिन जैसे ही आप अपनी API Key को PineX से जोड़ते हैं, Gemini को सीधे हमारी लाइव मार्केट डेटा की फीड मिलती है—जैसे आज का स्टेज, RSI वैल्यू, डिलीवरी प्रतिशत और वॉल्यूम का व्यवहार। फिर Gemini उसी डेटा को बिल्कुल आसान भाषा में समझाता है। दिमाग वही है, लेकिन जवाब पूरी तरह बदल जाता है।
+लेकिन जैसे ही आप अपनी API Key को ${BRAND.name} से जोड़ते हैं, Gemini को सीधे हमारी लाइव मार्केट डेटा की फीड मिलती है—जैसे आज का स्टेज, RSI वैल्यू, डिलीवरी प्रतिशत और वॉल्यूम का व्यवहार। फिर Gemini उसी डेटा को बिल्कुल आसान भाषा में समझाता है। दिमाग वही है, लेकिन जवाब पूरी तरह बदल जाता है।
 
-सबसे अच्छी बात? आपकी API Key पूरी तरह से सुरक्षित है और केवल आपके डिवाइस पर रहती है, PineX इसे कभी नहीं देख सकता। और Google का फ्री टियर (Free Tier) आपके रोज़ाना के रिसर्च को बिना किसी खर्च के आराम से संभाल लेता है।`,
+सबसे अच्छी बात? आपकी API Key पूरी तरह से सुरक्षित है और केवल आपके डिवाइस पर रहती है, ${BRAND.name} इसे कभी नहीं देख सकता। और Google का फ्री टियर (Free Tier) आपके रोज़ाना के रिसर्च को बिना किसी खर्च के आराम से संभाल लेता है।`,
     withoutLabel: 'API Key के बिना',
-    withLabel:    'PineX पर API Key के साथ',
+    withLabel:    `${BRAND.name} पर API Key के साथ`,
     safety:
-      'आपकी API Key केवल आपके डिवाइस पर रहती है। PineX इसे कभी नहीं देखता।',
+      `आपकी API Key केवल आपके डिवाइस पर रहती है। ${BRAND.name} इसे कभी नहीं देखता।`,
   },
   ta: {
     body:
 `Gemini மிகவும் புத்திசாலிதான், ஆனால் இன்று உங்கள் பங்கிற்கு (Stock) என்ன நடந்தது என்பது அதற்குத் தெரியாது.
 
-PineX உடன் இணைக்காமல் பொதுவான Gemini செயலியில் ஒரு பங்கைப்பற்றி நீங்கள் கேட்டால், அது உங்களுக்குப் புத்தகத்தில் உள்ள பொதுவான பதில்களை மட்டுமே தரும்—அந்த நிறுவனத்தைப் பற்றிய பொதுவான தகவல்கள் மட்டுமே இருக்கும். ஆனால் இன்றைய சந்தை நிலவரம், இந்த வார டெலிவரி ஸ்பைக் (Delivery Spike), அல்லது அந்தப் பங்கு இப்போது ஸ்டேஜ் 2-ல் (Stage 2) உள்ளதா என்பது அதற்குத் தெரியாது.
+${BRAND.name} உடன் இணைக்காமல் பொதுவான Gemini செயலியில் ஒரு பங்கைப்பற்றி நீங்கள் கேட்டால், அது உங்களுக்குப் புத்தகத்தில் உள்ள பொதுவான பதில்களை மட்டுமே தரும்—அந்த நிறுவனத்தைப் பற்றிய பொதுவான தகவல்கள் மட்டுமே இருக்கும். ஆனால் இன்றைய சந்தை நிலவரம், இந்த வார டெலிவரி ஸ்பைக் (Delivery Spike), அல்லது அந்தப் பங்கு இப்போது ஸ்டேஜ் 2-ல் (Stage 2) உள்ளதா என்பது அதற்குத் தெரியாது.
 
-ஆனால் உங்கள் API கீயை PineX உடன் இணைக்கும்போது, Gemini-க்கு PineX-ன் நேரடித் தரவுகள் (Live Data) கிடைக்கின்றன—அதாவது இன்றைய ஸ்டேஜ், RSI மதிப்பு, டெலிவரி சதவீதம் மற்றும் வால்யூம் மாற்றம். இந்த எண்களை எளிமையான மொழியில் Gemini உங்களுக்குப் புரிய வைக்கிறது. அதே புத்திசாலி AI தான், ஆனால் முற்றிலும் மாறுபட்ட துல்லியமான பதில்!
+ஆனால் உங்கள் API கீயை ${BRAND.name} உடன் இணைக்கும்போது, Gemini-க்கு ${BRAND.name}-ன் நேரடித் தரவுகள் (Live Data) கிடைக்கின்றன—அதாவது இன்றைய ஸ்டேஜ், RSI மதிப்பு, டெலிவரி சதவீதம் மற்றும் வால்யூம் மாற்றம். இந்த எண்களை எளிமையான மொழியில் Gemini உங்களுக்குப் புரிய வைக்கிறது. அதே புத்திசாலி AI தான், ஆனால் முற்றிலும் மாறுபட்ட துல்லியமான பதில்!
 
-மிக முக்கியமான விஷயம்: உங்கள் API கீ உங்கள் சாதனத்தில் (Device) மட்டுமே பாதுகாப்பாக இருக்கும், PineX அதை எப்போதும் பார்க்க முடியாது. மேலும், கூகுளின் இலவச சேவை (Free Tier) மூலமாகவே உங்கள் தினசரி ஆராய்ச்சியை எந்தக் கட்டணமும் இன்றி நீங்கள் தாராளமாகச் செய்து முடிக்கலாம்.`,
+மிக முக்கியமான விஷயம்: உங்கள் API கீ உங்கள் சாதனத்தில் (Device) மட்டுமே பாதுகாப்பாக இருக்கும், ${BRAND.name} அதை எப்போதும் பார்க்க முடியாது. மேலும், கூகுளின் இலவச சேவை (Free Tier) மூலமாகவே உங்கள் தினசரி ஆராய்ச்சியை எந்தக் கட்டணமும் இன்றி நீங்கள் தாராளமாகச் செய்து முடிக்கலாம்.`,
     withoutLabel: 'API Key இல்லாமல்',
-    withLabel:    'PineX-ல் API Key உடன்',
+    withLabel:    `${BRAND.name}-ல் API Key உடன்`,
     safety:
-      'உங்கள் API Key உங்கள் சாதனத்தில் மட்டுமே இருக்கும். PineX அதை எப்போதும் பார்க்காது.',
+      `உங்கள் API Key உங்கள் சாதனத்தில் மட்டுமே இருக்கும். ${BRAND.name} அதை எப்போதும் பார்க்காது.`,
   },
 }
 

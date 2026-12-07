@@ -22,6 +22,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context'
 import { C } from '../styles/tokens'
 import { CONFIG } from '../config'
+import { BRAND } from '../brand.js'
 
 // Activation date — anything on/after this calendar day in the
 // user's local zone shows the nudge. Matches the 7-day Pro grant's
@@ -57,7 +58,7 @@ function SubscribeToProNudgeInner() {
   useEffect(() => {
     if (!user?.id) { setDismissed(false); return }
     try {
-      const seen = sessionStorage.getItem(`pinex_pro_nudge_dismissed_${user.id}`) === '1'
+      const seen = sessionStorage.getItem(`${BRAND.storagePrefix}_pro_nudge_dismissed_${user.id}`) === '1'
       setDismissed(seen)
     } catch { setDismissed(false) }
   }, [user?.id])
@@ -70,7 +71,7 @@ function SubscribeToProNudgeInner() {
   if (!isOnOrAfterStart(today, NUDGE_START_DATE)) return null
 
   function handleDismiss() {
-    try { sessionStorage.setItem(`pinex_pro_nudge_dismissed_${user.id}`, '1') } catch { /* private mode */ }
+    try { sessionStorage.setItem(`${BRAND.storagePrefix}_pro_nudge_dismissed_${user.id}`, '1') } catch { /* private mode */ }
     setDismissed(true)
   }
 
