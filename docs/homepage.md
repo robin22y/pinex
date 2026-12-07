@@ -66,7 +66,8 @@ These figures refresh with each build. `daily.yml` step (12) commits the screene
 
 - **Table:** one row per market (`US_SP500`, `UK_FTSE350`) per trading day: `universe`, `advances`, `declines`, `unchanged`, `net_advances` (generated) and `ad_ratio`.
 - **Source:** `scripts/fetch_global_breadth.py`. Index members come from Wikipedia: the S&P 500 list, plus the FTSE 100 and FTSE 250 lists for the FTSE 350. Daily closes come from yfinance. A stock advances when it closes above the previous trading day's close. A day is written only after its market has closed and when at least 80% of members have both closes.
-- **Schedule:** `.github/workflows/global_breadth.yml`, at 22:15 UTC Monday to Friday, after the US close. Rows are upserted on (market, trade_date), so a re-run or a manual run with `days` is safe.
+- **Schedule:** `.github/workflows/global_breadth.yml`, at 22:15 UTC Monday to Friday, after the US close. Rows are upserted on (market, trade_date), so a re-run or a manual run with `days` (up to 250, about a year) is safe.
+- **Retention:** after each write the script deletes rows dated more than 365 days ago, so the table holds one rolling year. A backfill uses today's index members, so its older days leave out companies that have since left the index.
 - **Rebuild:** the last step pings the Netlify build hook in the `NETLIFY_BUILD_HOOK_URL` secret, so new rows appear on the homepage that night. Without the secret they appear at the next build.
 
 ## Banned words

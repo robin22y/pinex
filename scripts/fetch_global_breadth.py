@@ -13,11 +13,16 @@ when equal (compared at 4 decimal places). Members without both closes are
 left out of that day's universe.
 
 Runs nightly at 22:15 UTC (.github/workflows/global_breadth.yml), after the
-US close. Safe to re-run: rows are upserted on (market, trade_date).
+US close. Safe to re-run: rows are upserted on (market, trade_date). After
+each write, rows older than 365 days are deleted, so the table holds one
+rolling year.
+
+A backfill uses today's index members, so older days leave out companies
+that have since left the index; their counts are slightly off.
 
 Usage:
   python scripts/fetch_global_breadth.py              # latest day, both markets
-  python scripts/fetch_global_breadth.py --days 5     # last 5 trading days
+  python scripts/fetch_global_breadth.py --days 5     # last 5 trading days (max 250)
   python scripts/fetch_global_breadth.py --market US_SP500 --dry-run
 
 Env: SUPABASE_URL (or VITE_SUPABASE_URL) and SUPABASE_SERVICE_KEY,
@@ -29,7 +34,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
-from datetime import datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from io import StringIO
 from pathlib import Path
 
@@ -51,6 +56,11 @@ FTSE250_URL = "https://en.wikipedia.org/wiki/FTSE_250_Index"
 # (guards against a half-loaded yfinance day or a broken member list).
 MIN_COVERAGE = 0.8
 MIN_MEMBERS = {"US_SP500": 450, "UK_FTSE350": 300}
+
+# The table holds one rolling year: rows older than this are deleted after
+# every write. MAX_DAYS (about a trading year) keeps a backfill inside it.
+KEEP_DAYS = 365
+MAX_DAYS = 250
 
 # A day counts only once its market has closed (plus a margin for late
 # prints); before that yfinance's "close" for today is an intraday price.
@@ -118,11 +128,19 @@ def ftse350_members() -> list[str]:
 # ── Breadth ─────────────────────────────────────────────────────────────
 
 
-def closes(tickers: list[str]) -> pd.DataFrame:
+def _period(days: int) -> str:
+    """A yfinance period with room for `days` trading days plus the day before."""
+    for most, period in ((10, "15d"), (40, "3mo"), (100, "6mo"), (230, "1y")):
+        if days <= most:
+            return period
+    return "2y"
+
+
+def closes(tickers: list[str], days: int) -> pd.DataFrame:
     """Daily closes, one column per ticker, rows = trading dates (oldest first)."""
     data = yf.download(
         tickers,
-        period="15d",
+        period=_period(days),
         interval="1d",
         auto_adjust=False,
         group_by="column",
@@ -138,7 +156,7 @@ def closes(tickers: list[str]) -> pd.DataFrame:
 
 
 def breadth_rows(market: str, members: list[str], days: int) -> list[dict]:
-    c = closes(members)
+    c = closes(members, days)
     if len(c) < 2:
         log(f"{market}: not enough price history")
         return []
@@ -198,10 +216,10 @@ def supabase_client():
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--market", choices=["US_SP500", "UK_FTSE350"], help="one market only (default: both)")
-    ap.add_argument("--days", type=int, default=1, help="trading days to write, newest first (default 1, max 10)")
-    ap.add_argument("--dry-run", action="store_true", help="print the rows, write nothing")
+    ap.add_argument("--days", type=int, default=1, help=f"trading days to write, newest first (default 1, max {MAX_DAYS})")
+    ap.add_argument("--dry-run", action="store_true", help="print the rows, write nothing, delete nothing")
     args = ap.parse_args()
-    days = max(1, min(10, args.days))
+    days = max(1, min(MAX_DAYS, args.days))
 
     sources = {"US_SP500": sp500_members, "UK_FTSE350": ftse350_members}
     markets = [args.market] if args.market else list(sources)
@@ -224,12 +242,18 @@ def main() -> int:
             log(f"{m}: FAILED — {e}")
 
     if args.dry_run:
-        log(f"dry run: {len(all_rows)} row(s) not written")
-    elif all_rows:
-        supabase_client().table("global_breadth").upsert(all_rows, on_conflict="market,trade_date").execute()
-        log(f"upserted {len(all_rows)} row(s)")
+        log(f"dry run: {len(all_rows)} row(s) not written, nothing deleted")
     else:
-        log("nothing to write")
+        sb = supabase_client()
+        if all_rows:
+            for i in range(0, len(all_rows), 500):
+                sb.table("global_breadth").upsert(all_rows[i : i + 500], on_conflict="market,trade_date").execute()
+            log(f"upserted {len(all_rows)} row(s)")
+        else:
+            log("nothing to write")
+        cutoff = (date.today() - timedelta(days=KEEP_DAYS)).isoformat()
+        sb.table("global_breadth").delete().lt("trade_date", cutoff).execute()
+        log(f"deleted rows dated before {cutoff}")
 
     # Fail the job when a market failed, so the workflow shows it.
     return 1 if failed else 0
