@@ -4,6 +4,7 @@
  * POST { regenerate: true } → calls Claude, saves draft, returns message
  * Env: CLAUDE_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_KEY
  */
+const { requireAdmin } = require('../lib/require-admin.cjs')
 const { BRAND } = require('../../src/brand.js')
 
 const https = require('https')
@@ -301,6 +302,10 @@ Tone: Factual, calm, informative.`
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: HEADERS, body: '' }
+
+  // Admins only: verified Supabase session + profiles.role (netlify/lib/require-admin.cjs).
+  const who = await requireAdmin(event)
+  if (!who.ok) return { statusCode: who.statusCode, headers: HEADERS, body: JSON.stringify({ ok: false, error: who.error }) }
 
   const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/rest\/v1\/?$/, '')
   const serviceKey = process.env.SUPABASE_SERVICE_KEY || ''

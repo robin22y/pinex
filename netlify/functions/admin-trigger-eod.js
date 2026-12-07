@@ -3,10 +3,11 @@
  * Netlify env: GITHUB_DISPATCH_TOKEN (PAT with workflow scope), GITHUB_REPOSITORY=owner/repo
  * Optional: GITHUB_DISPATCH_REF (default main), GITHUB_WORKFLOW_FILE (default daily.yml)
  */
+const { requireAdmin } = require('../lib/require-admin.cjs')
 exports.handler = async (event) => {
   const headers = {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Content-Type': 'application/json',
   }
 
@@ -17,6 +18,10 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers, body: JSON.stringify({ ok: false, error: 'Method not allowed' }) }
   }
+
+  // Admins only: verified Supabase session + profiles.role (netlify/lib/require-admin.cjs).
+  const who = await requireAdmin(event)
+  if (!who.ok) return { statusCode: who.statusCode, headers: headers, body: JSON.stringify({ ok: false, error: who.error }) }
 
   const token = process.env.GITHUB_DISPATCH_TOKEN || process.env.GITHUB_TOKEN
   const repoFull = process.env.GITHUB_REPOSITORY

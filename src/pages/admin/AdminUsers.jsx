@@ -8,6 +8,7 @@ import { ADMIN_EMAIL } from '../../lib/isAdmin'
 import { logAdminAction } from '../../lib/adminLog'
 import { hasSupabaseEnv, supabase } from '../../lib/supabase'
 import { BRAND } from '../../brand.js'
+import { adminFetch } from '../../lib/adminFetch'
 
 const BORDER = 'var(--border-strong)'
 const MUTED = '#94a3b8'
@@ -58,7 +59,7 @@ export default function AdminUsers() {
     try {
       // Fetch real auth users (with email) + usage data in parallel
       const [usersRes, { data: evToday }, { data: evRecent }] = await Promise.all([
-        fetch('/.netlify/functions/admin-list-users').then(r => r.json()).catch(() => ({ ok: false, users: [] })),
+        adminFetch('/.netlify/functions/admin-list-users').then(r => r.json()).catch(() => ({ ok: false, users: [] })),
         hasSupabaseEnv
           ? supabase.from('usage_events').select('user_id,metadata').gte('created_at', startOfUtcDay()).limit(5000)
           : Promise.resolve({ data: [] }),

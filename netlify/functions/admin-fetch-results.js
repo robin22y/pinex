@@ -11,6 +11,7 @@
  * Optional:
  *   GITHUB_DISPATCH_REF (default 'main')
  */
+const { requireAdmin } = require('../lib/require-admin.cjs')
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -29,6 +30,10 @@ exports.handler = async (event) => {
       body: JSON.stringify({ success: false, error: 'Method not allowed' }),
     }
   }
+
+  // Admins only: verified Supabase session + profiles.role (netlify/lib/require-admin.cjs).
+  const who = await requireAdmin(event)
+  if (!who.ok) return { statusCode: who.statusCode, headers: CORS_HEADERS, body: JSON.stringify({ success: false, error: who.error }) }
 
   let body = {}
   try {

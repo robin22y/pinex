@@ -3,6 +3,7 @@
  * Body: { message: string, target: 'channel' | 'all' | 'test', testChatId?: string }
  * Env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID, SUPABASE_URL, SUPABASE_SERVICE_KEY
  */
+const { requireAdmin } = require('../lib/require-admin.cjs')
 const https = require('https')
 
 const HEADERS = {
@@ -81,6 +82,10 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers: HEADERS, body: JSON.stringify({ ok: false, error: 'Method not allowed' }) }
   }
+
+  // Admins only: verified Supabase session + profiles.role (netlify/lib/require-admin.cjs).
+  const who = await requireAdmin(event)
+  if (!who.ok) return { statusCode: who.statusCode, headers: HEADERS, body: JSON.stringify({ ok: false, error: who.error }) }
 
   const token = process.env.TELEGRAM_BOT_TOKEN || ''
   const channelId = (process.env.TELEGRAM_CHANNEL_ID || '').replace(/^t\.me\//, '@').replace(/^https:\/\/t\.me\//, '@')

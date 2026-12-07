@@ -6,6 +6,7 @@ import Skeleton from '../../components/ui/Skeleton'
 import { logAdminAction } from '../../lib/adminLog'
 import { hasSupabaseEnv, supabase } from '../../lib/supabase'
 import { stageBadge } from '../../lib/stageUi'
+import { adminFetch } from '../../lib/adminFetch'
 
 const BORDER = '#1E293B'
 const CARD = '#0f172a'
@@ -37,7 +38,7 @@ const SECTOR_FALLBACK = [
 
 async function postNetlifyFunction(functionName, payload) {
   const root = (import.meta.env.VITE_NETLIFY_FUNCTIONS_URL || '/.netlify/functions').replace(/\/$/, '')
-  const res = await fetch(`${root}/${functionName}`, {
+  const res = await adminFetch(`${root}/${functionName}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

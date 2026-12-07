@@ -3,6 +3,7 @@ import { hasSupabaseEnv, supabase } from '../../lib/supabase'
 
 import Icon from '../../components/ui/Icon'
 import { BRAND } from '../../brand.js'
+import { adminFetch } from '../../lib/adminFetch'
 const C = {
   bg: '#05070A', surface: '#0B0F18', surface2: '#111620',
   border: 'var(--border)', text: 'var(--text-primary)', muted: 'var(--text-muted)',
@@ -55,7 +56,7 @@ const TEMPLATES = [
 ]
 
 async function netlifyFetch(path, options = {}) {
-  const res = await fetch(path, options)
+  const res = await adminFetch(path, options)
   const text = await res.text()
   if (!text) {
     if (res.status === 404) throw new Error('Function not found — run `netlify dev` locally (not `npm run dev`)')
@@ -479,7 +480,7 @@ function AIBroadcastPanel() {
 
   useEffect(() => {
     // Load latest draft on mount
-    fetch('/.netlify/functions/admin-generate-broadcast')
+    adminFetch('/.netlify/functions/admin-generate-broadcast')
       .then(r => r.json())
       .then(data => {
         if (data.ok && data.broadcast) {

@@ -5,6 +5,7 @@ import Skeleton from '../../components/ui/Skeleton'
 import { buildCompanyPatch, formatSupabaseError, normalizeCompanyDescription } from '../../lib/companyPatch'
 import { hasSupabaseEnv, supabase } from '../../lib/supabase'
 import { C } from '../../styles/tokens'
+import { adminFetch } from '../../lib/adminFetch'
 
 const SECTORS = [
   'Auto Ancillary',
@@ -159,7 +160,7 @@ export default function AdminCompanies() {
     }
     let res, json
     try {
-      res = await fetch(`${fnRoot}/admin-add-company`, {
+      res = await adminFetch(`${fnRoot}/admin-add-company`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -197,7 +198,7 @@ export default function AdminCompanies() {
     setAiPreview('')
     try {
       const fnRoot = (import.meta.env.VITE_NETLIFY_FUNCTIONS_URL || '/.netlify/functions').replace(/\/$/, '')
-      const res = await fetch(`${fnRoot}/admin-generate-ai-description`, {
+      const res = await adminFetch(`${fnRoot}/admin-generate-ai-description`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

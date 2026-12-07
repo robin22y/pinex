@@ -6,6 +6,7 @@
  *
  * Env: CLAUDE_API_KEY, GEMINI_API_KEY, SUPABASE_URL (or VITE_SUPABASE_URL), SUPABASE_SERVICE_KEY
  */
+const { requireAdmin } = require('../lib/require-admin.cjs')
 const https = require('https')
 
 const HEADERS = {
@@ -137,6 +138,10 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, headers: HEADERS, body: JSON.stringify({ ok: false, error: 'Method not allowed' }) }
   }
+
+  // Admins only: verified Supabase session + profiles.role (netlify/lib/require-admin.cjs).
+  const who = await requireAdmin(event)
+  if (!who.ok) return { statusCode: who.statusCode, headers: HEADERS, body: JSON.stringify({ ok: false, error: who.error }) }
 
   try {
     const { symbol, name, sector, provider = 'claude' } = JSON.parse(event.body || '{}')
