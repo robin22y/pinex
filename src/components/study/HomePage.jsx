@@ -435,7 +435,6 @@ function Library({ lib, count }) {
     <section className="hp-sec" aria-labelledby="hp-lib-h">
       <div className="hp-lib">
         <div className="hp-lib-body">
-          <p className="hp-eyebrow">{count === 1 ? '1 study' : `${count} studies`}</p>
           <h2 id="hp-lib-h">{lib.title}</h2>
           {hasText(lib.text) && <p>{lib.text}</p>}
           {safeHref(lib.href) && hasText(lib.button_label) && (

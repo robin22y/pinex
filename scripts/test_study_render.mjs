@@ -487,8 +487,8 @@ try {
   hpx('market: US/UK use western digit grouping', big.includes('123,456 / 100,000'))
   hpx('market: latestBreadth keys every market', JSON.stringify(Object.keys(breadthLib.latestBreadth([]))) === JSON.stringify(['US_SP500', 'US_NYSE', 'US_NASDAQ', 'UK_FTSE350']))
   hpx('market: India keeps Indian grouping', mkOf({ ...H.market, advances: 123456 }, []).includes('1,23,456'))
-  // Library with the live count; sectors link to ?sector=.
-  hpx('library: live study count', /hp-lib[\s\S]*?3 studies/.test(hp))
+  // Library shows no study count; sectors link to ?sector=.
+  hpx('library: no study count', !/hp-lib-body[\s\S]*?\d+ stud(y|ies)[\s\S]*?<h2 id="hp-lib-h"/.test(hp))
   const secs = sect(hp, /<ul class="hp-sectors[\s\S]*?<\/ul>/)
   hpx('sectors: ?sector= links + More', /href="\/company\?sector=[a-z0-9-]+"/.test(secs) && secs.includes('href="/company#sectors"'))
   // Updates: site_content title, safe links only.
