@@ -1,5 +1,5 @@
 /** Overview tab: identity, listing, reporting, card/intro text, images. */
-import { ACCOUNTING_OPTIONS, MONTH_OPTIONS, UNIT_OPTIONS } from './config.js'
+import { ACCOUNTING_OPTIONS, CARD_IMAGE_HELP, MONTH_OPTIONS, UNIT_OPTIONS } from './config.js'
 import MediaField from './MediaPicker.jsx'
 import { Field, PlainInput } from './ui.jsx'
 
@@ -50,8 +50,8 @@ const GROUPS = [
 ]
 
 const IMAGES = [
-  ['hero_image_id', 'Hero image'],
-  ['card_image_id', 'Card image', 'Blank = hero image.'],
+  ['hero_image_id', 'Hero image', CARD_IMAGE_HELP],
+  ['card_image_id', 'Card image', `Blank = hero image. ${CARD_IMAGE_HELP}`],
   ['logo_image_id', 'Logo'],
 ]
 
