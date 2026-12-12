@@ -62,7 +62,7 @@
 .study-surface .hp-popular { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .study-surface .hp-popular-t { margin: 0; flex: none; font: 600 12px/1 var(--st-sans); color: var(--mute); }
 .study-surface .hp-popular ul {
-  display: flex; gap: 8px; margin: 0 -20px 0 0; padding: 2px 20px 2px 0; list-style: none; overflow-x: auto; scrollbar-width: none;
+  display: flex; gap: 8px; margin: 0 -20px 0 0; padding: 2px 20px 2px 0; list-style: none; overflow-x: auto; scrollbar-width: none; position: relative;
 }
 .study-surface .hp-popular ul::-webkit-scrollbar { display: none; }
 .study-surface .hp-popular a {
@@ -184,7 +184,7 @@
    peeks in as the overflow hint). */
 .study-surface .hp-sectors {
   display: flex; gap: 10px; margin: 0 -20px; padding: 2px 20px 6px; list-style: none;
-  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none;
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none; position: relative;
 }
 .study-surface .hp-sectors::-webkit-scrollbar { display: none; }
 .study-surface .hp-sectors li { flex: 0 0 auto; scroll-snap-align: start; }

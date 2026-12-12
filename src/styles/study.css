@@ -1093,6 +1093,11 @@
 /* The story in N cards: scroll-snap strip, the next card's edge in view */
 .study-surface .cards { padding-top: 40px; }
 .study-surface .cs { list-style: none; margin: 0 -14px; padding: 4px 14px 16px; display: grid; grid-auto-flow: column; grid-auto-columns: 84%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 14px; overscroll-behavior-x: contain; scrollbar-width: thin; }
+/* Every horizontal scroller is a containing block, like .st-table-wrap:
+   absolutely-positioned children (the cards' .sr-only "Read this part"
+   labels) otherwise escape the scroll box and stretch the page sideways
+   on phones (layout viewport 1500 px, endless horizontal scroll). */
+.study-surface :is(.cs, .tape, .dchips, .hs-row, .px-links) { position: relative; }
 @media (min-width: 640px) { .study-surface .cs { grid-auto-columns: 46%; } }
 @media (min-width: 1024px) { .study-surface .cs { grid-auto-columns: 30%; } }
 @media (prefers-reduced-motion: no-preference) { .study-surface .cs { scroll-behavior: smooth; } }
