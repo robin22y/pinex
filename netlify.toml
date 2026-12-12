@@ -12,6 +12,11 @@
   node_bundler = "esbuild"
   included_files = ["node_modules/ws/**"]
 
+# One site build for any number of study publishes: starts a build ~5 min
+# after the last queued publish (netlify/lib/site-rebuild.cjs).
+[functions."studies-rebuild-scheduled"]
+  schedule = "*/5 * * * *"
+
 [dev]
   command = "npm run dev"
   targetPort = 5173

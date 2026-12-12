@@ -372,6 +372,12 @@ textarea.sa-input { resize: vertical; line-height: 1.5; }
 .sa-i18n-en h3 { font-size: 14px; margin: 0 0 6px; }
 .sa-i18n-local { display: flex; flex-direction: column; gap: 6px; }
 .sa-i18n-text { width: 100%; min-height: 64px; resize: vertical; font-size: 15px; line-height: 1.7; overflow: hidden; }
+.sa-i18n-view { font-size: 15px; line-height: 1.7; color: var(--sa-text); padding: 8px 10px; border: 1px solid var(--sa-border, rgba(255,255,255,0.08)); border-radius: 8px; overflow-wrap: anywhere; }
+.sa-i18n-view p { margin: 0 0 8px; }
+.sa-i18n-view p:last-child { margin-bottom: 0; }
+.sa-i18n-view h3 { font-size: 15px; margin: 0 0 6px; }
+.sa-i18n-empty { margin: 0; padding: 8px 10px; font-style: italic; }
+.sa-i18n-meta .sa-i18n-edit { margin-left: auto; font-size: 13px; }
 .sa-i18n-errors, .sa-i18n-warnings { margin: 0; padding-left: 18px; font-size: 12px; }
 .sa-i18n-errors { color: var(--sa-err); }
 .sa-i18n-warnings { color: var(--sa-warn); }

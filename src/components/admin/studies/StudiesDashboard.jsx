@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { createStudy, duplicateStudy, lastBuildInfo, listFreshness, listStudies, publishAction, updateStudy } from './api.js'
+import { autoBuildAt, createStudy, duplicateStudy, lastBuildInfo, listFreshness, listStudies, pendingRebuildInfo, publishAction, updateStudy } from './api.js'
 import { STATUSES, STATUS_LABELS, activeFlags } from './config.js'
 import { Button, ErrorBox, Field, Notice, Spinner, StatusPill } from './ui.jsx'
 
@@ -24,16 +24,18 @@ export default function StudiesDashboard() {
   const [busy, setBusy] = useState(null)
   const [tick, setTick] = useState(0)
   const [lastBuild, setLastBuild] = useState(null)
+  const [pending, setPending] = useState(null)
   const [noticeKind, setNoticeKind] = useState('ok')
 
   useEffect(() => {
     let live = true
-    Promise.all([listStudies(), listFreshness(), lastBuildInfo()]).then(([s, f, b]) => {
+    Promise.all([listStudies(), listFreshness(), lastBuildInfo(), pendingRebuildInfo()]).then(([s, f, b, p]) => {
       if (!live) return
       setStudies(s.data || [])
       setFresh(new Map((f.data || []).map((r) => [r.study_company_id, r])))
       setLastBuild(b.data)
-      setError([s.error, f.error, b.error].filter(Boolean).join('\n') || null)
+      setPending(p.data)
+      setError([s.error, f.error, b.error, p.error].filter(Boolean).join('\n') || null)
     })
     return () => {
       live = false
@@ -107,12 +109,16 @@ export default function StudiesDashboard() {
     if (r.data?.reason) {
       setNoticeKind('warn')
       setNotice(`Archived. ${r.data.reason}`)
+    } else if (r.data?.pending) {
+      setNoticeKind('ok')
+      setNotice('Archived. The public page is removed with the next site build.')
     }
     reload()
   }
 
   async function rebuild() {
-    if (!window.confirm('Rebuild the public site now? Published study pages are regenerated from the current saved content (about 2 minutes).')) return
+    const what = pending ? `${pending.count} queued change(s) go live in one build` : 'Published study pages are regenerated from the current saved content'
+    if (!window.confirm(`Rebuild the public site now? ${what} (about 2 minutes).`)) return
     setBusy('rebuild')
     const r = await publishAction('rebuild')
     setBusy(null)
@@ -120,6 +126,7 @@ export default function StudiesDashboard() {
     setNoticeKind(r.data.queued ? 'ok' : 'warn')
     setNotice(r.data.queued ? 'Rebuild started. The live pages update in about 2 minutes.' : r.data.reason)
     if (r.data.built_at) setLastBuild((b) => ({ ...(b || {}), at: r.data.built_at, action: 'rebuild', slug: null }))
+    if (r.data.queued) setPending(null)
   }
 
   return (
@@ -137,7 +144,7 @@ export default function StudiesDashboard() {
             Media library
           </Link>
           <Button onClick={rebuild} disabled={busy === 'rebuild'} title="Regenerate the static study pages from saved content">
-            {busy === 'rebuild' ? 'Starting…' : 'Rebuild site'}
+            {busy === 'rebuild' ? 'Starting…' : pending ? `Rebuild now (${pending.count} waiting)` : 'Rebuild site'}
           </Button>
           <Button variant="primary" onClick={() => setAdding((a) => !a)}>
             + Add study
@@ -176,6 +183,14 @@ export default function StudiesDashboard() {
           : 'not recorded yet'}
         . Content edits to a published study go live after a rebuild.
       </p>
+      {pending && (
+        <p className="sa-help sa-pending">
+          <b>{pending.count} published change(s) waiting to go live</b> (
+          {[...new Set((pending.changes || []).map((c) => c.slug || (c.action === 'queue' ? 'homepage / translations' : c.action)))].slice(0, 6).join(', ')}
+          ). The site rebuilds once, automatically, around{' '}
+          {autoBuildAt(pending)?.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} (5 minutes after your last publish; checked every 5 minutes). Use “Rebuild now” to send them sooner.
+        </p>
+      )}
       <ErrorBox error={error} onDismiss={() => setError(null)} />
       <Notice kind={noticeKind} onDismiss={() => setNotice(null)}>
         {notice}

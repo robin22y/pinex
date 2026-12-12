@@ -1,31 +1,35 @@
 /**
- * admin-publish-study — publish / unpublish / archive a Company Study and
- * rebuild the static site (Phase 5).
+ * admin-publish-study — publish / unpublish / archive a Company Study, and
+ * queue or start a rebuild of the static site.
  *
- * POST { study_company_id, action: 'publish' | 'unpublish' | 'archive' | 'rebuild' }
+ * POST { study_company_id, action: 'publish' | 'unpublish' | 'archive' | 'queue' | 'rebuild' }
  *   Authorization: Bearer <the admin's Supabase access token>
- *   (study_company_id is optional for 'rebuild' — a site-wide rebuild)
+ *   (study_company_id is optional for 'queue' and 'rebuild')
  *
  * 1. Verifies the caller's Supabase JWT (auth/v1/user), then checks
  *    profiles.role in ('admin','superadmin') with the service key.
  * 2. Applies the status change with the service key
  *    (publish → 'published', unpublish → 'reviewed', archive → 'archived').
- * 3. Debounce: if the build hook fired in the last 3 minutes
- *    (site_content 'system.last_build_hook'), it is NOT fired again and the
- *    response says so ({ queued: false, reason }). Otherwise it POSTs to
- *    NETLIFY_BUILD_HOOK_URL, records the time, and sets
- *    study_companies.last_built_at (needs scripts/sql/studies_v6_publish.sql).
+ * 3. Rebuild (netlify/lib/site-rebuild.cjs):
+ *    publish / unpublish / archive / queue → the change joins the rebuild
+ *      queue; no build starts. studies-rebuild-scheduled starts ONE build
+ *      about 5 minutes after the last queued change, so any number of
+ *      publishes costs one Netlify deploy. Response: { queued: false, pending }.
+ *    rebuild → starts a build now (unless one started in the last minute)
+ *      and clears the queue. Response: { queued: true }.
  *
- * The hook URL never leaves this function. Errors are plain words.
+ * The hook URL never leaves the server. Errors are plain words.
  *
  * Env: SUPABASE_URL (or VITE_SUPABASE_URL), SUPABASE_SERVICE_KEY,
  *      NETLIFY_BUILD_HOOK_URL
  */
 
+const { BUILD_KEY, queueRebuild, readKey, readPending, startBuild } = require('../lib/site-rebuild.cjs')
+
 const HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
-const ACTIONS = { publish: 'published', unpublish: 'reviewed', archive: 'archived', rebuild: null }
-const DEBOUNCE_MS = 3 * 60 * 1000
-const BUILD_KEY = 'system.last_build_hook'
+const ACTIONS = { publish: 'published', unpublish: 'reviewed', archive: 'archived', queue: null, rebuild: null }
+// Guards "Rebuild now" against double clicks only.
+const DEBOUNCE_MS = 60 * 1000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const reply = (statusCode, body) => ({ statusCode, headers: HEADERS, body: JSON.stringify(body) })
@@ -60,8 +64,8 @@ exports.handler = async (event) => {
   }
   const action = String(body.action || '')
   const studyId = body.study_company_id ? String(body.study_company_id) : null
-  if (!(action in ACTIONS)) return fail(400, 'Unknown action. Use publish, unpublish, archive or rebuild.')
-  if (action !== 'rebuild' && !studyId) return fail(400, 'study_company_id is required.')
+  if (!(action in ACTIONS)) return fail(400, 'Unknown action. Use publish, unpublish, archive, queue or rebuild.')
+  if (!['rebuild', 'queue'].includes(action) && !studyId) return fail(400, 'study_company_id is required.')
   if (studyId && !UUID.test(studyId)) return fail(400, 'study_company_id is not a valid id.')
 
   // ── who is calling? ──
@@ -115,54 +119,29 @@ exports.handler = async (event) => {
     return fail(502, "Couldn't reach Supabase to change the status. Nothing was changed.")
   }
 
-  // ── rebuild (debounced) ──
+  // ── rebuild: queue it, or start it now ──
   const now = new Date()
-  const hook = process.env.NETLIFY_BUILD_HOOK_URL || ''
   let queued = false
   let reason = null
-  let lastBuild = null
-  try {
-    const r = await db(`site_content?key=eq.${encodeURIComponent(BUILD_KEY)}&select=value`)
-    if (r.ok) lastBuild = (await r.json())[0]?.value || null
-  } catch {
-    /* treated as "no recent build" */
-  }
-  const lastAt = lastBuild?.at ? new Date(lastBuild.at) : null
-  const ago = lastAt ? now - lastAt : Infinity
+  let pending = null
+  const lastBuild = await readKey(db, BUILD_KEY)
 
-  if (!hook) {
-    reason = 'The status was saved, but NETLIFY_BUILD_HOOK_URL is not set on Netlify, so the live site was not rebuilt.'
-  } else if (ago < DEBOUNCE_MS) {
-    const secs = Math.round(ago / 1000)
-    const wait = Math.ceil((DEBOUNCE_MS - ago) / 1000)
-    reason = `A rebuild was started ${secs < 60 ? `${secs} seconds` : `${Math.round(secs / 60)} minute(s)`} ago, so another was not started. If that build began before this change, use "Rebuild site" in about ${Math.ceil(wait / 60)} minute(s) to include it.`
-  } else {
-    try {
-      const title = encodeURIComponent(`Studies: ${action}${study?.slug ? ` ${study.slug}` : ''}`)
-      const r = await fetch(`${hook}${hook.includes('?') ? '&' : '?'}trigger_title=${title}`, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } })
-      if (!r.ok) {
-        reason = `The status was saved, but Netlify refused the rebuild request (HTTP ${r.status}). Check NETLIFY_BUILD_HOOK_URL.`
-      } else {
-        queued = true
-        const value = { at: now.toISOString(), by: userId, action, study_company_id: studyId, slug: study?.slug || null }
-        const w = await db('site_content?on_conflict=key', {
-          method: 'POST',
-          headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify({ key: BUILD_KEY, value, status: 'published' }),
-        })
-        if (!w.ok) warnings.push(dbError('Recording the build time', w.status, await w.text()))
-        if (studyId) {
-          const u = await db(`study_companies?id=eq.${studyId}`, {
-            method: 'PATCH',
-            headers: { Prefer: 'return=minimal' },
-            body: JSON.stringify({ last_built_at: now.toISOString() }),
-          })
-          if (!u.ok) warnings.push(dbError('Recording last_built_at', u.status, await u.text()))
-        }
-      }
-    } catch {
-      reason = "The status was saved, but Netlify couldn't be reached to start the rebuild. Use \"Rebuild site\" in a minute."
+  if (action === 'rebuild') {
+    const ago = lastBuild?.at ? now - new Date(lastBuild.at) : Infinity
+    if (ago < DEBOUNCE_MS) {
+      reason = `A rebuild was started ${Math.round(ago / 1000)} seconds ago; it includes everything saved before it. Not started again.`
+    } else {
+      const b = await startBuild(db, { title: `Studies: rebuild${study?.slug ? ` ${study.slug}` : ''}`, by: userId, action, slug: study?.slug || null, studyId })
+      queued = b.queued
+      reason = b.reason
+      warnings.push(...b.warnings)
     }
+    if (!queued) pending = await readPending(db)
+  } else {
+    const q = await queueRebuild(db, { action, slug: study?.slug || null, study_company_id: studyId, by: userId })
+    pending = q.pending
+    if (q.error) warnings.push(q.error)
+    if (!process.env.NETLIFY_BUILD_HOOK_URL) warnings.push('NETLIFY_BUILD_HOOK_URL is not set on Netlify, so queued changes will not be built.')
   }
 
   return reply(200, {
@@ -170,6 +149,7 @@ exports.handler = async (event) => {
     action,
     study: study ? { id: study.id, slug: study.slug, name: study.name, status: study.status, published_at: study.published_at, updated_at: study.updated_at, version: study.version } : null,
     queued,
+    pending,
     reason,
     built_at: queued ? now.toISOString() : lastBuild?.at || null,
     page_url: study?.slug ? `/company/${study.slug}` : null,

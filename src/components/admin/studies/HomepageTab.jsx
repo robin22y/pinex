@@ -41,6 +41,7 @@ import {
   discardHomeDraft,
   getMediaByIds,
   loadHomeContent,
+  liveWhenText,
   loadHomePreviewData,
   publishAction,
   publishHomeContent,
@@ -471,16 +472,12 @@ export default function HomepageTab() {
       setError(r.error)
       return
     }
-    const b = await publishAction('rebuild')
+    const b = await publishAction('queue')
     setBusy(null)
     if (b.error) {
-      say('warn', `Published. The rebuild could not be started: ${b.error} Use “Rebuild site” on the Studies page.`)
-    } else if (b.data.queued) {
-      say('ok', 'Published. Rebuild queued — the live homepage updates when the build finishes, usually in a few minutes.')
-    } else if (/ago/.test(b.data.reason || '')) {
-      say('ok', `Published. A rebuild ran less than 3 minutes ago — it will include this if it started after now. ${b.data.reason}`)
+      say('warn', `Published. Queueing the site build failed: ${b.error} Use “Rebuild now” on the Studies page.`)
     } else {
-      say('warn', `Published. ${String(b.data.reason || 'The site was not rebuilt.').replace(/^The status was saved, but /, 'But ')}`)
+      say('ok', `Published. ${liveWhenText(b.data.pending, 'The live homepage updates')}`)
     }
   }
 
