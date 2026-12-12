@@ -86,14 +86,14 @@ function Diff({ from, to }) {
 // Read-only by default: the translation shows as text with one "Edit" link.
 // The editor (Save / Save & mark reviewed / Cancel) opens only on demand, and
 // stays open while the row has unsaved changes.
-function Row({ s, value, edited, lang, font, banned, glossary, busy, onEdit, onSave, onReview, onRevert }) {
+function Row({ s, value, edited, lang, font, banned, glossary, companyName, busy, onEdit, onSave, onReview, onRevert }) {
   const [showDiff, setShowDiff] = useState(false)
   const [open, setOpen] = useState(false)
   const { unit, row, state } = s
   const isStory = storyIndex(unit.field) !== null
   const v = value ?? ''
   const editing = open || edited
-  const check = useMemo(() => (v.trim() ? validateTranslation(unit.text, v, { banned, glossary, lang }) : { errors: [], warnings: [] }), [unit.text, v, banned, glossary, lang])
+  const check = useMemo(() => (v.trim() ? validateTranslation(unit.text, v, { banned, glossary, lang, companyName }) : { errors: [], warnings: [] }), [unit.text, v, banned, glossary, lang, companyName])
   const shownState = edited ? 'edited' : state
   const close = () => {
     onRevert()
@@ -297,6 +297,7 @@ export default function TranslationsTab({ studyId, study }) {
   const langInfo = langs?.find((l) => l.code === lang)
   const font = langInfo?.font || 'Noto Sans Malayalam'
   const company = study.company
+  const companyName = company?.name || ''
 
   const counts = useMemo(() => {
     const c = Object.fromEntries(STATES.map((s) => [s, 0]))
@@ -357,17 +358,17 @@ export default function TranslationsTab({ studyId, study }) {
           s.row?.id &&
           String(s.row.text_value || '').trim() &&
           !edits[unitKey(s.unit)] &&
-          !validateTranslation(s.unit.text, s.row.text_value, { banned, glossary, lang }).errors.length &&
+          !validateTranslation(s.unit.text, s.row.text_value, { banned, glossary, lang, companyName }).errors.length &&
           !localBannedHits([[s.unit.title, s.row.text_value]], banned).length,
       ),
-    [states, edits, banned, glossary, lang],
+    [states, edits, banned, glossary, lang, companyName],
   )
   const draftCount = (states || []).filter((s) => s.state === 'ai_draft' || s.state === 'draft').length
 
   async function approveAll() {
     const go = approvable
     if (!go.length) return
-    const warned = go.filter((s) => validateTranslation(s.unit.text, s.row.text_value, { banned, glossary, lang }).warnings.length).length
+    const warned = go.filter((s) => validateTranslation(s.unit.text, s.row.text_value, { banned, glossary, lang, companyName }).warnings.length).length
     const held = draftCount - go.length
     const msg =
       `Mark ${go.length} draft translation(s) reviewed?` +
@@ -402,7 +403,7 @@ export default function TranslationsTab({ studyId, study }) {
   async function publishReviewed() {
     const ready = (states || []).filter((s) => s.state === 'reviewed' && !edits[unitKey(s.unit)])
     const blocked = ready.filter(
-      (s) => validateTranslation(s.unit.text, s.row.text_value, { banned, glossary, lang }).errors.length || localBannedHits([[s.unit.title, s.row.text_value]], banned).length,
+      (s) => validateTranslation(s.unit.text, s.row.text_value, { banned, glossary, lang, companyName }).errors.length || localBannedHits([[s.unit.title, s.row.text_value]], banned).length,
     )
     const go = ready.filter((s) => !blocked.includes(s))
     if (!go.length) {
@@ -553,6 +554,7 @@ export default function TranslationsTab({ studyId, study }) {
                     font={font}
                     banned={banned}
                     glossary={glossary}
+                    companyName={companyName}
                     busy={busy === key}
                     onEdit={(v) => setEdits((e) => (v === (s.row?.text_value ?? '') ? without(e, key) : { ...e, [key]: v }))}
                     onSave={() => save(s, false)}

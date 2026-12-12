@@ -16,6 +16,7 @@
  */
 
 export const I18N_LANGS = ['ml', 'hi', 'ta']
+const LANG_SCRIPT_NAMES = { ml: 'Malayalam', hi: 'Devanagari', ta: 'Tamil' }
 
 /** Letters of each language's script (for the "looks untranslated" check). */
 export const SCRIPT_RANGES = { ml: [0x0d00, 0x0d7f], hi: [0x0900, 0x097f], ta: [0x0b80, 0x0bff] }
@@ -289,7 +290,17 @@ export function scriptShare(text, lang = 'ml') {
  *   opts.lang      target language (script check), default 'ml'
  * → { errors: [string], warnings: [string] }
  */
-export function validateTranslation(en, local, { banned = [], glossary = [], lang = 'ml' } = {}) {
+/**
+ * The company name as it is written in the studies, without the legal suffix
+ * ("Tata Elxsi Ltd" → "Tata Elxsi"). Translations keep it in English letters.
+ */
+export function companyShortName(name) {
+  let n = String(name ?? '').trim()
+  for (let i = 0; i < 2; i++) n = n.replace(/[\s,]+(ltd\.?|limited|pvt\.?|private|inc\.?|incorporated|corp\.?|corporation|plc|llp|co\.?|company)$/i, '').trim()
+  return n || String(name ?? '').trim()
+}
+
+export function validateTranslation(en, local, { banned = [], glossary = [], lang = 'ml', companyName = '' } = {}) {
   const errors = []
   const warnings = []
   const E = String(en ?? '')
@@ -318,6 +329,12 @@ export function validateTranslation(en, local, { banned = [], glossary = [], lan
   const setE = new Set(nE)
   const lostNums = [...new Set(nE)].filter((n) => !setL.has(n))
   if (lostNums.length) errors.push(`Number${lostNums.length === 1 ? '' : 's'} missing: ${lostNums.join(', ')}`)
+
+  // The company name stays in English letters (never transliterated).
+  const short = companyShortName(companyName)
+  if (short && new RegExp(`(^|[^\\p{L}])${esc(short)}`, 'iu').test(E) && !L.toLowerCase().includes(short.toLowerCase())) {
+    errors.push(`Keep the company name in English: write “${short}”, not a ${LANG_SCRIPT_NAMES[lang] || 'local'}-script spelling.`)
+  }
 
   const bannedHits = (banned || []).filter((w) => hasText(w) && L.includes(w.trim()))
   if (bannedHits.length) errors.push(`Not allowed: ${bannedHits.join(', ')}`)

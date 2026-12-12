@@ -31,7 +31,7 @@
  *      CLAUDE_API_KEY and/or GEMINI_API_KEY, TRANSLATE_MODEL (when there is
  *      no ai_config row)
  */
-import { I18N_LANGS, classify, englishUnits, storyIndex, unitKey } from '../../src/components/study/i18n.js'
+import { I18N_LANGS, classify, companyShortName, englishUnits, storyIndex, unitKey } from '../../src/components/study/i18n.js'
 import { BRAND } from '../../src/brand.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -43,6 +43,8 @@ const SYSTEM_PROMPTS = {
   ml: `You translate company research studies from English into Malayalam.
 
 Translate into clear, modern Malayalam for readers in Kerala, the Gulf and the UK.
+Write the way Malayala Manorama writes its business and news pages: natural, flowing, everyday newspaper Malayalam that a general reader follows easily. Not literary or Sanskrit-heavy, not stiff officialese.
+Do NOT translate word by word. Read each sentence or paragraph, understand the whole idea, then write it the way a Malayalam journalist would say it: natural Malayalam word order and sentence structure, splitting or joining sentences where that reads better. Keep every fact, number and name; add nothing and drop nothing.
 Use a plain, neutral, factual tone, the same as the English. Never add advice, opinions or recommendations.
 
 Keep exactly as written:
@@ -64,6 +66,8 @@ Return only JSON: an object with exactly the same keys, each value the translati
 }
 const genericPrompt = (name) =>
   SYSTEM_PROMPTS.ml.replace('from English into Malayalam', `from English into ${name}`).replace('Translate into clear, modern Malayalam for readers in Kerala, the Gulf and the UK.', `Translate into clear, modern ${name}.`).replace('the way Kerala readers use them', 'the way local readers use them')
+    .replace(/Write the way Malayala Manorama writes[^\n]*\n/, 'Write natural, flowing, everyday newspaper language that a general reader follows easily.\n')
+    .replace('the way a Malayalam journalist would say it: natural Malayalam word order', `the way a ${name} journalist would say it: natural ${name} word order`)
 
 function glossaryText(glossary) {
   const keep = glossary.filter((g) => g.keep_english).map((g) => g.term_en)
@@ -153,8 +157,12 @@ async function pickProvider(db) {
  * The translation core, also used by scripts/translate_dry_run.mjs.
  * units: [{ key, text }] → { [key]: translation }. Retries once.
  */
-export async function translateBatch({ provider, model }, lang, glossary, units) {
-  const system = `${SYSTEM_PROMPTS[lang] || genericPrompt(LANG_NAMES[lang] || lang)}\n\n${glossaryText(glossary)}`
+export async function translateBatch({ provider, model }, lang, glossary, units, { companyName = '' } = {}) {
+  const short = companyShortName(companyName)
+  const nameRule = short
+    ? `The company is "${companyName}". Always write its name exactly as "${short}" in English (Latin) letters, every time it appears, including in headings and titles. Never translate it or spell it in ${LANG_NAMES[lang] || 'local'} script.`
+    : ''
+  const system = [SYSTEM_PROMPTS[lang] || genericPrompt(LANG_NAMES[lang] || lang), nameRule, glossaryText(glossary)].filter(Boolean).join('\n\n')
   const user = JSON.stringify(Object.fromEntries(units.map((u) => [u.key, u.text])), null, 1)
   const call = provider === 'claude' ? callClaude : callGemini
   let last
@@ -319,7 +327,7 @@ export const handler = async (event) => {
     for (const group of batches(picked)) {
       const units = group.map((s) => ({ key: unitKey(s.unit), text: s.unit.text }))
       try {
-        const out = await translateBatch(ai, lang, glossary, units)
+        const out = await translateBatch(ai, lang, glossary, units, { companyName: company.name })
         const upserts = group
           .filter((s) => typeof out[unitKey(s.unit)] === 'string' && out[unitKey(s.unit)].trim())
           .map((s) => ({

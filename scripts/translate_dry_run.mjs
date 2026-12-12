@@ -71,10 +71,10 @@ console.log(`Dry run — ${company.name} (${slug}), ${lang}, ${provider} ${model
 const rows = []
 for (const group of batches(chosen)) {
   const t0 = Date.now()
-  const res = await translateBatch({ provider, model }, lang, glossary, group.map((s) => ({ key: unitKey(s.unit), text: s.unit.text })))
+  const res = await translateBatch({ provider, model }, lang, glossary, group.map((s) => ({ key: unitKey(s.unit), text: s.unit.text })), { companyName: company.name })
   for (const s of group) {
     const text = String(res[unitKey(s.unit)] || '').trim()
-    const check = validateTranslation(s.unit.text, text, { banned, glossary, lang })
+    const check = validateTranslation(s.unit.text, text, { banned, glossary, lang, companyName: company.name })
     rows.push({
       study_company_id: company.id,
       lang,
