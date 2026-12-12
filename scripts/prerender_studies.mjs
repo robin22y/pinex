@@ -351,13 +351,15 @@ async function all(table, params = {}) {
  * not been run) reads as empty with a warning instead of failing the build.
  * Used for study_kpis_latest (studies_v7_kpis.sql), study_chart_settings
  * (studies_v8_charts.sql), study_dials (studies_v9_dials.sql) and the
- * home_whats_new view (studies_v4_site_content.sql).
+ * home_whats_new view (studies_v4_site_content.sql) and the
+ * home_whats_new_all view (studies_v11_whats_new_per_company.sql).
  */
 const MIGRATION_FOR = {
   study_kpis_latest: ['studies_v7_kpis.sql', 'Key metrics are skipped'],
   study_chart_settings: ['studies_v8_charts.sql', 'Charts use their default titles'],
   study_dials: ['studies_v9_dials.sql', 'Dials are generated from the data'],
   home_whats_new: ['studies_v4_site_content.sql', "The homepage What's new list is skipped"],
+  home_whats_new_all: ['studies_v11_whats_new_per_company.sql', "/company/updates lists only the homepage What's new rows"],
   study_translations: ['studies_v10_i18n.sql', 'No translated pages are built'],
   global_breadth: ['global_breadth.sql', 'The US and UK Market Overview panels are hidden'],
 }
@@ -411,7 +413,7 @@ async function loadLive(withMediaBase) {
   const entries = await Promise.all(Object.entries(tables).map(async ([k, [t, p, load = all]]) => [k, groupBy((await load(t, p)).filter((r) => ids.has(r.study_company_id)), 'study_company_id')]))
   const child = Object.fromEntries(entries)
 
-  const [mediaRows, seriesRows, links, siteRows, whatsNew, translations, marketRows, breadthRows] = await Promise.all([
+  const [mediaRows, seriesRows, links, siteRows, whatsNew, whatsNewAll, translations, marketRows, breadthRows] = await Promise.all([
     all('study_media'),
     all('study_series', { is_active: 'eq.true', order: 'sort_order,id' }),
     all('study_company_series', { order: 'series_id' }),
@@ -426,8 +428,11 @@ async function loadLive(withMediaBase) {
         ],
       }),
     }),
-    // Homepage "What's new": newest first, 8 rows (one page, so rest() not all()).
-    allIfExists('home_whats_new', { select: '*', order: 'date.desc.nullslast,id', limit: '8' }, rest),
+    // Homepage "What's new": the view already keeps the newest item per
+    // company (max 5, studies_v11); newest first (one page, so rest() not all()).
+    allIfExists('home_whats_new', { select: '*', order: 'date.desc.nullslast,id', limit: '5' }, rest),
+    // Full list for /company/updates: every item, newest first, capped at 100.
+    allIfExists('home_whats_new_all', { select: 'kind,id,title,date,study_slug,study_name,icon_key,link_href', order: 'sort_ts.desc.nullslast,id', limit: '100' }, rest),
     // Published translations only (RLS returns published rows of public studies).
     allIfExists('study_translations', { status: 'eq.published' }),
     // Homepage Market Overview: the latest market_internals row. Figures are
@@ -476,7 +481,7 @@ async function loadLive(withMediaBase) {
   const counts = new Map()
   for (const l of links) if (ids.has(l.study_company_id)) counts.set(l.series_id, (counts.get(l.series_id) || 0) + 1)
   const series = seriesRows.map((s) => ({ ...s, image: m(s.image_id), study_count: counts.get(s.id) || 0 })).filter((s) => s.study_count > 0)
-  return { studies, series, site, whatsNew, market: marketRows[0] || null, breadth: latestBreadth(breadthRows), translations: translations.filter((r) => ids.has(r.study_company_id)) }
+  return { studies, series, site, whatsNew, whatsNewAll, market: marketRows[0] || null, breadth: latestBreadth(breadthRows), translations: translations.filter((r) => ids.has(r.study_company_id)) }
 }
 
 // ── Data: fixtures (local test) ───────────────────────────────────────
@@ -540,6 +545,7 @@ async function loadFixtures(server) {
       ...fx.sampleI18nSite,
     },
     whatsNew: fx.sampleHome.whatsNew,
+    whatsNewAll: fx.sampleHome.whatsNew,
     market: fx.sampleHome.market || null,
     breadth: latestBreadth(fx.sampleHome.breadth || []),
     // One study fully translated, one partly (its /ml page must be skipped).
@@ -641,7 +647,7 @@ try {
     }
     throw Object.assign(new Error('data'), { handled: true })
   }
-  const { studies, series, site, whatsNew = [], market = null, breadth = latestBreadth([]) } = data
+  const { studies, series, site, whatsNew = [], whatsNewAll = [], market = null, breadth = latestBreadth([]) } = data
   SITE_NAV = Array.isArray(site['site.nav']) ? site['site.nav'] : []
   const labels = site['site.labels'] || undefined
   const sectionTitles = site['study.sections'] || undefined
@@ -899,6 +905,48 @@ try {
   writeFileSync(resolve(OUT, 'company/index.html'), dirPage, 'utf8')
   sizes.push(['company/index.html', Buffer.byteLength(dirPage)])
   sitemap.unshift({ loc: `${SITE}/company`, lastmod: newestUpdated.slice(0, 10) || null, changefreq: 'weekly', priority: '0.7' })
+
+  // ── full "What's new" list (/company/updates) ──
+  // The homepage section's "View all" link points here. Before
+  // studies_v11 is applied, home_whats_new_all is missing, so the page
+  // lists the homepage rows instead of 404ing.
+  if (studies.some((s) => s.company?.slug === 'updates')) {
+    warn("a study uses the slug 'updates', so /company/updates (the full What's new list) is not built")
+  } else {
+    const wnSec = C.homeSections(site['home.sections']).sec.whats_new
+    const wnTitle = wnSec.title || "What's new"
+    const wnRows = whatsNewAll.length ? whatsNewAll : whatsNew
+    const wnBody = renderToStaticMarkup(
+      createElement(
+        C.StudyLayout,
+        { lang: 'en' },
+        createElement(
+          'div',
+          { className: 'px-page' },
+          createElement('h1', null, wnTitle),
+          createElement('p', { className: 'px-intro' }, 'Results notes, developments and site updates across all company studies, newest first.'),
+          wnRows.length
+            ? createElement(C.WhatsNewList, { items: wnRows, labels })
+            : createElement('p', { className: 'px-intro' }, 'Nothing here yet.'),
+          createElement('p', { className: 'px-intro' }, createElement('a', { href: '/company' }, 'See all company studies')),
+        ),
+      ),
+    )
+    const wnPage = documentHtml({
+      title: `${wnTitle} | ${BRAND.name}`,
+      description: clip(`${wnTitle}: the latest results notes, developments and updates from ${BRAND.name} company studies.`),
+      canonical: `${SITE}/company/updates`,
+      fontsHead: fonts.head,
+      css,
+      barOpts: { current: true },
+      og: { type: 'website', title: wnTitle },
+      body: wnBody,
+    })
+    mkdirSync(resolve(OUT, 'company', 'updates'), { recursive: true })
+    writeFileSync(resolve(OUT, 'company/updates/index.html'), wnPage, 'utf8')
+    sizes.push(['company/updates/index.html', Buffer.byteLength(wnPage)])
+    sitemap.push({ loc: `${SITE}/company/updates`, lastmod: String(wnRows[0]?.date || '').slice(0, 10) || null, changefreq: 'daily', priority: '0.5' })
+  }
 
   // ── homepage (served at "/" by a netlify.toml rewrite) ──
   // Copy comes from site_content; these defaults only cover keys that are

@@ -681,7 +681,7 @@ export async function loadHomePreviewData() {
   const [ser, links, wn, mk, gb] = await Promise.all([
     wrap('Loading series', supabase.from('study_series').select('*').eq('is_active', true).order('sort_order')),
     wrap('Loading series links', supabase.from('study_company_series').select('series_id, study_company_id')),
-    wrap("Loading what's new", supabase.from('home_whats_new').select('*').order('date', { ascending: false, nullsFirst: false }).limit(8)),
+    wrap("Loading what's new", supabase.from('home_whats_new').select('*').order('date', { ascending: false, nullsFirst: false }).limit(5)),
     // Market Overview preview: the same latest row the prerender reads.
     // Optional: an error just hides the section in the preview.
     wrap(
