@@ -468,7 +468,7 @@ try {
   hpx('market: UK heading and its own date', uk.includes('United Kingdom · FTSE 350 members') && uk.includes('163 / 169') && /dateTime="2026-12-04"/i.test(uk))
   hpx('market: UK unchanged and ratio to 2 decimals', uk.includes('>Unchanged<') && uk.includes('>18<') && uk.includes('Advance/decline ratio') && uk.includes('>0.96<'))
   hpx('market: no up/down colours on US/UK', !/is-up|hp-chg|class="u"|class="d"/.test(us + uk))
-  hpx('market: footnote under US and UK only', us.includes('NYSE and Nasdaq figures count common stocks only') && uk.includes('A stock advances when it closes above') && !panelOf(both, 'in').includes('A stock advances'))
+  hpx('market: footnote under US and UK only, each its own', us.includes('NYSE and Nasdaq figures count common stocks only') && uk.includes('Covers current FTSE 350 constituents only.') && !uk.includes('NYSE and Nasdaq') && !panelOf(both, 'in').includes('A stock advances'))
   const spOnly = mkOf(H.market, H.breadth.filter((r) => r.market === 'US_SP500'))
   hpx('market: S&P 500 row only → India + US with one row, no UK', /hp-markets n2/.test(spOnly) && spOnly.includes('S&amp;P 500 members') && !spOnly.includes('NYSE common stocks') && !spOnly.includes('Nasdaq common stocks') && !spOnly.includes('hp-mk-uk'))
   const mixed = panelOf(mkOf(H.market, H.breadth.map((r) => (r.market === 'US_NYSE' ? { ...r, trade_date: '2026-12-04' } : r))), 'us')
