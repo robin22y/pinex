@@ -46,6 +46,7 @@ import {
   publishHomeContent,
   saveHomeDraft,
 } from './api.js'
+import { CARD_IMAGE_HELP } from './config.js'
 import { blockedHits } from './contentCheck.js'
 import MediaField from './MediaPicker.jsx'
 import SiteTextSection from './SiteTextSection.jsx'
@@ -802,7 +803,7 @@ export default function HomepageTab() {
             <Field label="Intro override" help="Leave empty to use the study's hook.">
               <textarea className="sa-input" rows={3} value={hero.intro_override} onChange={(e) => set('home.hero', { intro_override: e.target.value })} />
             </Field>
-            <Field label="Image" help="Leave empty to use the study's hero image (or a data tile when it has none).">
+            <Field label="Image" help={`Leave empty to use the study's hero image (or a data tile when it has none). ${CARD_IMAGE_HELP}`}>
               <MediaField value={hero.image_id} onChange={(id) => set('home.hero', { image_id: id })} />
             </Field>
           </Panel>
