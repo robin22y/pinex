@@ -1,0 +1,21 @@
+/*
+ * study-translate.css — added by the prerender to English study pages only
+ * (with study-i18n.css, for the Malayalam font): the "മലയാളം / EN" Google
+ * Translate toggle (src/components/study/translate.js) and the rules that
+ * hide Google Translate's banner bar, tooltip and highlight. html.gtx-on is
+ * set by translate.js while the page is in Malayalam.
+ */
+/* ── "മലയാളം / EN" in-browser translation toggle (English study pages) ── */
+.study-surface .bar .gtx { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font: 500 13px/1.4 var(--st-sans); color: var(--mute); }
+.study-surface .bar .gtx[hidden], .study-surface .bar .gtx #gtx-el { display: none; }
+.study-surface .bar .gtx button { font: inherit; color: var(--ink); background: none; border: 0; padding: 6px 4px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.study-surface .bar .gtx button[lang='ml'] { font-family: 'Noto Sans Malayalam', 'Inter Variable', system-ui, sans-serif; }
+.study-surface .bar .gtx button:hover { color: var(--amb); }
+.study-surface .bar .gtx button:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .bar .gtx button[aria-pressed='true'] { color: var(--amb); text-decoration: none; cursor: default; }
+
+/* Google Translate: no banner bar, no hover tooltip or highlight, no page shift. */
+body > .skiptranslate, iframe.skiptranslate, .goog-te-banner-frame, #goog-gt-tt, .goog-te-balloon-frame, .goog-te-spinner-pos,
+.VIpgJd-ZVi9od-ORHb-OEVmcd, .VIpgJd-ZVi9od-aZ2wEe-wOHMyf, .VIpgJd-ZVi9od-l4eHX-hSRGPd, .VIpgJd-yAWNEb-L7lbkb { display: none !important; }
+html.gtx-on body { top: 0 !important; }
+html.gtx-on .goog-text-highlight, html.gtx-on font { background: none !important; box-shadow: none !important; }

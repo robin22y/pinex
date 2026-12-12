@@ -48,6 +48,28 @@ export function LangSwitch({ links }) {
   )
 }
 
+/**
+ * "മലയാളം / EN" on English study pages: in-browser Google translation
+ * (translate.js, TRANSLATE_JS). Rendered hidden; the script shows it, so
+ * with JS off there is no dead control. keep: names kept in English (the
+ * company's name and ticker) on top of the numbers and financial terms.
+ */
+export function TranslateToggle({ keep }) {
+  const k = (keep || []).filter(hasText)
+  return (
+    <span className="gtx notranslate" translate="no" role="group" aria-label={t('language')} data-keep={k.join('|')} hidden>
+      <button type="button" data-gtx="ml" lang="ml" aria-pressed="false" title="Read this page in Malayalam (Google Translate)">
+        മലയാളം
+      </button>
+      <span aria-hidden="true">/</span>
+      <button type="button" data-gtx="en" lang="en" aria-pressed="true" title="English">
+        EN
+      </button>
+      <span id="gtx-el" hidden />
+    </span>
+  )
+}
+
 /** The notice under the header bar on a translated page (plain text). */
 export function LangNotice({ text }) {
   if (!hasText(text)) return null

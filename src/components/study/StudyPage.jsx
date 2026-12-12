@@ -26,6 +26,9 @@
  *   languages      [{ lang, name, href, current }] — the switcher (only
  *                  when another language version exists)
  *   notice         text under the header bar on a translated page
+ *   translate      { keep: [names] } — English page: the "മലയാളം / EN"
+ *                  in-browser translation toggle (translate.js) instead of
+ *                  the switcher
  *
  * The inline script (progressive enhancement: card counter and arrows,
  * Open all, opening chapters from links and the URL hash, tooltips) is
@@ -33,7 +36,7 @@
  */
 import { DEFAULT_SECTION_TITLES, numberSources, readingMinutes, sourceRows } from './data.js'
 import StudyLayout from './StudyLayout.jsx'
-import { DataGrid, LangNotice, LangSwitch, TermBar, TermHead } from './Terminal.jsx'
+import { DataGrid, LangNotice, LangSwitch, TermBar, TermHead, TranslateToggle } from './Terminal.jsx'
 import { FullStory, Glance, StoryCards } from './Visual.jsx'
 import { terminalModel } from './charts/page.js'
 import FoundersSection from './Founders.jsx'
@@ -47,7 +50,7 @@ import CentralQuestion from './CentralQuestion.jsx'
 import SourcesList from './SourcesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
 
-export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice }) {
+export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice, translate }) {
   const s = study || {}
   const c = s.company || {}
   const numbered = numberSources(s.sources)
@@ -62,7 +65,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
 
   return (
     <StudyLayout lang={lang}>
-      <TermBar company={c} study={s} switcher={<LangSwitch links={languages} />} />
+      <TermBar company={c} study={s} switcher={translate ? <TranslateToggle keep={translate.keep} /> : <LangSwitch links={languages} />} />
       <LangNotice text={notice} />
       <TermHead company={c} tape={m.tape} />
       <Glance company={c} dials={m.dials} ctx={ctx} />

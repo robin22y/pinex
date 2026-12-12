@@ -14,7 +14,9 @@
 //
 // Translations never break or change English output: a translated page
 // that throws is a WARNING and is skipped. English pages change only when
-// a translation exists (hreflang links + the language switcher).
+// a translation exists (hreflang links + the language switcher), except
+// that every English study page carries the "മലയാളം / EN" in-browser
+// Google Translate toggle (src/components/study/translate.js).
 //
 // Pages are plain HTML: study.css and the web-font CSS are inlined, no React
 // or supabase-js is shipped. Rendering reuses src/components/study/* through
@@ -691,6 +693,7 @@ try {
   // problem is a WARNING and that page is skipped; English is unaffected.
   const enLabels = C.resolveLabels(site, 'en')
   const i18nCss = minifyCss(readFileSync(resolve(ROOT, 'src/styles/study-i18n.css'), 'utf8'))
+  const translateCss = minifyCss(readFileSync(resolve(ROOT, 'src/styles/study-translate.css'), 'utf8'))
   const langs = (Array.isArray(site['i18n.languages']) ? site['i18n.languages'] : []).filter((l) => l?.enabled && C.i18n.I18N_LANGS.includes(l?.code))
   const trByStudy = groupBy(data.translations || [], 'study_company_id')
   const builtLang = new Map() // lang code → Set of slugs with a translated page
@@ -798,8 +801,12 @@ try {
     const slug = c.slug
     let html
     try {
-      const sw = enSwitch((pre) => `${pre}/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
-      html = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw })))
+      // Malayalam: the in-browser Google Translate toggle (translate.js),
+      // shown on every study whether or not a static /ml page exists. The
+      // company's name and ticker stay in English.
+      const shortName = has(c.name) ? c.name.replace(/[\s,]+(?:Ltd\.?|Limited|Pvt\.?\s*Ltd\.?|Private Limited|Inc\.?|Corp\.?|Corporation|plc|PLC)$/i, '') : null
+      const translate = { keep: [c.name, shortName, c.ticker] }
+      html = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { study: s, labels, sectionTitles, disclaimer, lang: 'en', translate })))
     } catch (e) {
       fatal.push(`${slug || c.id}: render threw — ${e?.stack || e}`)
       continue
@@ -819,9 +826,10 @@ try {
       canonical,
       alternates,
       fontsHead: fonts.head,
-      css: alternates ? css + i18nCss : css,
-      // Dials, drawers, chips and tooltips (charts/terminal.js).
-      script: /class="(dial|chip|pnl|cs|chap|fs-all|st-section scard)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null,
+      css: css + i18nCss + translateCss,
+      // Dials, drawers, chips and tooltips (charts/terminal.js), then the
+      // Malayalam toggle (translate.js).
+      script: [/class="(dial|chip|pnl|cs|chap|fs-all|st-section scard)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null, C.TRANSLATE_JS].filter(Boolean).join(';'),
       progress: true,
       barOpts: { current: true },
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
