@@ -166,7 +166,7 @@ function Legend({ items }) {
 
 export function Tape({ m }) {
   return (
-    <div className="tape notranslate" translate="no" role="list" aria-label="Key figures">
+    <div className="tape" role="list" aria-label="Key figures">
       {m.items.map((t) => (
         <span key={t.code} role="listitem">
           <b>{t.code}</b>

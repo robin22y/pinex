@@ -14,7 +14,7 @@
  *    periods, the company's name and ticker and financial terms (ROCE, ROE,
  *    EBITDA, receivables …) are wrapped in
  *    <span class="notranslate" translate="no"> so they stay in English.
- *    Charts (SVG) are marked the same way. The English DOM is untouched
+ *    Charts (SVG) and the site wordmark are marked the same way. The English DOM is untouched
  *    until the reader asks for Malayalam.
  *  · EN clears the cookie and reloads, which restores the original page.
  *  · Google's banner bar, tooltip and highlight are hidden by
@@ -57,7 +57,7 @@ var RE=new RegExp('(?:'+(KEEP.length?KEEP.join('|')+'|':'')+'\\\\b(?:'+${JSON.st
 function on(){return /(?:^|;\\s*)googtrans=\\/en\\/ml(?:;|$)/.test(d.cookie)}
 function nt(e){e.classList.add('notranslate');e.setAttribute('translate','no')}
 function mark(){if(S.getAttribute('data-gtx'))return;S.setAttribute('data-gtx','1');
-Array.prototype.forEach.call(S.querySelectorAll('svg,.code,.tape,code,pre,kbd'),nt);
+Array.prototype.forEach.call(S.querySelectorAll('svg,.code,.tape,code,pre,kbd'),nt);Array.prototype.forEach.call(d.querySelectorAll('.px-mark'),nt);
 var w=d.createTreeWalker(S,4,null),n,A=[],L=[];while((n=w.nextNode())){n.gtxI=A.length;A.push(n);var p=n.parentElement;if(!p||!/\\S/.test(n.nodeValue)||p.closest('.notranslate,[translate="no"],script,style,svg,noscript'))continue;L.push(n)}
 function near(i,k){for(var j=i+k;j>=0&&j<A.length;j+=k){var v=A[j].nodeValue;if(v)return k<0?v.charAt(v.length-1):v.charAt(0)}return''}
 L.forEach(function(t){var s=t.nodeValue,i=0,m,f=null;RE.lastIndex=0;while((m=RE.exec(s))){if(!m[0]){RE.lastIndex++;continue}if(!/[\\w₹$€£%]/.test(m[0]))continue;

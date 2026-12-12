@@ -99,14 +99,10 @@ export function TermBar({ company, study, switcher }) {
   return (
     <div className="bar">
       <div className="wrap">
-        {hasText(c.ticker) && (
-          <span className="code notranslate" translate="no">
-            {c.ticker}
-          </span>
-        )}
+        {hasText(c.ticker) && <span className="code">{c.ticker}</span>}
         {facts.map(([k, v]) => (
           <span key={k || 'name'}>
-            {k && <span className="lab">{k}</span>} <span className={k ? 'v' : 'v notranslate'} translate={k ? undefined : 'no'}>{v}</span>
+            {k && <span className="lab">{k}</span>} <span className="v">{v}</span>
           </span>
         ))}
         {switcher}

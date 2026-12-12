@@ -693,6 +693,7 @@ try {
   // problem is a WARNING and that page is skipped; English is unaffected.
   const enLabels = C.resolveLabels(site, 'en')
   const i18nCss = minifyCss(readFileSync(resolve(ROOT, 'src/styles/study-i18n.css'), 'utf8'))
+  const translateCss = minifyCss(readFileSync(resolve(ROOT, 'src/styles/study-translate.css'), 'utf8'))
   const langs = (Array.isArray(site['i18n.languages']) ? site['i18n.languages'] : []).filter((l) => l?.enabled && C.i18n.I18N_LANGS.includes(l?.code))
   const trByStudy = groupBy(data.translations || [], 'study_company_id')
   const builtLang = new Map() // lang code → Set of slugs with a translated page
@@ -825,7 +826,7 @@ try {
       canonical,
       alternates,
       fontsHead: fonts.head,
-      css: css + i18nCss,
+      css: css + i18nCss + translateCss,
       // Dials, drawers, chips and tooltips (charts/terminal.js), then the
       // Malayalam toggle (translate.js).
       script: [/class="(dial|chip|pnl|cs|chap|fs-all|st-section scard)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null, C.TRANSLATE_JS].filter(Boolean).join(';'),
