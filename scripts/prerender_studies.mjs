@@ -7,8 +7,10 @@
 //   dist/company/index.html          directory (newest updated first)
 //   dist/company/404.html            "study not found" (netlify.toml serves it)
 //   dist/<lang>/company/<slug>/      translated study (e.g. /ml/company/<slug>/) —
-//                                    only when every REQUIRED_FOR_PAGE unit has a
-//                                    published, fresh translation (i18n.js)
+//                                    only when every REQUIRED_FOR_PAGE unit (the
+//                                    company text fields) has a published, fresh
+//                                    translation (i18n.js); chapters and other
+//                                    texts without one show in English
 //   dist/<lang>/company/index.html   directory of the translated studies
 //   dist/sitemap.xml                 study URLs appended; existing entries kept
 //

@@ -76,11 +76,12 @@ export const I18N_GROUPS = [
 
 /**
  * Required for a language's page to go live: every non-empty
- * study_companies field plus every story chapter. Every other unit falls
- * back to English one field at a time.
+ * study_companies text field (label, headline, summary, card text …).
+ * Everything else, story chapters included, falls back to English one
+ * field / one chapter at a time when it is missing or stale.
  */
-export const REQUIRED_FOR_PAGE = { study_companies: 'every non-empty field and every story chapter' }
-export const isRequiredUnit = (u) => u?.ref_table === 'study_companies'
+export const REQUIRED_FOR_PAGE = { study_companies: 'every non-empty text field (not the story chapters)' }
+export const isRequiredUnit = (u) => u?.ref_table === 'study_companies' && storyIndex(u.field) === null
 
 export const STATES = ['missing', 'ai_draft', 'draft', 'reviewed', 'published', 'stale']
 export const STATE_LABELS = { missing: 'Missing', ai_draft: 'AI draft', draft: 'Draft', reviewed: 'Reviewed', published: 'Published', stale: 'Stale' }

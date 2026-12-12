@@ -17,8 +17,9 @@
  * Bulk: "AI draft: missing / stale" start admin-translate-study-background
  * and poll its progress every 3 s; "Publish reviewed" publishes every
  * fresh reviewed row, then asks admin-publish-study for a rebuild.
- * The language's page goes live at the next build only when every
- * required unit (company text + every story chapter) is published.
+ * The language's page goes live at the next build once every required
+ * unit (the company text fields) is published; any story chapter or other
+ * text not yet published shows in English on that page.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
@@ -305,6 +306,7 @@ export default function TranslationsTab({ studyId, study }) {
     return c
   }, [states])
   const missingRequired = useMemo(() => (states || []).filter((s) => isRequiredUnit(s.unit) && s.state !== 'published'), [states])
+  const englishChapters = useMemo(() => (states || []).filter((s) => storyIndex(s.unit.field) !== null && s.state !== 'published'), [states])
 
   // ── actions ──
   const rowFor = (s) => ({
@@ -503,7 +505,14 @@ export default function TranslationsTab({ studyId, study }) {
               {missingRequired.length > 8 ? ` and ${missingRequired.length - 8} more` : ''}
             </>
           ) : company.status === 'published' ? (
-            <b>YES</b>
+            <>
+              <b>YES</b>
+              {englishChapters.length > 0 &&
+                ` — ${englishChapters.length} story chapter(s) not published yet show in English: ${englishChapters
+                  .slice(0, 5)
+                  .map((s) => s.unit.title || s.unit.field)
+                  .join(', ')}${englishChapters.length > 5 ? ` and ${englishChapters.length - 5} more` : ''}`}
+            </>
           ) : (
             <>
               <b>NO</b> — the study itself is not published
