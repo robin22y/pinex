@@ -543,8 +543,15 @@ jobs:
   # calc_streaks runs LAST — depends on last_active_at being written by
   # user activity during the day, so every interactive read above
   # (morning briefs, Telegram DMs, screener refresh) needs to fire first.
+  #
+  # Same always() pattern as `broadcast`: wait for the channel post so
+  # ordering holds, but do NOT require it to succeed. With a plain
+  # `needs: broadcast`, every aborted Telegram post (e.g. its data-
+  # freshness gates) skipped this whole job: from 8 Sep to Dec 2026
+  # no morning briefs, watchlist DMs, is_latest self-heal or streaks ran.
   engagement:
-    needs: broadcast
+    needs: [content, broadcast]
+    if: always() && needs.content.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
