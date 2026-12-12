@@ -72,7 +72,7 @@ def _status_icon(status: str) -> str:
 
 # ── Rate-limit gate for non-linked users ─────────────────────────
 # Anonymous (un-linked) chats get this many data-query calls before
-# the bot stops fulfilling /today /setups /sector /stock and points
+# the bot stops fulfilling /today /sector /stock and points
 # them at /link. Linked chats (profiles.telegram_chat_id matches)
 # bypass the gate entirely. The counter lives in
 # telegram_subscribers.query_count (added in
@@ -298,7 +298,6 @@ async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "/subscribe — get daily market pulse (you're already subscribed!)\n"
         "/unsubscribe — stop notifications\n"
         "/today — see today's notable changes\n"
-        "/setups — today's swing setups (top 10)\n"
         "/sector — sector strength (strongest/improving/weakening)\n"
         "/stock SYMBOL — quick summary of any stock\n"
         "/watchlist — changes in your watchlist (linked users only)\n"
@@ -431,62 +430,13 @@ async def cmd_today(update: Update, _context: ContextTypes.DEFAULT_TYPE) -> None
         await update.message.reply_text("Market data unavailable. Try again soon.")
 
 
-async def cmd_setups(update: Update, _context: ContextTypes.DEFAULT_TYPE) -> None:
-    chat = update.effective_chat
-    if chat and not await _check_and_increment_query_quota(chat.id):
-        await _send_quota_exceeded(update)
-        return
-    today = datetime.now().strftime("%Y-%m-%d")
-    try:
-        # Use INNER JOIN (companies!inner) to skip orphaned swing_conditions rows.
-        # Matches the broadcast query for consistency.
-        s = (
-            supabase.table("swing_conditions")
-            .select(
-                "conditions_met,breakout_52w,stage2_new_this_week,"
-                "companies!inner(symbol)"
-            )
-            .eq("date", today)
-            .gte("conditions_met", 4)
-            .order("conditions_met", desc=True)
-            .limit(10)
-            .execute()
-        )
-        rows = getattr(s, "data", None) or []
-    except Exception as e:
-        print(f"[cmd_setups] Query error: {e}")
-        rows = []
-
-    lines = ["SwingX criteria (criteria met today):"]
-    for r in rows:
-        co = r.get("companies")
-        if isinstance(co, dict):
-            symbol = _safe_text(co.get("symbol"), "?")
-        elif isinstance(co, list) and co:
-            symbol = _safe_text((co[0] or {}).get("symbol"), "?")
-        else:
-            symbol = "?"
-        met = int(r.get("conditions_met") or 0)
-        flag = (
-            "52W breakout" if r.get("breakout_52w")
-            else ("Trend criteria met" if r.get("stage2_new_this_week") else "Setup")
-        )
-        emoji = "🔥" if met >= 5 else "⚡"
-        lines.append(f"{emoji} {symbol} ({met}/5) — {flag}")
-    if len(rows) == 0:
-        lines.append("No stocks meeting 4/4 criteria today.")
-    lines.append("Full details: pinex.in")
-    lines.append("EOD data only · Educational purposes")
-    await update.message.reply_text("\n".join(lines))
-
-
 def _pct_health_icon(pct: float) -> str:
     """Health icon driven by breadth percentage, not the health text label.
 
     The sectors table also carries a `health` string (`strong`/`moderate`/
     `weak`) which can drift out of sync with stage2_pct over time (the
-    label is upserted by calc_swing_conditions but the bucket thresholds
-    are encoded separately there). For the /sector command we surface
+    label is upserted by calc_sector_breadth / update_sectors with their
+    own bucket thresholds). For the /sector command we surface
     the breadth percentage directly to the user, so the icon is driven
     by the same number — guarantees the colour matches what the user
     reads in the next column.
@@ -970,22 +920,6 @@ async def cmd_stock(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     stage_raw = price_row.get("stage")
     phase_label = _stage_to_phase(stage_raw)
 
-    # Latest swing_conditions for criteria and flags
-    swing_res = (
-        supabase.table("swing_conditions")
-        .select(
-            "conditions_met,condition_stage2,breakout_52w,stage2_new_this_week"
-        )
-        .eq("company_id", company_id)
-        .order("date", desc=True)
-        .limit(1)
-        .execute()
-    )
-    swing_row = (getattr(swing_res, "data", None) or [{}])[0]
-    conditions_met = swing_row.get("conditions_met")
-    breakout_52w = bool(swing_row.get("breakout_52w"))
-    stage2_new = bool(swing_row.get("stage2_new_this_week"))
-
     # Stock description (narrative) — optional
     desc_res = (
         supabase.table("stock_descriptions")
@@ -1013,23 +947,7 @@ async def cmd_stock(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         "",
         f"Current State",
         f"{phase_emoji} {phase_label}",
-        "",
-        "What PineX sees",
     ]
-
-    # Bullet points of observed conditions
-    bullets = []
-    if conditions_met is not None:
-        bullets.append(f"{int(conditions_met)} of 4 criteria met")
-    if breakout_52w:
-        bullets.append("52-week high reached")
-    if stage2_new:
-        bullets.append("Trend criteria met this week")
-    if not bullets:
-        bullets.append("Monitoring for criteria")
-
-    for b in bullets:
-        lines.append(f"• {b}")
 
     # Context section with narrative if available
     if narrative:
@@ -1304,7 +1222,7 @@ def main() -> None:
     app.add_handler(CommandHandler("subscribe", cmd_subscribe))
     app.add_handler(CommandHandler("unsubscribe", cmd_unsubscribe))
     app.add_handler(CommandHandler("today", cmd_today))
-    app.add_handler(CommandHandler("setups", cmd_setups))
+    # /setups retired Dec 2026 with the swing score.
     app.add_handler(CommandHandler("sector", cmd_sector))
     app.add_handler(CommandHandler("stock", cmd_stock))
     app.add_handler(CommandHandler("watchlist", cmd_watchlist))

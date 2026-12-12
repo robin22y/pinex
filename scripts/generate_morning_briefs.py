@@ -1,7 +1,7 @@
 """Generate per-user Morning Briefs.
 
-Reads market state (market_internals, nifty_sectors), changed
-watchlist symbols (swing_conditions), and writes one row per user
+Reads market state (market_internals, nifty_sectors) and the
+user's watchlist size, and writes one row per user
 into morning_briefs for today's date. The Home page reads this row
 on the next login to render the personalised brief card.
 
@@ -10,13 +10,14 @@ Schema mapping vs the spec:
   - Sectors source table is `nifty_sectors`.
   - market_internals exposes `stage2_pct` (= % of universe in
     Stage 2), used as the breadth indicator.
-  - swing_conditions exposes `conditions_met` (0-4) — that's the
-    criteria score we compare day-over-day.
+  - watchlist_changed / changed_symbols are always 0 / [] since the
+    swing_conditions criteria score was retired (Dec 2026). The
+    columns stay so the Home card and older readers don't break.
   - Daily question rotates by day-of-year so every user sees the
     same question on a given day and the cycle repeats every 10
     days.
 
-Run order: AFTER swing_conditions + market_internals are fresh
+Run order: AFTER market_internals + nifty_sectors are fresh
 for the day. The daily pipeline (scripts/run_daily.py) calls
 this script as its last data-emit step.
 
@@ -154,91 +155,6 @@ def fetch_top_sector() -> tuple[str | None, str | None]:
         return None, None
 
 
-def fetch_recent_swing_conditions() -> dict[str, list[tuple[str, int]]]:
-    """Build {symbol: [(date, conditions_met), ...]} for the last ~2-3
-    trading days, used to detect day-over-day criteria-score changes
-    per watchlist symbol.
-
-    Schema note: swing_conditions was migrated to `company_id` + `date`
-    (no `symbol`, no `trading_date`). We embed companies(symbol) via
-    PostgREST's foreign-table syntax and flatten the symbol onto each
-    row so downstream code that does `swing_by_symbol[sym]` keeps
-    working. The previous query referenced columns that don't exist
-    on the live table → PostgREST returned 400 → except branch
-    swallowed it → empty dict → every user's watchlist_changed=0 →
-    zero Telegram DMs went out.
-
-    We pull the latest 3000 swing_conditions rows (≈ 1.5 days of
-    universe at ~2000 stocks/day) — comfortably above any single
-    user's watchlist size.
-    """
-    out: dict[str, list[tuple[str, int]]] = {}
-    try:
-        # Three paginated requests; 1000 rows each (PostgREST cap).
-        offset = 0
-        page = 1000
-        while offset < 3000:
-            res = (
-                supabase.table("swing_conditions")
-                .select("company_id,date,conditions_met,companies(symbol)")
-                .order("date", desc=True)
-                .range(offset, offset + page - 1)
-                .execute()
-            )
-            batch = res.data or []
-            for r in batch:
-                # Flatten the embedded companies.symbol → row.symbol.
-                co = r.get("companies")
-                if isinstance(co, dict):
-                    sym = (co.get("symbol") or "").upper()
-                elif isinstance(co, list) and co:
-                    sym = ((co[0] or {}).get("symbol") or "").upper()
-                else:
-                    sym = ""
-                td = r.get("date")
-                score = r.get("conditions_met")
-                if not sym or td is None or score is None:
-                    continue
-                out.setdefault(sym, []).append((td, int(score)))
-            if len(batch) < page:
-                break
-            offset += page
-        # Sort each per-symbol history desc by date.
-        for sym in out:
-            out[sym].sort(key=lambda t: t[0], reverse=True)
-        return out
-    except Exception as exc:
-        print(f"[morning_briefs] swing_conditions fetch failed: {exc}")
-        return out
-
-
-def detect_changed_symbols(
-    user_symbols: list[str],
-    swing_by_symbol: dict[str, list[tuple[str, int]]],
-) -> list[dict[str, Any]]:
-    """For each watchlist symbol whose conditions_met changed between
-    the latest and prior trading day, return {symbol, from, to}.
-    """
-    changed: list[dict[str, Any]] = []
-    for sym in user_symbols:
-        hist = swing_by_symbol.get(sym.upper())
-        if not hist or len(hist) < 2:
-            continue
-        latest_date, latest_score = hist[0]
-        prior_date, prior_score = hist[1]
-        # Guard against same-day duplicates (shouldn't happen given
-        # swing's unique constraint, but cheap to check).
-        if latest_date == prior_date:
-            continue
-        if latest_score != prior_score:
-            changed.append({
-                "symbol": sym,
-                "from": prior_score,
-                "to": latest_score,
-            })
-    return changed
-
-
 def fetch_users() -> list[dict[str, Any]]:
     """All profile rows, paginated. We DON'T filter on is_active /
     email_notifications here — the brief is generated even for
@@ -318,11 +234,7 @@ def main() -> int:
     # 3. Daily question — stable for the day.
     daily_question = pick_daily_question(today)
 
-    # 4. Swing condition history — fetched once, reused per user.
-    swing_by_symbol = fetch_recent_swing_conditions()
-    print(f"[morning_briefs] swing_conditions: {len(swing_by_symbol)} symbols indexed")
-
-    # 5. Iterate users — write one brief each.
+    # 4. Iterate users — write one brief each.
     users = fetch_users()
     print(f"[morning_briefs] processing {len(users)} users")
 
@@ -335,12 +247,9 @@ def main() -> int:
             continue
         try:
             symbols = fetch_watchlist_symbols(uid)
-            changed = (
-                detect_changed_symbols(symbols, swing_by_symbol)
-                if symbols
-                else []
-            )
-            # Cap changed_symbols at 5 — UI shows top few; row stays small.
+            # Per-symbol criteria changes came from swing_conditions,
+            # which was retired in Dec 2026. Nothing to report here now.
+            changed: list[dict[str, Any]] = []
             payload = {
                 "user_id": uid,
                 "brief_date": today_iso,
