@@ -31,7 +31,7 @@
  *      CLAUDE_API_KEY and/or GEMINI_API_KEY, TRANSLATE_MODEL (when there is
  *      no ai_config row)
  */
-import { I18N_LANGS, classify, companyShortName, englishUnits, storyIndex, unitKey } from '../../src/components/study/i18n.js'
+import { I18N_LANGS, classify, companyShortName, englishUnits, foreignScripts, storyIndex, unitKey } from '../../src/components/study/i18n.js'
 import { BRAND } from '../../src/brand.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -46,6 +46,7 @@ Translate into clear, modern Malayalam for readers in Kerala, the Gulf and the U
 Write the way Malayala Manorama writes its business and news pages: natural, flowing, everyday newspaper Malayalam that a general reader follows easily. Not literary or Sanskrit-heavy, not stiff officialese.
 Do NOT translate word by word. Read each sentence or paragraph, understand the whole idea, then write it the way a Malayalam journalist would say it: natural Malayalam word order and sentence structure, splitting or joining sentences where that reads better. Keep every fact, number and name; add nothing and drop nothing.
 Use a plain, neutral, factual tone, the same as the English. Never add advice, opinions or recommendations.
+Write ONLY in Malayalam script (plus English letters for the terms below). Never mix in Tamil, Kannada, Telugu, Hindi or any other Indian script letters, even for a single letter or sign; check every word before you answer.
 
 Keep exactly as written:
 - all numbers
@@ -68,6 +69,7 @@ const genericPrompt = (name) =>
   SYSTEM_PROMPTS.ml.replace('from English into Malayalam', `from English into ${name}`).replace('Translate into clear, modern Malayalam for readers in Kerala, the Gulf and the UK.', `Translate into clear, modern ${name}.`).replace('the way Kerala readers use them', 'the way local readers use them')
     .replace(/Write the way Malayala Manorama writes[^\n]*\n/, 'Write natural, flowing, everyday newspaper language that a general reader follows easily.\n')
     .replace('the way a Malayalam journalist would say it: natural Malayalam word order', `the way a ${name} journalist would say it: natural ${name} word order`)
+    .replace(/Write ONLY in Malayalam script[^\n]*\n/, `Write ONLY in ${name} script (plus English letters for the terms below). Never mix in letters of any other Indian script; check every word before you answer.\n`)
 
 function glossaryText(glossary) {
   const keep = glossary.filter((g) => g.keep_english).map((g) => g.term_en)
@@ -166,17 +168,36 @@ export async function translateBatch({ provider, model }, lang, glossary, units,
   const user = JSON.stringify(Object.fromEntries(units.map((u) => [u.key, u.text])), null, 1)
   const call = provider === 'claude' ? callClaude : callGemini
   let last
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let out = null
+  for (let attempt = 0; attempt < 2 && !out; attempt++) {
     try {
-      const out = parseJson(await call(model, system, user))
-      const missing = units.filter((u) => typeof out?.[u.key] !== 'string' || !out[u.key].trim())
+      const o = parseJson(await call(model, system, user))
+      const missing = units.filter((u) => typeof o?.[u.key] !== 'string' || !o[u.key].trim())
       if (missing.length === units.length) throw new Error('The reply had none of the requested keys.')
-      return out
+      out = o
     } catch (e) {
       last = e
     }
   }
-  throw last
+  if (!out) throw last
+
+  // Letters from another Indian script (e.g. Tamil or Kannada in Malayalam):
+  // ask once more for just those fields, naming the stray letters.
+  const bad = units.filter((u) => typeof out[u.key] === 'string' && Object.keys(foreignScripts(out[u.key], lang)).length)
+  if (bad.length) {
+    const stray = [...new Set(bad.flatMap((u) => Object.entries(foreignScripts(out[u.key], lang)).map(([k, v]) => `${k} (${v})`)))].join(', ')
+    const fix = `${system}\n\nYour previous answer for these texts contained letters from another script: ${stray}. Translate them again using only ${LANG_NAMES[lang] || lang} script letters (and English letters where the rules above say so).`
+    try {
+      const again = parseJson(await call(model, fix, JSON.stringify(Object.fromEntries(bad.map((u) => [u.key, u.text])), null, 1)))
+      for (const u of bad) {
+        const t = again?.[u.key]
+        if (typeof t === 'string' && t.trim() && !Object.keys(foreignScripts(t, lang)).length) out[u.key] = t
+      }
+    } catch {
+      /* keep the first answer: the Translations tab flags it as an error */
+    }
+  }
+  return out
 }
 
 /** Units in scope, never touching a human row unless scope 'all' and stale. */

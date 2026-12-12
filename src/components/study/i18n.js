@@ -270,6 +270,38 @@ const count = (s, ch) => String(s ?? '').split(ch).length - 1
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Share of letters in the language's script (0–1), or null when there are no letters. */
+/** Unicode blocks of the Indian scripts, to catch letters from the wrong one. */
+const INDIC_SCRIPTS = [
+  ['Devanagari', 0x0900, 0x097f],
+  ['Bengali', 0x0980, 0x09ff],
+  ['Gurmukhi', 0x0a00, 0x0a7f],
+  ['Gujarati', 0x0a80, 0x0aff],
+  ['Odia', 0x0b00, 0x0b7f],
+  ['Tamil', 0x0b80, 0x0bff],
+  ['Telugu', 0x0c00, 0x0c7f],
+  ['Kannada', 0x0c80, 0x0cff],
+  ['Malayalam', 0x0d00, 0x0d7f],
+  ['Sinhala', 0x0d80, 0x0dff],
+]
+
+/**
+ * Letters from an Indian script other than the target language's
+ * (e.g. Tamil or Kannada letters inside Malayalam) → { Tamil: 'கு', … }.
+ */
+export function foreignScripts(text, lang = 'ml') {
+  const [lo, hi] = SCRIPT_RANGES[lang] || SCRIPT_RANGES.ml
+  const found = {}
+  for (const ch of String(text ?? '')) {
+    const cp = ch.codePointAt(0)
+    if (cp < 0x0900 || cp > 0x0dff || (cp >= lo && cp <= hi)) continue
+    // Devanagari danda / double danda are shared punctuation.
+    if (cp === 0x0964 || cp === 0x0965) continue
+    const script = INDIC_SCRIPTS.find(([, a, b]) => cp >= a && cp <= b)?.[0] || 'other'
+    if ((found[script] || '').length < 12 && !(found[script] || '').includes(ch)) found[script] = (found[script] || '') + ch
+  }
+  return found
+}
+
 export function scriptShare(text, lang = 'ml') {
   const [lo, hi] = SCRIPT_RANGES[lang] || SCRIPT_RANGES.ml
   let letters = 0
@@ -329,6 +361,11 @@ export function validateTranslation(en, local, { banned = [], glossary = [], lan
   const setE = new Set(nE)
   const lostNums = [...new Set(nE)].filter((n) => !setL.has(n))
   if (lostNums.length) errors.push(`Number${lostNums.length === 1 ? '' : 's'} missing: ${lostNums.join(', ')}`)
+
+  const wrong = foreignScripts(L, lang)
+  if (Object.keys(wrong).length) {
+    errors.push(`Letters from another script: ${Object.entries(wrong).map(([k, v]) => `${k} (${v})`).join(', ')}. Use only ${LANG_SCRIPT_NAMES[lang] || 'the target'} letters.`)
+  }
 
   // The company name stays in English letters (never transliterated).
   const short = companyShortName(companyName)
