@@ -319,8 +319,12 @@ function usRows(b) {
   }).filter(Boolean)
 }
 
-const BREADTH_NOTE =
-  'A stock advances when it closes above the previous day’s close. NYSE and Nasdaq figures count common stocks only, so they differ from exchange totals that include funds and preferred shares.'
+// Market Overview footnotes, keyed by panel id. A region with no entry
+// shows no footnote (India has none).
+const BREADTH_NOTES = {
+  us: 'A stock advances when it closes above the previous day’s close. NYSE and Nasdaq figures count common stocks only, so they differ from exchange totals that include funds and preferred shares.',
+  uk: 'A stock advances when it closes above the prior day’s close. Covers current FTSE 350 constituents only.',
+}
 
 /**
  * The US panel's body: label, advances / declines, 52-week highs / lows,
@@ -390,13 +394,13 @@ function MarketOverview({ sec, market, breadth }) {
       // One date for all rows goes in the heading; otherwise each row has its own.
       date: sameDate ? us[0].date : null,
       body: <UsTable rows={us} sameDate={sameDate} />,
-      note: BREADTH_NOTE,
+      note: BREADTH_NOTES.us,
     })
   }
   const uk = b.UK_FTSE350
   const ukItems = uk?.trade_date ? breadthItems(uk) : []
   if (ukItems.length) {
-    panels.push({ id: 'uk', name: 'United Kingdom · FTSE 350 members', date: uk.trade_date, items: ukItems, note: BREADTH_NOTE })
+    panels.push({ id: 'uk', name: 'United Kingdom · FTSE 350 members', date: uk.trade_date, items: ukItems, note: BREADTH_NOTES.uk })
   }
   if (!panels.length) return null
   return (
