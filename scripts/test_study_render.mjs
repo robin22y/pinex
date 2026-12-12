@@ -80,7 +80,9 @@ function checkMarkup(name, html, opts = {}) {
     if (!/object-position:/.test(img)) fail(name, `<img> without object-position: ${img.slice(0, 90)}`)
   }
   const credits = (html.match(/class="st-credit"/g) || []).length
-  if (credits !== imgs.length) fail(name, `${imgs.length} images but ${credits} credit lines`)
+  // The homepage shows no credit line; study pages keep one per image.
+  const wantCredits = opts.noCredits ? 0 : imgs.length
+  if (credits !== wantCredits) fail(name, `${imgs.length} images but ${credits} credit lines`)
   if ((html.match(/fetchpriority="high"/gi) || []).length > 1) fail(name, 'more than one fetchpriority="high" image')
   if (opts.images !== undefined && imgs.length !== opts.images) fail(name, `expected ${opts.images} images, got ${imgs.length}`)
 
@@ -408,7 +410,7 @@ try {
   const homeProps = (studies, site = homeSite, market = H.market) => ({ site, studies, series: H.series, whatsNew: H.whatsNew, labels: fx.sampleLabels, market })
   const hp = renderToStaticMarkup(createElement(home.HomePage, homeProps(allStudies)))
   if (renderToStaticMarkup(createElement(home.HomePage, homeProps(allStudies))) !== hp) fail('homepage', 'render is not deterministic')
-  checkMarkup('homepage', hp)
+  checkMarkup('homepage', hp, { noCredits: true })
   writeFileSync(resolve(OUT_DIR, 'study-preview-homepage.html'), page('homepage — preview', hp, css + homeCss), 'utf8')
   const hpx = (label, cond) => {
     if (!cond) fail('homepage', label)
@@ -485,14 +487,15 @@ try {
   hpx('market: US/UK use western digit grouping', big.includes('123,456 / 100,000'))
   hpx('market: latestBreadth keys every market', JSON.stringify(Object.keys(breadthLib.latestBreadth([]))) === JSON.stringify(['US_SP500', 'US_NYSE', 'US_NASDAQ', 'UK_FTSE350']))
   hpx('market: India keeps Indian grouping', mkOf({ ...H.market, advances: 123456 }, []).includes('1,23,456'))
-  // Library with the live count; sectors link to ?sector=.
-  hpx('library: live study count', /hp-lib[\s\S]*?3 studies/.test(hp))
+  // Library shows no study count; sectors link to ?sector=.
+  hpx('library: no study count', !/hp-lib-body[\s\S]*?\d+ stud(y|ies)[\s\S]*?<h2 id="hp-lib-h"/.test(hp))
   const secs = sect(hp, /<ul class="hp-sectors[\s\S]*?<\/ul>/)
   hpx('sectors: ?sector= links + More', /href="\/company\?sector=[a-z0-9-]+"/.test(secs) && secs.includes('href="/company#sectors"'))
   // Updates: site_content title, safe links only.
   const up = sect(hp, /<section[^>]*aria-labelledby="updates"[\s\S]*?<\/section>/)
   hpx('updates: rows with study names', up.includes('Board approves second plant') && up.includes('Example Materials Ltd'))
   hpx('updates: unsafe link not linked', !/href="javascript:/i.test(hp))
+  hpx('no "Images:" credit line', !/Images:|hp-credits/.test(hp))
   hpx('footer text and links', hp.includes('PineX Research publishes company studies') && hp.includes('href="/disclaimer">Disclaimer<'))
   // Section order + visibility from home.sections.
   const hidden = renderToStaticMarkup(
@@ -502,7 +505,7 @@ try {
   const strip = (s) => ({ ...s, company: { ...s.company, hero_image: null, card_image: null, logo_image: null } })
   const noImg = renderToStaticMarkup(createElement(home.HomePage, homeProps(allStudies.map(strip), { ...homeSite, 'home.hero': { ...H.hero, image: null } })))
   writeFileSync(resolve(OUT_DIR, 'study-preview-homepage-noimages.html'), page('homepage, no images — preview', noImg, css + homeCss), 'utf8')
-  checkMarkup('homepage-noimg', noImg)
+  checkMarkup('homepage-noimg', noImg, { noCredits: true })
   hpx('no images: no <img>, rows still render', !/<img\b/.test(noImg) && (noImg.match(/class="hp-row"/g) || []).length === 3)
 
   console.log('\nStudy render test')

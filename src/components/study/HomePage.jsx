@@ -143,7 +143,6 @@ function FeatureCard({ hero, study }) {
           )}
         </div>
       </a>
-      {media && <Credits items={[media]} />}
     </aside>
   )
 }
@@ -184,24 +183,6 @@ function NavCards({ cards }) {
   )
 }
 
-// One credit per image, gathered on one quiet line under the section so
-// the rows stay clean (media credits are required wherever an image shows).
-function Credits({ items }) {
-  const list = items.filter((m) => m && hasText(m.credit))
-  if (!list.length) return null
-  return (
-    <p className="hp-credits">
-      Images:{' '}
-      {list.map((m, i) => (
-        <span key={i}>
-          {i > 0 && ', '}
-          <span className="st-credit">{m.credit}</span>
-        </span>
-      ))}
-    </p>
-  )
-}
-
 function LatestStudies({ sec, studies }) {
   if (!studies.length) return null
   const media = studies.map(cardMedia)
@@ -237,7 +218,6 @@ function LatestStudies({ sec, studies }) {
           )
         })}
       </ol>
-      <Credits items={media} />
     </section>
   )
 }
@@ -455,7 +435,6 @@ function Library({ lib, count }) {
     <section className="hp-sec" aria-labelledby="hp-lib-h">
       <div className="hp-lib">
         <div className="hp-lib-body">
-          <p className="hp-eyebrow">{count === 1 ? '1 study' : `${count} studies`}</p>
           <h2 id="hp-lib-h">{lib.title}</h2>
           {hasText(lib.text) && <p>{lib.text}</p>}
           {safeHref(lib.href) && hasText(lib.button_label) && (
@@ -467,7 +446,6 @@ function Library({ lib, count }) {
         <div className="hp-lib-art">
           {media ? <CardImage media={media} alt={hasText(media.alt_text) ? media.alt_text : lib.title} sizes="(min-width: 1024px) 420px, 100vw" /> : <LibraryMotif />}
         </div>
-        {media && <Credits items={[media]} />}
       </div>
     </section>
   )
