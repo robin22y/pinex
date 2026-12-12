@@ -25,7 +25,7 @@ export const APP_NAV_TABS = [
   // /company (prerendered, served by Netlify outside React), so
   // `external: true`: consumers must do a full document load, never
   // navigate().
-  { icon: 'ti-building',    label: 'Studies',   path: '/company',          group: 'primary',  subtitle: 'Company deep dives', external: true },
+  { icon: 'ti-building',    label: 'Companies', path: '/company',          group: 'primary',  subtitle: 'Company deep dives', external: true },
   // 'Health', not 'Pulse' — matches BottomNav and the homepage link row.
   // The route stays /pulse; only the label changed.
   { icon: 'ti-activity',    label: 'Health',    path: '/pulse',            group: 'primary',  subtitle: null },

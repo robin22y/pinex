@@ -41,6 +41,7 @@ import { fileURLToPath } from 'node:url'
 import { BRAND, applyBrand, applyBrandDeep, brandCss, storageKey } from '../src/brand.js'
 import { minifyCss } from './css-min.mjs'
 import { BOTTOM_NAV, navIconSvg } from '../src/lib/siteNav.js'
+import { NAV } from '../src/config/nav.js'
 import { BREADTH_QUERY, latestBreadth } from '../src/components/study/breadth.js'
 
 // Capitalised wordmark lead, e.g. 'pine' -> 'Pine'.
@@ -157,7 +158,7 @@ if(IO&&!rm){var cs=[].slice.call(d.querySelectorAll('.dc,.st-study-card,.st-seri
 var q=d.getElementById('hp-q');
 d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.px-search');if(!a||!q)return;e.preventDefault();q.scrollIntoView({block:'center',behavior:rm?'auto':'smooth'});q.focus({preventScroll:true})});
 if(q&&location.hash==='#search')setTimeout(function(){q.focus()},0);
-try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){d.querySelectorAll('.px-profile').forEach(function(a){a.href='/account'});break}}}catch(_){}
+try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){d.querySelectorAll('.px-profile').forEach(function(a){a.href='/account'});d.querySelectorAll('[data-auth]').forEach(function(a){a.hidden=false});break}}}catch(_){}
 if(q){var box=d.getElementById('hp-sr'),idx=null,ld=0,act=-1,hits=[];
 var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var load=function(){if(idx||ld)return;ld=1;fetch('/studies-index.json').then(function(r){return r.json()}).then(function(j){idx=j;if(q.value.trim())show()}).catch(function(){ld=0})};
@@ -190,9 +191,12 @@ if(!(navigator.sendBeacon&&navigator.sendBeacon(TV,new Blob([bd],{type:'text/pla
 // a string), so the string header and the React homepage header share it.
 let THEME_BUTTON = ''
 
-// Site links for the desktop header, from site_content 'site.nav' (set in
-// main). Hidden under 768px, where the tab bar (tabBar) takes over.
-let SITE_NAV = []
+// Site links for the desktop header: src/config/nav.js, the same list as
+// the app header and both tab bars. (site_content 'site.nav' is no longer
+// read for them.) Hidden under 768px, where the tab bar (tabBar) takes
+// over. auth items ship hidden; PAGE_JS shows them when a session is cached.
+const SITE_NAV = NAV.map((n) => ({ label: n.label, href: n.path, auth: n.auth }))
+const authAttr = (n) => (n.auth ? ' data-auth hidden' : '')
 const navHref = (h) => (typeof h === 'string' && /^(\/|https?:\/\/)/.test(h) ? h : null)
 
 const trimSlash = (h) => (h.length > 1 ? h.replace(/\/$/, '') : h)
@@ -213,7 +217,7 @@ function topBar(o = {}) {
     '<header class="px-bar"><nav aria-label="Site">' +
     `<a class="px-mark" href="/" aria-label="${BRAND.name} home">${cap(BRAND.wordmark.lead)}<span>${BRAND.wordmark.accent}</span></a>` +
     '<span class="px-links">' +
-    links.map((n) => `<a href="${esc(navHref(n.href))}"${cur && trimSlash(n.href) === trimSlash(cur) ? ' aria-current="page"' : ''}>${esc(n.label)}</a>`).join('') +
+    links.map((n) => `<a href="${esc(navHref(n.href))}"${authAttr(n)}${cur && trimSlash(n.href) === trimSlash(cur) ? ' aria-current="page"' : ''}>${esc(n.label)}</a>`).join('') +
     '</span><span class="px-grow"></span><span class="px-tools">' +
     `<a class="px-ic px-search" href="${o.home ? '#search' : '/#search'}" aria-label="Search companies">${navIconSvg('search')}</a>` +
     THEME_BUTTON +
@@ -222,12 +226,12 @@ function topBar(o = {}) {
   )
 }
 
-// The mobile tab bar: the same five tabs as the app (src/lib/siteNav.js).
+// The mobile tab bar: the same tabs as the app (src/lib/siteNav.js).
 // tab: the key to mark current ('home' | 'companies' | 'sectors' | …).
 function tabBar(tab) {
   return (
     '<nav class="px-tabs" aria-label="Main">' +
-    BOTTOM_NAV.map((t) => `<a href="${t.path}"${t.key === tab ? ' aria-current="page"' : ''}>${navIconSvg(t.key)}<span>${esc(t.label)}</span></a>`).join('') +
+    BOTTOM_NAV.map((t) => `<a href="${t.path}"${authAttr(t)}${t.key === tab ? ' aria-current="page"' : ''}>${navIconSvg(t.key)}<span>${esc(t.label)}</span></a>`).join('') +
     '</nav>'
   )
 }
@@ -642,7 +646,6 @@ try {
     throw Object.assign(new Error('data'), { handled: true })
   }
   const { studies, series, site, whatsNew = [], market = null, breadth = latestBreadth([]) } = data
-  SITE_NAV = Array.isArray(site['site.nav']) ? site['site.nav'] : []
   const labels = site['site.labels'] || undefined
   const sectionTitles = site['study.sections'] || undefined
   const discRaw = site['site.disclaimer']
