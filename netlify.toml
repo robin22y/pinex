@@ -132,6 +132,31 @@
   to = "/company"
   status = 301
 
+# ── Old nav labels → their pages (src/config/nav.js) ───────────────
+# "Studies" became Companies and "Series" became Insights. The old header
+# links (site_content 'site.nav') may have pointed at /studies or
+# /series, so keep those URLs (and anything under them) working. MUST
+# stay above the /* SPA catch-all.
+[[redirects]]
+  from = "/studies"
+  to = "/company"
+  status = 301
+
+[[redirects]]
+  from = "/studies/*"
+  to = "/company"
+  status = 301
+
+[[redirects]]
+  from = "/series"
+  to = "/learn"
+  status = 301
+
+[[redirects]]
+  from = "/series/*"
+  to = "/learn"
+  status = 301
+
 # ── Old logo / icon paths → /brand/ ─────────────────────────────────
 # Logo files moved to public/brand/ (see src/brand.js). These keep old
 # links (cached social previews, old PWA installs, bookmarks) working.

@@ -601,7 +601,7 @@ export default function HomepageTab() {
             </div>
           </Panel>
 
-          <Panel title="Navigation" help="Links in the homepage header, in this order. Addresses start with / or https://.">
+          <Panel title="Navigation" help="Not used on the site any more: the header links come from src/config/nav.js in the code (Companies, Sectors, Insights, About; Screener when signed in).">
             {err('nav') && <p className="sa-field-error">{err('nav')}</p>}
             <ol className="sa-hp-list">
               {nav.map((n, i) => (
@@ -687,7 +687,7 @@ export default function HomepageTab() {
             </div>
           </Panel>
 
-          <Panel title="Section cards" help="The cards under the search box (five fit one row on desktop). Addresses start with / or https://.">
+          <Panel title="Section cards" help="Only the subtitle is used: which cards show, their titles and links come from src/config/nav.js (Companies, Sectors, Insights). A card here supplies the subtitle for the config card with the same address.">
             <ol className="sa-hp-list">
               {cards.map((c, i) => (
                 <li key={i} className="sa-hp-item">

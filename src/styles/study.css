@@ -1378,6 +1378,9 @@
   .study-surface .px-links { display: none; }
 }
 .study-surface .px-tabs { display: none; }
+/* Signed-in-only links (src/config/nav.js auth) ship hidden; the rules
+   above set display on these links, so [hidden] needs the override. */
+.study-surface .px-links a[hidden], .study-surface .px-tabs a[hidden] { display: none !important; }
 @media (max-width: 767px) {
   body.study-surface { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .study-surface .px-tabs {
