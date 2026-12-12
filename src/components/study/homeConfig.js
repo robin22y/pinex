@@ -66,7 +66,7 @@ export const SECTION_DEFAULTS = {
   market: { title: 'Market Overview', more_label: 'More market data', more_href: '/home' },
   library: {},
   sectors: { title: 'Explore by Sector', more_label: 'More' },
-  whats_new: { title: 'Updates', more_label: 'View all', more_href: '/company' },
+  whats_new: { title: 'Updates', more_label: 'View all', more_href: '/company/updates' },
   popular_series: { title: 'Series' },
   method: {},
   value_props: {},
