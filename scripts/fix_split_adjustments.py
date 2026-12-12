@@ -6,6 +6,16 @@ then back-adjust unadjusted corporate actions.
     python scripts/fix_split_adjustments.py --apply --phase 1
     python scripts/fix_split_adjustments.py --only GNRL,KMEW            # these symbols only
     python scripts/fix_split_adjustments.py --only GOLDIAM --force-factor
+    python scripts/fix_split_adjustments.py --apply --phase 2 --recorded-only   # nightly CI
+
+--recorded-only  apply ONLY actions recorded in corporate_actions; a gap with
+                 no recorded action is reported for a human, never inferred.
+                 This is the mode daily.yml runs unattended every night:
+                 fetch_corporate_actions records NSE's splits and bonuses with
+                 their ratio, so the common case is repaired before the
+                 averages are computed, while the snap heuristic (which has
+                 invented actions before, see MOREPENLAB below) stays a
+                 manual, dry-run-first tool.
 
 --only SYMBOLS   restrict phase 2 to these symbols (comma-separated); phase 1
                  is skipped. Without it, behaviour is unchanged.
@@ -14,8 +24,10 @@ then back-adjust unadjusted corporate actions.
                  split/bonus row on its action_date, which must be a session
                  in daily_closes. A symbol with no such row is refused.
 
-Writes ONLY to daily_closes. price_data, delivery_data and every pipeline
-script are untouched.
+Writes to daily_closes, and with --apply also marks the corporate_actions
+rows it used and drops the validation_baseline rows of every company it
+rescaled (see _drop_baselines). price_data, delivery_data and every other
+pipeline script are untouched.
 
 ════════════════════════════════════════════════════════════════════════
 PHASE 1 — delete rows dated on an NSE holiday
@@ -191,6 +203,35 @@ def _only() -> set[str] | None:
         if raw is not None:
             return {s.strip().upper() for s in raw.split(",") if s.strip()}
     return None
+
+
+def _drop_baselines(company_ids: list[str]) -> int:
+    """Forget the drift baseline of every company whose history was rescaled.
+
+    validate_static_data's check 5 compares today's dma_200 with the last
+    clean run's. A back-adjustment moves dma_200 by the split factor by
+    design, so a repaired company would fail check 5 the next run, the run
+    after that, and forever: the gate never passes, so the baseline is never
+    rewritten, and its stale-only reseed is ruled out because there are
+    offenders. That is how a fixed split kept the gate shut.
+
+    Removing only these rows lets check 5 skip them for one run (it already
+    skips a company with no baseline) while still policing every other
+    company. The next clean run writes them back on the adjusted scale.
+    Best effort: a failure here is logged, and check 5 will name the company,
+    which points straight at --update-baseline.
+    """
+    dropped = 0
+    for i in range(0, len(company_ids), WRITE_CHUNK):
+        chunk = company_ids[i:i + WRITE_CHUNK]
+        try:
+            supabase.table("validation_baseline").delete().in_(
+                "company_id", chunk).execute()
+            time.sleep(SUPABASE_SLEEP)
+            dropped += len(chunk)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(f"  could not drop validation_baseline rows: {exc}")
+    return dropped
 
 
 def snap(ratio: float) -> tuple[Fraction | None, float]:
@@ -425,7 +466,8 @@ def phase1(apply: bool) -> int:
 
 
 def phase2(apply: bool, only: set[str] | None = None,
-           force: bool = False) -> tuple[int, int, list[str]]:
+           force: bool = False,
+           recorded_only: bool = False) -> tuple[int, int, list[str]]:
     """Detect and back-adjust splits. Returns (companies, rows, ambiguous)."""
     logger.info("─" * 62)
     logger.info("PHASE 2 — back-adjust corporate actions")
@@ -444,6 +486,7 @@ def phase2(apply: bool, only: set[str] | None = None,
 
     payload: list[dict] = []
     fixed: list[tuple[str, int, float]] = []
+    fixed_ids: list[str] = []
     ambiguous: list[str] = []
     used_records: list[tuple[str, str]] = []   # (company_id, date) to mark applied
     record_conflicts: list[str] = []
@@ -507,6 +550,15 @@ def phase2(apply: bool, only: set[str] | None = None,
                     events.append((d1, factor))
                     used_records.append((cid, d1))
                     continue
+                continue
+
+            if recorded_only:
+                ambiguous.append(
+                    f"{sym} {_d0} {c0:,.2f} -> {d1} {c1:,.2f} "
+                    f"(ratio {ratio:.4f}) — no corporate_actions row for "
+                    f"{d1}; not inferred under --recorded-only. Record it, or "
+                    f"dry-run without the flag to see the snapped ratio"
+                )
                 continue
 
             # ── MISSING SESSIONS DISQUALIFY INFERENCE ───────────────────
@@ -589,6 +641,7 @@ def phase2(apply: bool, only: set[str] | None = None,
             changed += 1
         if changed:
             fixed.append((sym, changed, float(events[-1][1])))
+            fixed_ids.append(cid)
 
     logger.info(f"  {len(fixed):,} companies need adjusting, "
                 f"{len(payload):,} closes to rewrite")
@@ -647,6 +700,12 @@ def phase2(apply: bool, only: set[str] | None = None,
     if marked:
         logger.success(f"  marked {marked:,} corporate_actions row(s) applied")
 
+    if written and fixed_ids:
+        dropped = _drop_baselines(fixed_ids)
+        if dropped:
+            logger.success(f"  dropped {dropped:,} validation_baseline row(s) for "
+                           f"rescaled companies — reseeded on the next clean run")
+
     return len(fixed), written, ambiguous + record_conflicts
 
 
@@ -655,6 +714,7 @@ def main() -> int:
     only = _phase()
     syms = _only()
     force = _flag("--force-factor")
+    recorded_only = _flag("--recorded-only")
     if force and syms is None:
         logger.error("--force-factor only works together with --only SYMBOLS")
         return 1
@@ -669,7 +729,7 @@ def main() -> int:
     companies = rows = 0
     ambiguous: list[str] = []
     if only in (None, 2):
-        companies, rows, ambiguous = phase2(apply, syms, force)
+        companies, rows, ambiguous = phase2(apply, syms, force, recorded_only)
 
     logger.success("=" * 62)
     logger.success(f"  phantom rows deleted      {deleted:,}")
