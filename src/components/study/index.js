@@ -43,7 +43,7 @@ export { SECTIONS, DEFAULT_SECTION_TITLES, numberSources, readingMinutes } from 
 export * from './media.js'
 export { ChartFigure, ChartBody, Panel, PlainPanel, Tape } from './charts/Charts.jsx'
 export { default as StudyDirectory } from './StudyDirectory.jsx'
-export { DialFace, LangSwitch, LangNotice } from './Terminal.jsx'
+export { DialFace, LangSwitch, LangNotice, TranslateToggle } from './Terminal.jsx'
 export { UI_DEFAULTS, withUi, t, resolveLabels, resolveSectionTitles } from './uiText.js'
 export { CHART_TEXT_DEFAULTS } from './charts/text.js'
 export * as i18n from './i18n.js'
@@ -53,3 +53,4 @@ export { storyChapters, extractDataLinks, resolveDataLinks } from './charts/stor
 export { CHART_DEFS, CHART_KEYS, buildChart, studyCharts } from './charts/model.js'
 export { defaultChartText } from './charts/text.js'
 export { TERMINAL_JS } from './charts/terminal.js'
+export { TRANSLATE_JS } from './translate.js'
