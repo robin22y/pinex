@@ -40,27 +40,6 @@ const STAGE_ACCENT = {
   'Stage 4': C.red,
 }
 
-function scorePillStyle(score) {
-  // null === no swing-condition row → "–/4" grey pill. Distinguishes
-  // "we don't know" from "we measured 0 conditions met".
-  if (score == null) {
-    return { bg: C.surface2, border: C.border, color: C.textMuted, text: '–/4' }
-  }
-  // conditions_met is 0-4. Only the DENOMINATOR moved from 5 to 4 —
-  // the numerator is the score as stored, untouched. An earlier partial
-  // edit here decremented both, so a stock meeting all four criteria
-  // rendered "3/4", and the n === 5 branch could never be reached.
-  //
-  // Bands shift down one to match the new ceiling: 4 is now a perfect
-  // score and gets the strong green that 5 used to have.
-  const n = Number(score)
-  if (n >= 4)  return { bg: 'rgba(0,200,5,0.15)', border: 'rgba(0,200,5,0.4)',  color: C.green,    text: '4/4' }
-  if (n === 3) return { bg: 'rgba(0,200,5,0.1)',  border: 'rgba(0,200,5,0.25)', color: C.green,    text: '3/4' }
-  if (n === 2) return { bg: 'rgba(251,191,36,0.15)', border: 'rgba(251,191,36,0.3)', color: C.amber, text: '2/4' }
-  if (n === 1) return { bg: 'rgba(239,68,68,0.1)',  border: 'rgba(239,68,68,0.2)', color: C.red,    text: '1/4' }
-  return { bg: C.surface2, border: C.border, color: C.textMuted, text: `${n}/4` }
-}
-
 function truncName(s, n = 22) {
   if (!s) return ''
   const str = String(s)
@@ -492,15 +471,7 @@ export default function SectorDetail() {
           .limit(1)
         const latestPriceDate = latestPriceDateRes.data?.[0]?.date
 
-        const latestSwingDateRes = await supabase
-          .from('swing_conditions')
-          .select('date')
-          .not('conditions_met', 'is', null)
-          .order('date', { ascending: false })
-          .limit(1)
-        const latestSwingDate = latestSwingDateRes.data?.[0]?.date
-
-        const [priceRes, swingRes, changesRes] = await Promise.all([
+        const [priceRes, changesRes] = await Promise.all([
           latestPriceDate && ids.length
             ? supabase
                 .from('price_data')
@@ -511,13 +482,6 @@ export default function SectorDetail() {
                 // categorical trend from obv_slope on the JS side.
                 .select('company_id,stage,obv_slope')
                 .eq('date', latestPriceDate)
-                .in('company_id', ids)
-            : Promise.resolve({ data: [] }),
-          latestSwingDate && ids.length
-            ? supabase
-                .from('swing_conditions')
-                .select('company_id,conditions_met,condition_stage2,date')
-                .eq('date', latestSwingDate)
                 .in('company_id', ids)
             : Promise.resolve({ data: [] }),
           ids.length
@@ -531,7 +495,6 @@ export default function SectorDetail() {
         ])
 
         const priceByCompany = Object.fromEntries((priceRes.data || []).map((p) => [p.company_id, p]))
-        const swingByCompany = Object.fromEntries((swingRes.data || []).map((s) => [s.company_id, s]))
         const latestHeadlineByCompany = {}
         for (const row of changesRes.data || []) {
           if (!row?.company_id || latestHeadlineByCompany[row.company_id]) continue
@@ -540,11 +503,6 @@ export default function SectorDetail() {
 
         const merged = companyRows.map((c) => {
           const p = priceByCompany[c.id] || {}
-          const s = swingByCompany[c.id] || null
-          // conditions_met is intentionally `null` when no swing row
-          // exists — distinguishes "no data" from "measured 0/5".
-          // The row UI renders "–/5" for null, real numbers otherwise.
-          const score = s && s.conditions_met != null ? Number(s.conditions_met) : null
           // Derive categorical OBV trend from the raw slope. Matches
           // how the rest of the codebase reads "rising/falling" — the
           // actual `obv_trend` column doesn't exist in price_data.
@@ -556,8 +514,6 @@ export default function SectorDetail() {
             ...c,
             stage: p.stage || null,
             obv_trend: obvTrend,
-            conditions_met: score,
-            condition_stage2: Boolean(s?.condition_stage2),
             headline: latestHeadlineByCompany[c.id] || 'No major recent change',
           }
         })
@@ -566,7 +522,7 @@ export default function SectorDetail() {
           const aStage2 = canonicalStageForBadge(a.stage) === 'Stage 2' ? 1 : 0
           const bStage2 = canonicalStageForBadge(b.stage) === 'Stage 2' ? 1 : 0
           if (aStage2 !== bStage2) return bStage2 - aStage2
-          return (b.conditions_met ?? -1) - (a.conditions_met ?? -1)
+          return String(a.name || '').localeCompare(String(b.name || ''))
         })
 
         if (!active) return
@@ -989,7 +945,6 @@ export default function SectorDetail() {
               const canonStage = canonicalStageForBadge(c.stage)
               const accent = STAGE_ACCENT[canonStage] || C.border
               const stageLabel = STAGE_LABEL[canonStage] || null
-              const pill = scorePillStyle(c.conditions_met)
               const showHeadline = isMeaningfulHeadline(c.headline)
               return (
                 <button
@@ -1027,7 +982,7 @@ export default function SectorDetail() {
                     }}
                   />
 
-                  {/* Row 1 — name + score pill */}
+                  {/* Row 1 — name */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>
@@ -1037,21 +992,6 @@ export default function SectorDetail() {
                         ({c.symbol})
                       </span>
                     </div>
-                    <span
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 700,
-                        background: pill.bg,
-                        border: `1px solid ${pill.border}`,
-                        color: pill.color,
-                        padding: '3px 10px',
-                        borderRadius: 999,
-                        whiteSpace: 'nowrap',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {pill.text}
-                    </span>
                   </div>
 
                   {/* Row 2 — stage label + headline (only if meaningful) */}

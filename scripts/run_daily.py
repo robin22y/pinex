@@ -1,4 +1,4 @@
-"""Daily orchestrator for market data + swing + AI delta generation."""
+"""Daily orchestrator for market data + AI delta generation."""
 
 from __future__ import annotations
 
@@ -159,8 +159,10 @@ def main() -> None:
         # to merge into. ~15-20 min for the full universe at the
         # default 0.3s sleep.
         ("fundamentals_extended", "iqjet/fetch_stock_fundamentals_extended.py", []),
-        ("delivery_signals", "calc_delivery_signals.py", ["--full"]),
-        ("swing_conditions", "calc_swing_conditions.py", []),
+        # (delivery_signals + swing_conditions retired Dec 2026 with the
+        # swing score. calc_sector_breadth replaces the per-day sectors
+        # rows calc_swing_conditions used to write as a side effect.)
+        ("sector_breadth", "calc_sector_breadth.py", []),
         # IQjet · Pillar 1 — compute today's divergences from the
         # market_internals row that the upstream pipeline has just
         # refreshed. Writes one row to divergence_signals (keyed on
@@ -187,21 +189,12 @@ def main() -> None:
         # if no divergence_signals row exists for today.
         ("iqjet_telegram", "iqjet/post_iqjet_telegram.py", []),
         # Per-user Morning Brief cards. Runs after telegram so the
-        # market summary / sector picks / swing_conditions used by
-        # the brief generator reflect today's pipeline outputs.
+        # market summary / sector picks used by the brief generator
+        # reflect today's pipeline outputs.
         ("morning_briefs", "generate_morning_briefs.py", []),
-        # Nightly classification confirmation pass — reads
-        # user_classifications WHERE confirmed_at IS NULL, evaluates
-        # against fresh swing_conditions, writes was_correct +
-        # days_to_confirmation, and inserts pending_wow_moments rows
-        # for the frontend to celebrate on the user's next visit.
-        ("check_classifications", "check_classifications.py", []),
-        # Per-user Telegram DMs — reads today's morning_briefs rows,
-        # DMs each user with telegram_chat_id set IF their watchlist
-        # had a criteria-score change. Silent on quiet days. Must
-        # run AFTER morning_briefs so the brief rows exist.
-        ("telegram_watchlist_alerts", "send_telegram_watchlist_alerts.py", []),
-        ("sheets_tracker", "sheets_signal_tracker.py", []),
+        # (check_classifications, telegram_watchlist_alerts and
+        # sheets_tracker retired Dec 2026 — all three were driven by
+        # the swing_conditions criteria score.)
         # Self-healing pass — repairs is_latest = true on the
         # most-recent price_data row per company and refreshes
         # mv_home_stocks. Runs LAST so it cleans up anything

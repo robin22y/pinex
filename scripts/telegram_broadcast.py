@@ -99,110 +99,41 @@ def _today_question_block() -> str:
         return ""
 
 
-def _stock_line(idx: int, s: dict) -> str:
-    """Compact one-line SwingX setup summary used by the plain-text
-    daily-pulse fallback that goes to the PUBLIC channel.
+def _top_sectors_today(limit: int = 4) -> list[tuple[str, float]]:
+    """Strongest Nifty sector indices today by 1-day change, from
+    nifty_sectors (written daily by fetch_nifty_sectors.py).
 
-    ⚠ POLICY: stock NAMES never go to the public channel. The user
-    has to visit pinex.in (or be on the admin DM allowlist via
-    audit_swingx_changes.py) to learn which stocks matched. This
-    function therefore emits an anonymous "Setup N · 4/4 criteria ·
-    Sector" line — sector is fine because it's aggregate, the count
-    is fine because it's aggregate, only the symbol is sensitive.
-
-    The Claude-generated path above (lines ~670) explicitly tells the
-    model "no stock names ever" so it's safe; this plain-text
-    fallback was the leak vector. Reproduced live on 2026-06-12 when
-    CLAUDE_API_KEY wasn't set and the fallback shipped HESTERBIO /
-    BIOCON / DCBBANK / DHAMPURSUG / GPIL to the public channel.
-
-    Input shape comes from _fetch_swingx_today():
-      {symbol, name, sector, conditions_met}
+    Replaces the old SwingX-derived "sectors with the most setups"
+    line: the swing score was retired in Dec 2026. Returns [] on any
+    failure so the broadcast still goes out with "Mixed".
     """
-    met = s.get("conditions_met")
-    sector = (s.get("sector") or "").strip()
-    parts = [f"⚡ Setup {idx}"]
-    if met is not None:
-        parts.append(f"{int(met)}/4 criteria")
-    if sector:
-        parts.append(sector)
-    return " · ".join(parts)
-
-
-def _fetch_swingx_today() -> list[dict]:
-    """Top SwingX setups for today, sourced from swing_conditions
-    directly (not from get_home_stocks.high_conviction).
-
-    WHY the change:
-      get_home_stocks.high_conviction is computed downstream in
-      delivery_signals and still REQUIRES delivery_above_avg=true.
-      Since we dropped delivery from the SwingX criteria, that flag
-      now matches ~0 stocks universe-wide, so the daily pulse was
-      rendering "SwingX criteria met: 0 stocks" every day even when
-      multiple stocks legitimately hit 4-5 of the active criteria.
-
-    NEW definition matches the rest of the app (telegram_bot.cmd_setups,
-    Lab.jsx screener, etc.): SwingX = swing_conditions row with
-    conditions_met >= 4 for today's date. Joined to companies via
-    PostgREST inner-embed for symbol/name/sector in one round-trip.
-    Empty list on weekends / holidays where today has no rows yet.
-
-    Freshness probe — surface stale calc_swing_conditions runs. The
-    strict eq("date", today) below returns 0 rows when
-    calc_swing_conditions.py hasn't written today's snapshot, which
-    looks like a clean "0 candidates" to the caller. A 18 Jun 2026
-    broadcast went out saying "no SwingX today" when the table
-    hadn't been refreshed since 12 Jun (78 stocks met >=4 conditions
-    on the last fresh day). The print leaves a clear breadcrumb in
-    the cron log so this kind of silent staleness gets seen at the
-    next run, not weeks later.
-    """
-    today = _today_iso()
     try:
-        probe = (
-            supabase.table("swing_conditions")
+        latest_res = (
+            supabase.table("nifty_sectors")
             .select("date")
             .order("date", desc=True)
             .limit(1)
             .execute()
         )
-        latest_row = (getattr(probe, "data", None) or [{}])[0]
-        latest_date = str(latest_row.get("date") or "")[:10]
-        if latest_date and latest_date != today:
-            print(
-                f"  [WARN]  swing_conditions latest date is {latest_date} "
-                f"(today={today}). SwingX list will read empty — "
-                f"calc_swing_conditions.py likely stale."
-            )
-    except Exception as exc:
-        print(f"  swing_conditions freshness probe failed: {exc}")
-    try:
+        latest_date = (getattr(latest_res, "data", None) or [{}])[0].get("date")
+        if not latest_date:
+            return []
         res = (
-            supabase.table("swing_conditions")
-            .select("conditions_met,companies!inner(symbol,name,sector)")
-            .eq("date", today)
-            .gte("conditions_met", 4)
-            .order("conditions_met", desc=True)
-            .limit(8)
+            supabase.table("nifty_sectors")
+            .select("display_name,index_name,change_1d")
+            .eq("date", latest_date)
             .execute()
         )
     except Exception as exc:
-        print(f"_fetch_swingx_today error: {exc}")
+        print(f"_top_sectors_today error: {exc}")
         return []
-
-    out: list[dict] = []
-    for r in getattr(res, "data", None) or []:
-        co = r.get("companies")
-        if isinstance(co, list) and co:
-            co = co[0] or {}
-        elif not isinstance(co, dict):
-            co = {}
-        out.append({
-            "symbol": co.get("symbol"),
-            "name": co.get("name"),
-            "sector": co.get("sector"),
-            "conditions_met": r.get("conditions_met"),
-        })
+    rows = [r for r in (getattr(res, "data", None) or []) if _safe_float(r.get("change_1d")) is not None]
+    rows.sort(key=lambda r: float(r["change_1d"]), reverse=True)
+    out: list[tuple[str, float]] = []
+    for r in rows[:limit]:
+        name = (r.get("display_name") or r.get("index_name") or "").replace("Nifty ", "").replace("NIFTY ", "").strip()
+        if name:
+            out.append((name, float(r["change_1d"])))
     return out
 
 
@@ -628,105 +559,12 @@ def _build_daily_pulse() -> str:
         )
         sys.exit(1)
 
-    # ── Gate D — swing_conditions freshness ──────────────────────────
-    # The SwingX list is built off swing_conditions WHERE date = today.
-    # When calc_swing_conditions.py crashes or stops running, that
-    # table goes stale — the strict-date filter then quietly returns
-    # 0 rows and the broadcast says "no stocks met SwingX criteria"
-    # with confident-sounding voice. That's the bug that shipped on
-    # 18 Jun 2026 (swing_conditions hadn't run since 12 Jun; 78
-    # stocks met >=4 conditions on the last fresh date). Treat the
-    # broadcast like the breadth/Nifty gates: refuse to ship when
-    # the underlying data is stale. Tolerate ≤3-day gap so a Monday
-    # after a long weekend still sends correctly.
-    try:
-        sc_probe = (
-            supabase.table("swing_conditions")
-            .select("date")
-            .order("date", desc=True)
-            .limit(1)
-            .execute()
-        )
-        sc_latest = str(((getattr(sc_probe, "data", None) or [{}])[0]).get("date") or "")[:10]
-    except Exception as e:
-        print(f"  [WARN]  swing_conditions latest-date probe failed: {e}")
-        sc_latest = ""
-    if not sc_latest:
-        print(
-            "  [ABORT] ABORT: swing_conditions has no rows at all. "
-            "Telegram broadcast cancelled."
-        )
-        sys.exit(1)
-    if sc_latest != today_iso:
-        try:
-            from datetime import datetime as _dt
-            sc_gap = (_date_d.today() - _dt.fromisoformat(sc_latest).date()).days
-        except ValueError:
-            sc_gap = 99
-        if sc_gap <= 3:
-            print(
-                f"  [INFO]  swing_conditions latest is {sc_latest} (today={today_iso}, "
-                f"gap={sc_gap}d). Tolerating — weekend / long-weekend window."
-            )
-        else:
-            print(
-                f"  [ABORT] ABORT: swing_conditions latest is {sc_latest}, today is {today_iso} "
-                f"(gap={sc_gap}d). calc_swing_conditions.py likely hasn't run for days. "
-                f"Telegram broadcast cancelled to avoid 'no SwingX today' false claim."
-            )
-            sys.exit(1)
+    # (Gate D — swing_conditions freshness — removed Dec 2026 along
+    # with the swing score itself.)
 
-    # ── Fetch Stage 2A / 2B counts from get_home_stocks ─────────────
-    # We still use the home-stocks RPC for the breadth-style counts
-    # (weinstein_substage starts-with "2A" / "2B"), but the SwingX
-    # list itself now comes from swing_conditions because
-    # get_home_stocks.high_conviction is no longer aligned with the
-    # post-delivery SwingX definition. See _fetch_swingx_today().
-    count_2a = count_2b = 0
-    try:
-        sx_res = supabase.rpc("get_home_stocks").execute()
-        all_stocks = getattr(sx_res, "data", None) or []
-        count_2a = sum(1 for s in all_stocks if (s.get("weinstein_substage") or "").startswith("2A"))
-        count_2b = sum(1 for s in all_stocks if (s.get("weinstein_substage") or "").startswith("2B"))
-    except Exception as e:
-        print(f"Substage count fetch error: {e}")
-
-    swingx = _fetch_swingx_today()
-
-    # ── SwingX ACTIVE POSITIONS (research-tool count) ───────────────
-    # Different surface from `swingx` above. `swingx` is per-day
-    # criteria evaluations (>=4 conditions met) from swing_conditions.
-    # `swingx_active_count` is the count of stocks CURRENTLY held in
-    # the SwingX positions table — set on entry, cleared on exit.
-    # SEBI-safe: count only, never names. Users click through to /lab
-    # if they want the list.
-    #
-    # Failure mode: probe error -> count stays None; downstream code
-    # renders 'unavailable' rather than misrepresenting the number.
-    swingx_active_count: int | None = None
-    try:
-        ax = (
-            supabase.table("swingx_entries")
-            .select("id", count="exact", head=True)
-            .eq("is_active", True)
-            .execute()
-        )
-        swingx_active_count = getattr(ax, "count", None)
-    except Exception as e:
-        print(f"swingx_active count fetch error: {e}")
-
-    # ── Build sector breakdown (no individual stock names — SEBI compliance) ───
-    from collections import Counter
-    sector_counts = Counter(
-        s.get("sector", "Other")
-        for s in swingx
-        if s.get("sector")
-    )
-    top_sectors = ", ".join(
-        f"{sector} ({count})"
-        for sector, count in sector_counts.most_common(4)
-    )
-    stock_lines = f"Top sectors: {top_sectors}" if top_sectors else "Sectors: Mixed"
+    top_sectors_today = _top_sectors_today()
+    top_sectors = ", ".join(f"{name} ({_fmt_pct(chg)})" for name, chg in top_sectors_today)
+    stock_lines = top_sectors or "Mixed"
 
     today_str = _date.today().strftime("%d %b %Y")
 
@@ -805,8 +643,7 @@ CRITICAL — Do not:
     breadth_status = "slowly improving" if breadth_chg > 2 else "stable" if breadth_chg > -2 else "slightly weakening"
     vix_mood = "calm" if vix < 15 else "moderate" if vix < 20 else "elevated"
 
-    # Parse top sectors from stock_lines (e.g. "Pharma (3), Healthcare (2)")
-    top_sector = stock_lines.split(",")[0].strip() if stock_lines else "Mixed"
+    top_sector = top_sectors_today[0][0] if top_sectors_today else "No single sector"
 
     lines = [
         "IQJET Market Note",
@@ -895,8 +732,8 @@ def _build_weekly_digest() -> str:
     # numbers are read straight from market_internals, which
     # calc_market_internals.py already writes every day.
     #
-    # swing_conditions is untouched and still computed — only the branded
-    # surface is retired.
+    # The swing_conditions score behind SwingX was retired in Dec 2026
+    # as well; nothing here reads it.
     health_line = ""
     try:
         mi = (

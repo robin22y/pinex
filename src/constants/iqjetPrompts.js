@@ -56,7 +56,7 @@ STRONG / MIXED / WEAK / DANGEROUS
 
 2. EARNINGS INTELLIGENCE
 ════════════════════════
-Input: Earnings call transcript (SwingX stocks only)
+Input: Earnings call transcript
 Tell Robin:
 - Is management confident or hiding something?
 - Did they answer analyst questions directly?
@@ -207,10 +207,6 @@ US MARKET: [STRONG/MIXED/WEAK/DANGEROUS]
 
 NSE SENTIMENT: [reading]
 US SENTIMENT: [reading]
-
-SWINGX WATCH:
-[List active SwingX stocks with
-HOLD/ADD/EXIT for each]
 
 ROBIN'S DESK:
 [Active positions with ACTION + REASON]
