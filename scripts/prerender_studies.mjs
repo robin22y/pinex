@@ -139,6 +139,16 @@ body{min-height:100vh}
 // values as the app: 'dark' | 'sepia'), or, with no saved choice, the OS
 // prefers dark. The markup ships data-theme="sepia" (light) for no-JS.
 const THEME_KEY = storageKey('theme', '-')
+
+// Reader's language choice ('ml' | 'en'), set by clicking the switcher.
+// Malayalam is the default: an English study page that has a Malayalam
+// version sends the reader there unless they picked English. Crawlers are
+// left alone so both versions stay indexed (hreflang links).
+const LANG_KEY = storageKey('lang', '-')
+const DEFAULT_LANG = 'ml'
+const LANG_PREF_JS = `document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-lang-pref]');if(a)try{localStorage.setItem('${LANG_KEY}',a.getAttribute('data-lang-pref'))}catch(x){}})`
+const langRedirectJs = (href) =>
+  `(function(){try{if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var p=localStorage.getItem('${LANG_KEY}');if(p==='en'||/[?&]lang=en\\b/.test(location.search))return;location.replace(${JSON.stringify(href)}+location.hash)}catch(e){}})();${LANG_PREF_JS}`
 // Visit beacon ids — the same keys as src/lib/trackVisit.js (the app).
 const VISITOR_KEY = storageKey('vid')
 const SESSION_KEY = storageKey('sid')
@@ -743,7 +753,7 @@ try {
             { hreflang: 'x-default', href: enUrl },
           ],
           fontsHead: fonts.head,
-          extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin>`,
+          extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin><script>${LANG_PREF_JS}</script>`,
           css: css + i18nCss,
           barOpts: { nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
           script: /class="(dial|chip|pnl|cs|chap|fs-all|st-section scard)|\sdata-t="/.test(body) ? C.TERMINAL_JS : null,
@@ -813,7 +823,9 @@ try {
     const image = shareImage(c.hero_image) || shareImage(c.card_image)
     const headline = clip(has(c.headline) ? c.headline : c.name, 110)
     const alternates = enAlternates(`/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
+    const defaultHref = builtLang.get(DEFAULT_LANG)?.has(slug) ? `/${DEFAULT_LANG}/company/${encodeURIComponent(slug)}` : null
     const page = documentHtml({
+      extraHead: defaultHref ? `<script>${langRedirectJs(defaultHref)}</script>` : alternates ? `<script>${LANG_PREF_JS}</script>` : '',
       title: `${c.name} — Company Study | ${BRAND.name}`,
       description,
       canonical,
@@ -882,6 +894,7 @@ try {
     description: clip(dirIntro),
     canonical: `${SITE}/company`,
     alternates: dirAlternates,
+    extraHead: dirAlternates ? `<script>${LANG_PREF_JS}</script>` : '',
     fontsHead: fonts.head,
     css: css + homeCss + (dirAlternates ? i18nCss : ''),
     barOpts: { current: true },
@@ -1007,7 +1020,7 @@ try {
           { hreflang: 'x-default', href: `${SITE}/company` },
         ],
         fontsHead: fonts.head,
-        extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin>`,
+        extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin><script>${LANG_PREF_JS}</script>`,
         css: css + homeCss + i18nCss,
         barOpts: { current: true, nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
         og: { type: 'website', title, image: shareImage(sorted[0]?.company.card_image) || shareImage(sorted[0]?.company.hero_image) },

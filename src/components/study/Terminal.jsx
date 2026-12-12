@@ -28,22 +28,31 @@ import Timeline from './Timeline.jsx'
  */
 export function LangSwitch({ links }) {
   if (!links || links.length < 2) return null
+  // The local language first, English as the option. Each link records the
+  // reader's choice (data-lang-pref, read by the page script).
+  const ordered = [...links.filter((l) => l.lang !== 'en'), ...links.filter((l) => l.lang === 'en')]
   return (
     <nav className="lsw" aria-label={t('language')}>
-      {links.map((l, i) => (
-        <span key={l.lang}>
-          {i > 0 && <span aria-hidden="true"> | </span>}
-          {l.current ? (
-            <span lang={l.lang} aria-current="page">
-              {l.name}
-            </span>
-          ) : (
-            <a href={l.href} lang={l.lang} hrefLang={l.lang}>
-              {l.name}
-            </a>
-          )}
-        </span>
-      ))}
+      <svg className="lsw-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <path
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"
+        />
+      </svg>
+      {ordered.map((l) =>
+        l.current ? (
+          <span key={l.lang} className="lsw-opt is-on" lang={l.lang} aria-current="page">
+            {l.name}
+          </span>
+        ) : (
+          <a key={l.lang} className="lsw-opt" href={l.href} lang={l.lang} hrefLang={l.lang} data-lang-pref={l.lang}>
+            {l.name}
+          </a>
+        ),
+      )}
     </nav>
   )
 }
