@@ -5,10 +5,10 @@
 //   Reviewed  → audit list (corrected + dismissed both)
 //   All       → everything ever submitted
 //
-// Correct opens a sub-modal with two override modes:
-//   Temporary → swing_conditions.stage_override (today's row only) +
-//               override_expires = tomorrow. Pipeline resets it next run.
-//   Permanent → companies.stage_override. Persists until manually cleared.
+// Correct opens a sub-modal that writes companies.stage_override, which
+// persists until manually cleared. (A "temporary" mode wrote to
+// swing_conditions.stage_override; it went with the swing score in
+// Dec 2026, since StockDetail no longer reads that table.)
 //
 // Dismiss flips the flag to status='dismissed' with an optional note.
 
@@ -241,7 +241,6 @@ function modalShell(title, onClose, children) {
 
 function CorrectModal({ flag, adminEmail, onClose, onDone }) {
   const [newStage, setNewStage] = useState(flag.suggested_stage || 'Basing')
-  const [mode, setMode] = useState('temporary')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -249,29 +248,11 @@ function CorrectModal({ flag, adminEmail, onClose, onDone }) {
   async function apply() {
     setBusy(true); setErr('')
     try {
-      const todayIso = new Date().toISOString().slice(0, 10)
-      const tomorrowIso = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
-
-      if (mode === 'permanent') {
-        const { error } = await supabase
-          .from('companies')
-          .update({ stage_override: newStage, stage_override_reason: note || null })
-          .eq('symbol', flag.symbol)
-        if (error) throw error
-      } else {
-        // Temporary — write to the latest swing_conditions row for
-        // this stock so the StockDetail merge picks it up next fetch.
-        const { error } = await supabase
-          .from('swing_conditions')
-          .update({
-            stage_override: newStage,
-            override_note: note || null,
-            override_expires: tomorrowIso,
-          })
-          .eq('company_id', flag.company_id)
-          .eq('date', todayIso)
-        if (error) throw error
-      }
+      const { error } = await supabase
+        .from('companies')
+        .update({ stage_override: newStage, stage_override_reason: note || null })
+        .eq('symbol', flag.symbol)
+      if (error) throw error
 
       // Flip the flag itself to corrected.
       const { error: flagErr } = await supabase
@@ -300,17 +281,9 @@ function CorrectModal({ flag, adminEmail, onClose, onDone }) {
         </select>
       </label>
 
-      <div style={{ ...lblBlock, marginTop: 12 }}>
-        <span style={lblText}>Override type</span>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, marginBottom: 6 }}>
-          <input type="radio" name="mode" value="temporary" checked={mode === 'temporary'} onChange={() => setMode('temporary')} style={{ accentColor: C.amber }} />
-          Temporary (until next pipeline run)
-        </label>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-          <input type="radio" name="mode" value="permanent" checked={mode === 'permanent'} onChange={() => setMode('permanent')} style={{ accentColor: C.amber }} />
-          Permanent (lock this stage)
-        </label>
-      </div>
+      <p style={{ fontSize: 12, color: C.muted, marginTop: 12 }}>
+        Locks this stage on the stock page until you clear it.
+      </p>
 
       <label style={{ ...lblBlock, marginTop: 12 }}>
         <span style={lblText}>Admin note</span>

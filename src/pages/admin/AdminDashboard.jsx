@@ -104,13 +104,12 @@ export default function AdminDashboard() {
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
         const weekAgo  = new Date(Date.now() - 7 * 86400000).toISOString()
         const dayAgo   = new Date(Date.now() - 86400000).toISOString()
-        const todayIso = now.toISOString().split('T')[0]
 
         const [
           totalUsersR, activeTodayR, activeWeekR, newWeekR,
           totalAcademyR, genuineR, grandfatheredR, pendingR,
           totalPointsRowsR, questionsTodayR, referralsWeekR,
-          pipelineLastR, descCountR, swingCountR, errorsTodayR,
+          pipelineLastR, descCountR, errorsTodayR,
           tgTotalR, tgLinkedR, tgWeekR,
           raKeySavesR, raQuestionsR,
         ] = await Promise.all([
@@ -144,10 +143,9 @@ export default function AdminDashboard() {
           ),
           // Platform Health card — latest pipeline event
           supabase.from('usage_events').select('created_at,event_type')
-            .or('event_type.eq.calc_swing_conditions_finished,event_type.eq.fetch_bhav_daily,event_type.eq.generate_descriptions')
+            .or('event_type.eq.calc_sector_breadth_finished,event_type.eq.fetch_bhav_daily,event_type.eq.generate_descriptions')
             .order('created_at', { ascending: false }).limit(1).maybeSingle(),
           headCount(supabase.from('stock_descriptions').select('id', { count: 'exact', head: true })),
-          headCount(supabase.from('swing_conditions').select('id', { count: 'exact', head: true }).eq('date', todayIso)),
           headCount(
             supabase.from('usage_events').select('id', { count: 'exact', head: true })
               .or('event_type.like.%failed%,event_type.like.%error%').gte('created_at', todayStart)
@@ -237,7 +235,7 @@ export default function AdminDashboard() {
           // Engagement
           avgStreak, totalPointsDistributed, questionsToday: questionsTodayR, referralsWeek: referralsWeekR,
           // Platform
-          lastPipeline, descCount: descCountR, swingCount: swingCountR, errorsToday: errorsTodayR,
+          lastPipeline, descCount: descCountR, errorsToday: errorsTodayR,
           // Telegram bot
           tgTotal: tgTotalR, tgLinked: tgLinkedR, tgWeek: tgWeekR,
           // Research Assistant funnel
@@ -359,7 +357,6 @@ export default function AdminDashboard() {
             <span style={{ fontSize: 12, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{lastPipelineLabel}</span>
           </div>
           <StatRow label="Descriptions generated" value={data.descCount} />
-          <StatRow label="Swing conditions today" value={data.swingCount} />
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <span style={{ fontSize: 12, color: C.textMuted }}>Errors today</span>
             <span style={{ fontSize: 14 }}>{errorsBadge}</span>

@@ -253,7 +253,7 @@ export default function Explore() {
             {activeTab.description}
           </p>
           <Link
-            to="/lab?template=swingx"
+            to={`/lab?template=${activeTab.key === 'stage3_watch' ? 'stage-3' : 'stage-2'}`}
             style={{
               display: 'inline-block',
               marginTop: 8,

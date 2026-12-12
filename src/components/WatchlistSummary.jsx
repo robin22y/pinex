@@ -18,9 +18,8 @@ import { BRAND } from '../brand.js'
 // On click:
 //   1. Pulls the current watchRows data the parent already has (phase,
 //      sector, pctFromMa, daysSince).
-//   2. Best-effort fetches criteria_score (swing_conditions.conditions_met)
-//      and sector_breadth (nifty_sectors.above_ma30w_pct) — both batched
-//      into single IN queries so we don't hit n+1.
+//   2. Best-effort fetches sector_breadth (nifty_sectors.above_ma30w_pct)
+//      in a single IN query so we don't hit n+1.
 //   3. Builds a context string, calls askGemini with the user's key. The
 //      assistant returns 3-4 sentences summarising cycle positions,
 //      sector concentration, and notable contrasts. No buy/sell advice.
@@ -84,34 +83,12 @@ export default function WatchlistSummary({ watchRows, userId }) {
     setJustSaved(false)
 
     try {
-      const symbols = watchRows
-        .map((r) => String(r.symbol || '').toUpperCase().trim())
-        .filter(Boolean)
       const sectorsList = Array.from(
         new Set(watchRows.map((r) => String(r.sector || '').trim()).filter(Boolean)),
       )
 
       // Batched best-effort enrichment. Failures are non-fatal; the prompt
       // just omits the missing column rather than blocking the call.
-      const criteriaMap = {}
-      try {
-        if (symbols.length) {
-          const { data } = await supabase
-            .from('swing_conditions')
-            .select('symbol,conditions_met,trading_date')
-            .in('symbol', symbols)
-            .order('trading_date', { ascending: false })
-            .limit(symbols.length * 4)
-          for (const r of data || []) {
-            const sym = String(r.symbol || '').toUpperCase()
-            // Keep only the most recent (first occurrence after DESC sort).
-            if (sym && !(sym in criteriaMap) && r.conditions_met != null) {
-              criteriaMap[sym] = r.conditions_met
-            }
-          }
-        }
-      } catch { /* table absent — leave map empty */ }
-
       const breadthMap = {}
       try {
         if (sectorsList.length) {
@@ -134,10 +111,8 @@ export default function WatchlistSummary({ watchRows, userId }) {
         const sym = String(r.symbol || '').toUpperCase()
         const phase = r.stage || 'unclassified'
         const sect = r.sector || 'unknown sector'
-        const score = criteriaMap[sym]
         const breadth = breadthMap[r.sector]
         const parts = [`${sym}: ${phase}`]
-        if (score != null) parts.push(`${score}/4 criteria`)
         parts.push(`${sect}${breadth != null ? ` (${breadth}% breadth)` : ''}`)
         return parts.join(', ')
       }).join('\n')
