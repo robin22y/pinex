@@ -29,9 +29,11 @@ import {
   loadBannedWords,
   loadI18nLanguages,
   loadTranslateJob,
+  liveWhenText,
   loadTranslations,
   publishAction,
   publishTranslations,
+  reviewTranslations,
   startTranslateJob,
   upsertTranslation,
 } from './api.js'
@@ -41,6 +43,8 @@ import { Button, ErrorBox, Notice, Spinner } from './ui.jsx'
 
 const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&display=swap'
 const POLL_MS = 3000
+// How long to wait for the background function's first progress write.
+const START_TIMEOUT_MS = 30000
 const without = (obj, key) => {
   const next = { ...obj }
   delete next[key]
@@ -79,13 +83,25 @@ function Diff({ from, to }) {
   )
 }
 
+// Read-only by default: the translation shows as text with one "Edit" link.
+// The editor (Save / Save & mark reviewed / Cancel) opens only on demand, and
+// stays open while the row has unsaved changes.
 function Row({ s, value, edited, lang, font, banned, glossary, busy, onEdit, onSave, onReview, onRevert }) {
   const [showDiff, setShowDiff] = useState(false)
+  const [open, setOpen] = useState(false)
   const { unit, row, state } = s
   const isStory = storyIndex(unit.field) !== null
   const v = value ?? ''
+  const editing = open || edited
   const check = useMemo(() => (v.trim() ? validateTranslation(unit.text, v, { banned, glossary, lang }) : { errors: [], warnings: [] }), [unit.text, v, banned, glossary, lang])
   const shownState = edited ? 'edited' : state
+  const close = () => {
+    onRevert()
+    setOpen(false)
+  }
+  const run = async (fn) => {
+    if (await fn()) setOpen(false)
+  }
   return (
     <div className={`sa-i18n-row is-${state}`} id={`u-${unitKey(unit).replace(/[^a-z0-9]/gi, '_')}`}>
       <div className="sa-i18n-meta">
@@ -98,6 +114,11 @@ function Row({ s, value, edited, lang, font, banned, glossary, busy, onEdit, onS
             {showDiff ? 'Hide what changed' : 'What changed'}
           </button>
         )}
+        {!editing && (
+          <button type="button" className="sa-linkbtn sa-i18n-edit" onClick={() => setOpen(true)}>
+            {v.trim() ? 'Edit' : 'Write translation'}
+          </button>
+        )}
       </div>
       {showDiff && <Diff from={row?.source_text} to={unit.text} />}
       <div className="sa-i18n-cols">
@@ -105,7 +126,15 @@ function Row({ s, value, edited, lang, font, banned, glossary, busy, onEdit, onS
           {isStory ? <Markdown source={unit.text} keyPrefix={`en-${unit.field}`} /> : <p>{unit.text}</p>}
         </div>
         <div className="sa-i18n-local">
-          <AutoGrow value={v} onChange={onEdit} lang={lang} font={font} label={`${unit.title || unit.field} — translation`} />
+          {editing ? (
+            <AutoGrow value={v} onChange={onEdit} lang={lang} font={font} label={`${unit.title || unit.field} — translation`} />
+          ) : v.trim() ? (
+            <div className="sa-i18n-view" lang={lang} style={{ fontFamily: `'${font}', system-ui, sans-serif` }}>
+              {isStory ? <Markdown source={v} keyPrefix={`${lang}-${unit.field}`} /> : <p>{v}</p>}
+            </div>
+          ) : (
+            <p className="sa-muted sa-i18n-empty">No translation yet.</p>
+          )}
           {check.errors.length > 0 && (
             <ul className="sa-i18n-errors">
               {check.errors.map((e, i) => (
@@ -120,22 +149,25 @@ function Row({ s, value, edited, lang, font, banned, glossary, busy, onEdit, onS
               ))}
             </ul>
           )}
-          <div className="sa-row">
-            <Button size="sm" variant="primary" onClick={onSave} disabled={busy || !v.trim() || (!edited && state !== 'stale' && state !== 'ai_draft')}>
-              Save
-            </Button>
-            <Button
-              size="sm"
-              onClick={onReview}
-              disabled={busy || !v.trim() || check.errors.length > 0 || (!edited && (state === 'reviewed' || state === 'published'))}
-              title={check.errors.length ? 'Fix the errors first' : ''}
-            >
-              Mark reviewed
-            </Button>
-            <Button size="sm" variant="ghost" onClick={onRevert} disabled={busy || !edited}>
-              Revert
-            </Button>
-          </div>
+          {editing && (
+            <div className="sa-row">
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => run(onReview)}
+                disabled={busy || !v.trim() || check.errors.length > 0}
+                title={check.errors.length ? 'Fix the errors first' : ''}
+              >
+                Save &amp; mark reviewed
+              </Button>
+              <Button size="sm" onClick={() => run(onSave)} disabled={busy || !v.trim()}>
+                Save as draft
+              </Button>
+              <Button size="sm" variant="ghost" onClick={close} disabled={busy}>
+                Cancel
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -207,6 +239,11 @@ export default function TranslationsTab({ studyId, study }) {
 
   // ── AI job polling ──
   const pollRef = useRef(null)
+  // When the user last clicked AI draft (ms), until the function's job record
+  // shows up. Netlify answers 202 for a background function before it runs,
+  // so a function that stops early (missing env, not admin) never reports
+  // back: without this the page would wait silently forever.
+  const startedRef = useRef(null)
   const poll = useCallback(async () => {
     const r = await loadTranslateJob(studyId)
     if (r.error) {
@@ -214,6 +251,24 @@ export default function TranslationsTab({ studyId, study }) {
       return false
     }
     const j = r.data
+    const clicked = startedRef.current
+    if (clicked) {
+      // 60 s slack for clock differences between the browser and Netlify.
+      const fresh = j && j.lang === lang && Date.parse(j.started_at) >= clicked - 60000
+      if (!fresh) {
+        if (Date.now() - clicked < START_TIMEOUT_MS) return true
+        startedRef.current = null
+        setJob(null)
+        setNotice(null)
+        setError(
+          `The AI draft did not start: the translate function never wrote its progress record. ` +
+            `Check Netlify → Logs → Functions → admin-translate-study-background. Usual causes: ` +
+            `SUPABASE_URL or SUPABASE_SERVICE_KEY not set on Netlify (then redeploy), or your profile's role is not admin/superadmin.`,
+        )
+        return false
+      }
+      startedRef.current = null
+    }
     if (j && j.lang === lang) setJob(j)
     if (j?.state === 'running') return true
     await reload()
@@ -265,7 +320,7 @@ export default function TranslationsTab({ studyId, study }) {
   async function save(s, review) {
     const key = unitKey(s.unit)
     const text = (edits[key] ?? s.row?.text_value ?? '').trim()
-    if (!text) return
+    if (!text) return false
     const aiText = s.row?.translated_by === 'ai' ? String(s.row.text_value || '').trim() : null
     const now = new Date().toISOString()
     setBusy(key)
@@ -278,13 +333,57 @@ export default function TranslationsTab({ studyId, study }) {
       published_at: null,
     })
     setBusy(null)
-    if (r.error) return setError(r.error)
+    if (r.error) {
+      setError(r.error)
+      return false
+    }
     setRows((rs) => [...rs.filter((x) => x.id !== r.data.id), r.data])
     setEdits((e) => without(e, key))
     setNoticeKind('ok')
     setNotice(
       `${s.unit.title || s.unit.field}: ${review ? 'marked reviewed' : 'saved as draft'}.${s.state === 'published' ? ' It is off the live page until you publish it again.' : ''}`,
     )
+    return true
+  }
+
+  // Approve all: every fresh draft (AI or human) that passes the check and
+  // has no unsaved edit is marked reviewed in one go. Rows with errors are
+  // left for you to fix; warnings (e.g. "looks untranslated") do not block.
+  const approvable = useMemo(
+    () =>
+      (states || []).filter(
+        (s) =>
+          (s.state === 'ai_draft' || s.state === 'draft') &&
+          s.row?.id &&
+          String(s.row.text_value || '').trim() &&
+          !edits[unitKey(s.unit)] &&
+          !validateTranslation(s.unit.text, s.row.text_value, { banned, glossary, lang }).errors.length &&
+          !localBannedHits([[s.unit.title, s.row.text_value]], banned).length,
+      ),
+    [states, edits, banned, glossary, lang],
+  )
+  const draftCount = (states || []).filter((s) => s.state === 'ai_draft' || s.state === 'draft').length
+
+  async function approveAll() {
+    const go = approvable
+    if (!go.length) return
+    const warned = go.filter((s) => validateTranslation(s.unit.text, s.row.text_value, { banned, glossary, lang }).warnings.length).length
+    const held = draftCount - go.length
+    const msg =
+      `Mark ${go.length} draft translation(s) reviewed?` +
+      (warned ? `\n\n${warned} of them have warnings (for example text left in English).` : '') +
+      (held ? `\n\n${held} draft(s) are left out: they have errors or unsaved edits.` : '') +
+      `\n\nNothing goes live until you click Publish reviewed.`
+    if (!window.confirm(msg)) return
+    setError(null)
+    setBusy('approve')
+    const r = await reviewTranslations(go.map((s) => s.row.id))
+    setBusy(null)
+    if (r.error) return setError(r.error)
+    const done = new Map((r.data || []).map((x) => [x.id, x]))
+    setRows((rs) => rs.map((x) => done.get(x.id) || x))
+    setNoticeKind('ok')
+    setNotice(`Marked ${done.size} translation(s) reviewed.${held ? ` ${held} draft(s) still need your attention.` : ''} Click Publish reviewed to put them live.`)
   }
 
   async function aiDraft(scope) {
@@ -293,6 +392,7 @@ export default function TranslationsTab({ studyId, study }) {
     const r = await startTranslateJob(studyId, lang, scope)
     setBusy(null)
     if (r.error) return setError(r.error)
+    startedRef.current = Date.now()
     setJob({ state: 'running', lang, done: 0, total: 0, errors: [] })
     setNoticeKind('info')
     setNotice('AI draft started. Rows appear as each batch finishes; your own drafts and reviewed rows are never overwritten.')
@@ -310,7 +410,7 @@ export default function TranslationsTab({ studyId, study }) {
       setNotice(blocked.length ? `Nothing published: ${blocked.length} reviewed row(s) now fail the check.` : 'Nothing to publish: no fresh reviewed rows.')
       return
     }
-    if (!window.confirm(`Publish ${go.length} reviewed translation(s) and rebuild the site?`)) return
+    if (!window.confirm(`Publish ${go.length} reviewed translation(s)? They go live with the next site build.`)) return
     setBusy('publish')
     const p = await publishTranslations(go.map((s) => s.row.id))
     if (p.error) {
@@ -319,17 +419,17 @@ export default function TranslationsTab({ studyId, study }) {
     }
     const done = new Map((p.data || []).map((r) => [r.id, r]))
     setRows((rs) => rs.map((r) => done.get(r.id) || r))
-    const b = await publishAction('rebuild', studyId)
+    const b = await publishAction('queue', studyId)
     setBusy(null)
     const skipped = blocked.length ? ` ${blocked.length} reviewed row(s) were skipped: they now fail the check.` : ''
     if (b.error) {
       setNoticeKind('warn')
-      setNotice(`Published ${done.size} translation(s). The rebuild did not start: ${b.error}${skipped}`)
+      setNotice(`Published ${done.size} translation(s), but queueing the site build failed: ${b.error} Use “Rebuild now” on the Studies page.${skipped}`)
       return
     }
     const d = b.data
-    setNoticeKind(d.queued ? 'ok' : 'warn')
-    setNotice(`Published ${done.size} translation(s). ${d.queued ? 'Rebuild started; the site updates in about 2 minutes.' : 'Rebuild not started.'} ${[d.reason, ...(d.warnings || [])].filter(Boolean).join(' ')}${skipped}`.trim())
+    setNoticeKind('ok')
+    setNotice(`Published ${done.size} translation(s). ${liveWhenText(d.pending, 'The translated page goes live')} ${(d.warnings || []).join(' ')}${skipped}`.trim())
   }
 
   if (!langs) return <Spinner />
@@ -373,6 +473,9 @@ export default function TranslationsTab({ studyId, study }) {
           </Button>
           <Button onClick={() => aiDraft('stale')} disabled={running || busy === 'ai' || !counts.stale}>
             AI draft: stale ({counts.stale})
+          </Button>
+          <Button onClick={approveAll} disabled={running || busy === 'approve' || !approvable.length} title={draftCount > approvable.length ? `${draftCount - approvable.length} draft(s) have errors or unsaved edits and are left out` : ''}>
+            {busy === 'approve' ? 'Approving…' : `Approve all drafts (${approvable.length})`}
           </Button>
           <Button variant="primary" onClick={publishReviewed} disabled={busy === 'publish' || !reviewedCount || dirtyKeys.length > 0} title={dirtyKeys.length ? 'Save or revert your edits first' : ''}>
             {busy === 'publish' ? 'Publishing…' : `Publish reviewed (${reviewedCount})`}

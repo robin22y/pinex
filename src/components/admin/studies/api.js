@@ -570,6 +570,33 @@ export async function publishAction(action, studyId = null) {
   }
 }
 
+/**
+ * The rebuild queue (site_content 'system.rebuild_pending', see
+ * netlify/lib/site-rebuild.cjs) → { data: { count, since, last_change_at, changes } | null }.
+ */
+export async function pendingRebuildInfo() {
+  const r = await wrap('Loading queued changes', supabase.from('site_content').select('value').eq('key', 'system.rebuild_pending').maybeSingle())
+  const v = r.data?.value
+  return { data: v?.count ? v : null, error: r.error }
+}
+
+/** The automatic build time of a queue (mirrors autoBuildAt in site-rebuild.cjs). */
+export function autoBuildAt(p) {
+  if (!p?.last_change_at) return null
+  if (p.auto_at) return new Date(p.auto_at)
+  const quiet = Date.parse(p.last_change_at) + 5 * 60 * 1000
+  const cap = Date.parse(p.since || p.last_change_at) + 30 * 60 * 1000
+  return new Date(Math.min(quiet, cap))
+}
+
+/** "goes live in the next site build (about 14:35, or click Rebuild now on the Studies page)" */
+export function liveWhenText(p, what = 'It goes live') {
+  const at = autoBuildAt(p)
+  // The scheduled check runs every 5 minutes, so up to 5 minutes later; the build takes ~2.
+  const t = at ? new Date(at.getTime() + 7 * 60 * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : null
+  return `${what} with the next site build${t ? `, by about ${t}` : ''}. Keep publishing: all queued changes go out in one build, 5 minutes after your last publish, or use “Rebuild now” on the Studies page.`
+}
+
 /** Last build-hook time from site_content 'system.last_build_hook' (or null). */
 export async function lastBuildInfo() {
   const r = await wrap('Loading last build time', supabase.from('site_content').select('value, updated_at').eq('key', 'system.last_build_hook').maybeSingle())
@@ -768,6 +795,13 @@ export async function upsertTranslation(row) {
 
 export function updateTranslation(id, patch) {
   return i18nWrap('Saving translation', supabase.from('study_translations').update(patch).eq('id', id).select('*').single())
+}
+
+/** Mark rows reviewed by id (each must be a fresh draft — the caller checks). */
+export async function reviewTranslations(ids) {
+  if (!ids.length) return { data: [], error: null }
+  const by = await userId()
+  return i18nWrap('Marking translations reviewed', supabase.from('study_translations').update({ status: 'reviewed', reviewed_at: new Date().toISOString(), updated_by: by }).in('id', ids).select('*'))
 }
 
 /** Publish rows by id (each must be reviewed and fresh — the caller checks). */

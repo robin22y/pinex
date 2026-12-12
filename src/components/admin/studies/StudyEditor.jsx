@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { readingMinutes } from '../../study/data.js'
-import { clean, freshnessFor, loadStudy, publishAction, slugTaken, slugify, updateStudy } from './api.js'
+import { clean, freshnessFor, liveWhenText, loadStudy, publishAction, slugTaken, slugify, updateStudy } from './api.js'
 import { CHILD_TABLES, COMPANY_FIELDS, COMPANY_TEXT_FIELDS, STATUSES, STATUS_LABELS, TABS, activeFlags } from './config.js'
 import { scanFields } from './contentCheck.js'
 import { DirtyContext, LEAVE_MESSAGE, useLeaveGuard } from './dirty.js'
@@ -240,12 +240,12 @@ export default function StudyEditor({ id }) {
     apply(row)
     const d = r.data
     const extra = [d.reason, ...(d.warnings || [])].filter(Boolean).join(' ')
-    setNoticeKind(d.queued ? 'ok' : 'warn')
+    setNoticeKind(d.queued || d.pending ? 'ok' : 'warn')
     if (action === 'publish') {
       setNotice(
         <>
-          {d.queued ? 'Published. The live page updates in about 2 minutes: ' : 'Published in the database. '}
-          {d.queued && d.page_url && (
+          {d.queued ? 'Published. The live page updates in about 2 minutes: ' : `Published. ${d.pending ? liveWhenText(d.pending) : ''} `}
+          {d.page_url && (
             <a href={d.page_url} target="_blank" rel="noopener">
               {d.page_url} ↗
             </a>
@@ -256,7 +256,7 @@ export default function StudyEditor({ id }) {
     } else {
       setNotice(
         `${action === 'archive' ? 'Archived' : `Unpublished (status ${STATUS_LABELS[row.status] || row.status})`}. ${
-          d.queued ? 'The public page is removed in about 2 minutes.' : ''
+          d.queued ? 'The public page is removed in about 2 minutes.' : d.pending ? liveWhenText(d.pending, 'The public page is removed') : ''
         } ${extra}`.trim(),
       )
     }
