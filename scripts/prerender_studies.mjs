@@ -181,7 +181,7 @@ if(IO&&!rm){var cs=[].slice.call(d.querySelectorAll('.dc,.st-study-card,.st-seri
 var q=d.getElementById('hp-q');
 d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.px-search');if(!a||!q)return;e.preventDefault();q.scrollIntoView({block:'center',behavior:rm?'auto':'smooth'});q.focus({preventScroll:true})});
 if(q&&location.hash==='#search')setTimeout(function(){q.focus()},0);
-try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){d.querySelectorAll('.px-profile').forEach(function(a){a.href='/account'});d.querySelectorAll('[data-auth]').forEach(function(a){a.hidden=false});break}}}catch(_){}
+try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(localStorage.key(i))){d.querySelectorAll('.px-profile').forEach(function(a){a.href='/account'});d.querySelectorAll('[data-auth]').forEach(function(a){a.hidden=false});break}}}catch(_){}
 if(q){var box=d.getElementById('hp-sr'),idx=null,ld=0,act=-1,hits=[];
 var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var load=function(){if(idx||ld)return;ld=1;fetch('/studies-index.json').then(function(r){return r.json()}).then(function(j){idx=j;if(q.value.trim())show()}).catch(function(){ld=0})};
@@ -205,7 +205,7 @@ var top=d.querySelector('.dir-sec');if(top)top.scrollIntoView()}
 try{var ls=localStorage,ss=sessionStorage,TV='/.netlify/functions/track-visit';if(!navigator.webdriver&&!/^(localhost|127\\.|\\[::1\\])/.test(location.hostname)){
 var rid=function(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return x.toString(36).padStart(2,'0')}).join('').slice(0,20)},
 vid=function(s,k){try{var v=s.getItem(k);if(!v){v=rid();s.setItem(k,v)}return v}catch(_){return null}},tk;
-for(var i=0;i<ls.length;i++){if(/^sb-.*-auth-token$/.test(ls.key(i))){try{tk=JSON.parse(ls.getItem(ls.key(i))).access_token}catch(_){}break}}
+for(var i=0;i<ls.length;i++){if(/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(ls.key(i))){try{tk=JSON.parse(ls.getItem(ls.key(i))).access_token}catch(_){}break}}
 var bd=JSON.stringify({p:location.pathname+location.search,r:d.referrer,v:vid(ls,'${VISITOR_KEY}'),s:vid(ss,'${SESSION_KEY}'),t:tk,a:'static'});
 if(!(navigator.sendBeacon&&navigator.sendBeacon(TV,new Blob([bd],{type:'text/plain'}))))fetch(TV,{method:'POST',body:bd,keepalive:true}).catch(function(){})}}catch(_){}
 })()`
