@@ -297,18 +297,30 @@
 .study-surface .hp-fslide[hidden] { display: none; }
 .study-surface .hp-frot.is-js .hp-fslide { opacity: 0; visibility: hidden; transition: opacity 450ms var(--st-ease, ease), visibility 0s linear 450ms; }
 .study-surface .hp-frot.is-js .hp-fslide.is-on { opacity: 1; visibility: visible; transition: opacity 450ms var(--st-ease, ease); }
-.study-surface .hp-frot-nav { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 10px; }
+.study-surface .hp-frot-nav { display: flex; align-items: flex-start; gap: 6px; margin-top: 12px; }
 .study-surface .hp-frot-nav[hidden] { display: none; }
-.study-surface .hp-frot-nav button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mute); cursor: pointer; }
-.study-surface .hp-frot-nav button:hover { color: var(--ink); }
-.study-surface .hp-frot-nav button:focus-visible { outline: 2px solid var(--amb); outline-offset: 1px; }
-.study-surface .hp-frot-dot::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: currentColor; opacity: .45; transition: width 200ms, opacity 200ms; }
-.study-surface .hp-frot-dot[aria-current='true']::before { width: 18px; opacity: 1; background: var(--amb); }
+/* One block per study under the card: thumbnail + name; the shown one is outlined. */
+.study-surface .hp-frot-picks { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.study-surface .hp-frot-pick {
+  display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 5px 5px 7px; text-align: left;
+  background: var(--pn); border: 1px solid var(--rule); border-radius: 10px; color: var(--mute); font: 500 12px/1.25 var(--st-sans); cursor: pointer;
+  transition: border-color 200ms, color 200ms, background 200ms;
+}
+.study-surface .hp-frot-pick:hover { color: var(--ink); border-color: color-mix(in srgb, var(--amb) 45%, var(--rule)); }
+.study-surface .hp-frot-pick[aria-current='true'] { color: var(--ink); border-color: var(--amb); box-shadow: inset 0 0 0 1px var(--amb); }
+.study-surface .hp-frot-pick:focus-visible, .study-surface .hp-frot-play:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .hp-frot-thumb { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: var(--pn2); }
+.study-surface .hp-frot-thumb .dc-img, .study-surface .hp-frot-thumb picture { display: block; width: 100%; height: 100%; }
+.study-surface .hp-frot-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.study-surface .hp-frot-code { display: flex; align-items: center; justify-content: safe center; height: 100%; padding: 0 6px; font: 600 11px/1 var(--st-mono, ui-monospace, monospace); color: var(--mute); overflow: hidden; white-space: nowrap; }
+.study-surface .hp-frot-pn { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding: 0 2px; }
+.study-surface .hp-frot-play { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mute); cursor: pointer; }
+.study-surface .hp-frot-play:hover { color: var(--ink); }
 /* Pause: two bars. Paused: a play triangle. */
 .study-surface .hp-frot-play span { width: 10px; height: 10px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; box-sizing: border-box; }
 .study-surface .hp-frot-play.is-paused span { width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent currentColor; }
 @media (prefers-reduced-motion: reduce) {
-  .study-surface .hp-frot.is-js .hp-fslide, .study-surface .hp-frot.is-js .hp-fslide.is-on, .study-surface .hp-frot-dot::before { transition: none; }
+  .study-surface .hp-frot.is-js .hp-fslide, .study-surface .hp-frot.is-js .hp-fslide.is-on, .study-surface .hp-frot-pick { transition: none; }
 }
 
 /* /company sectors index (StudyDirectory.jsx): every study grouped by

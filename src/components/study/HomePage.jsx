@@ -170,12 +170,25 @@ function FeatureRotator({ hero, studies, seconds }) {
         ))}
       </div>
       <div className="hp-frot-nav" hidden>
+        <ul className="hp-frot-picks">
+          {studies.map((st, i) => {
+            const c = st.company
+            const m = [c.card_image, c.hero_image].find((x) => hasCardMedia(x, c.name))
+            return (
+              <li key={c.slug}>
+                <button type="button" className="hp-frot-pick" aria-label={`Show ${c.name}`} aria-current={i === 0 ? 'true' : 'false'}>
+                  <span className="hp-frot-thumb" aria-hidden="true">
+                    {m ? <CardImage media={m} alt="" sizes="120px" /> : <span className="hp-frot-code">{pick(c.ticker, String(c.name).split(" ")[0])}</span>}
+                  </span>
+                  <span className="hp-frot-pn" aria-hidden="true">{c.name}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
         <button type="button" className="hp-frot-play" aria-label="Pause rotation">
           <span aria-hidden="true" />
         </button>
-        {studies.map((st, i) => (
-          <button key={st.company.slug} type="button" className="hp-frot-dot" aria-label={`Show ${st.company.name}`} aria-current={i === 0 ? 'true' : 'false'} />
-        ))}
       </div>
     </section>
   )

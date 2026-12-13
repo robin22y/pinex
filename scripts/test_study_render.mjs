@@ -71,7 +71,9 @@ function checkMarkup(name, html, opts = {}) {
 
   // Images: alt + width + height on every <img>, one credit per image,
   // lazy unless it is the single high-priority hero or the (above-the-fold) logo.
-  const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0])
+  // The homepage rotator's pick thumbnails repeat the slides' own images
+  // (credited there) and are decorative inside labelled buttons: skip them.
+  const imgs = [...html.replace(/<span class="hp-frot-thumb"[\s\S]*?<\/span>/g, '').matchAll(/<img\b[^>]*>/g)].map((m) => m[0])
   for (const img of imgs) {
     if (!/\balt="[^"]*\S[^"]*"/.test(img)) fail(name, `<img> without alt text: ${img.slice(0, 90)}`)
     if (!/\bwidth="\d+"/.test(img) || !/\bheight="\d+"/.test(img)) fail(name, `<img> without width/height: ${img.slice(0, 90)}`)
@@ -508,7 +510,7 @@ try {
   // the HTML, only the first visible without JS, overrides on slide 1 only.
   const rot = sect(hp, /<section class="hp-frot"[\s\S]*?<\/section>/)
   const nSlides = (html) => (html.match(/class="hp-fslide/g) || []).length
-  hpx('rotation: all 3 studies as slides', nSlides(rot) === 3 && (rot.match(/class="hp-frot-dot"/g) || []).length === 3)
+  hpx('rotation: all 3 studies as slides + pick blocks', nSlides(rot) === 3 && (rot.match(/class="hp-frot-pick"/g) || []).length === 3)
   hpx('rotation: first slide visible, rest hidden, controls hidden', (rot.match(/<div class="hp-fslide is-on"[^>]*>/g) || []).length === 1 && (rot.match(/class="hp-fslide"[^>]*hidden/g) || []).length === 2 && /class="hp-frot-nav" hidden/.test(rot))
   hpx('rotation: data-rotate defaults to 7', /data-rotate="7"/.test(rot))
   const rotSite = (h) => ({ ...homeSite, 'home.hero': { ...H.hero, ...h } })
