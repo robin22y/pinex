@@ -189,13 +189,18 @@ footer p+p{margin-top:8px}
 <script>(function () {
 var F = '/.netlify/functions/member-content'
 function key() {
+var best = null, bestExp = -1
 try {
 for (var i = 0; i < localStorage.length; i++) {
 var k = localStorage.key(i)
-if (/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(k) && read(k)) return k
+if (!/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(k)) continue
+var s = read(k)
+if (!s) continue
+var e = Number(s.expires_at) || 0
+if (e > bestExp) { best = k; bestExp = e }
 }
 } catch { /* storage blocked */ }
-return null
+return best
 }
 function read(k) {
 try {
