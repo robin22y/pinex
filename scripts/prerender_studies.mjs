@@ -196,6 +196,15 @@ var mark=function(n){var os=box.querySelectorAll('[role=option]');if(!os.length)
 q.addEventListener('focus',load);q.addEventListener('input',function(){load();show()});
 q.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();if(box.hidden)show();mark(act+1)}else if(e.key==='ArrowUp'){e.preventDefault();mark(act-1)}else if(e.key==='Escape'){close()}else if(e.key==='Enter'){var os=box.querySelectorAll('[role=option] a'),a=act>=0?os[act]:hits.length?os[0]:null;if(a){e.preventDefault();location.href=a.href}}});
 d.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.hp-search')))close()})}
+var fr=d.querySelector('.hp-frot');if(fr){var sl=[].slice.call(fr.querySelectorAll('.hp-fslide')),ds=[].slice.call(fr.querySelectorAll('.hp-frot-pick')),pb=fr.querySelector('.hp-frot-play'),tr=fr.querySelector('.hp-frot-track'),ms=Math.max(4,+fr.getAttribute('data-rotate')||7)*1000,cur=0,tm=0,hov=0,foc=0,stop=rm;
+var go=function(n){cur=(n+sl.length)%sl.length;sl.forEach(function(s,i){var on=i===cur;s.classList.toggle('is-on',on);if(on){s.removeAttribute('aria-hidden');s.removeAttribute('inert')}else{s.setAttribute('aria-hidden','true');s.setAttribute('inert','')}});ds.forEach(function(b,i){b.setAttribute('aria-current',i===cur?'true':'false')})};
+var tick=function(){clearTimeout(tm);if(!stop)tm=setTimeout(function(){if(!hov&&!foc&&!d.hidden&&fr.offsetParent)go(cur+1);tick()},ms)};
+var setStop=function(v){stop=v;pb.setAttribute('aria-label',v?'Play rotation':'Pause rotation');pb.classList.toggle('is-paused',v);tr.setAttribute('aria-live',v?'polite':'off');tick()};
+sl.forEach(function(s){s.hidden=false});fr.classList.add('is-js');fr.querySelector('.hp-frot-nav').hidden=false;go(0);setStop(stop);
+pb.addEventListener('click',function(){setStop(!stop)});
+ds.forEach(function(b,i){b.addEventListener('click',function(){go(i);tick()})});
+fr.addEventListener('mouseenter',function(){hov=1});fr.addEventListener('mouseleave',function(){hov=0;tick()});
+fr.addEventListener('focusin',function(){foc=1});fr.addEventListener('focusout',function(e){if(!fr.contains(e.relatedTarget)){foc=0;tick()}})}
 var sp=(new URLSearchParams(location.search).get('sector')||'').replace(/[^a-z0-9-]/g,''),g=sp&&d.getElementById('sector-'+sp);
 if(sp||location.hash==='#sectors')d.querySelectorAll('.px-tabs a').forEach(function(a){if(/#sectors$/.test(a.getAttribute('href')))a.setAttribute('aria-current','page');else if(a.getAttribute('href')==='/company')a.removeAttribute('aria-current')});
 if(g){var rd=d.getElementById('dsec-'+sp),nt=d.querySelector('.dsx-note');if(rd)rd.checked=true;
