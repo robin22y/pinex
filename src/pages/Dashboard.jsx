@@ -1184,7 +1184,7 @@ export default function Dashboard() {
 
       {/* InviteSection / #invite-section anchor removed — the legacy
           invite-credits system is superseded by the referral_code +
-          /join/<code> flow surfaced on /rewards. The InviteSection
+          /join/<code> flow (Account page copies the link). The InviteSection
           function and its lib/invites imports stay as dead code
           rather than risk breaking the unrelated Dashboard tests. */}
 

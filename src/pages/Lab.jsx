@@ -12,7 +12,6 @@ import InfoSheet from '../components/InfoSheet'
 import ExportMenu from '../components/ExportMenu'
 import { fetchPhaseHistory, sessionsInCurrentPhase, formatPhaseAge } from '../lib/phaseHelpers'
 import { askGemini, getStoredGeminiKey } from '../lib/researchAssistant'
-import useProGate from '../hooks/useProGate'
 
 import Icon from '../components/ui/Icon'
 import Tooltip from '../components/ui/Tooltip'
@@ -957,12 +956,6 @@ export default function Lab() {
   // active trial users from Save (and was the original BUG 2 cause).
   const { user, profile, isPro } = useAuth()
   const isDesktop = useMinWidth(880)
-  // ProGateModal teaser — fires once per browser session per user for
-  // Free accounts. Lab hosts both Pro Screener templates and the
-  // SwingX shortlist, so one gate site covers both features in
-  // Robin's spec. The modal is dismissible; the page underneath
-  // continues to render so the user isn't blocked.
-  const proGateModal = useProGate('lab', 'Pro Screener & SwingX')
   // Below 768 px the result table can't comfortably fit four
   // columns; we drop CMP and % from 30W, leaving Symbol + RS only.
   // The Sort-by strip and active-filter chips switch to horizontal
@@ -1311,9 +1304,7 @@ export default function Lab() {
   // nothing landed in the DB and there was no way to retrieve the
   // saved screens later. New behaviour:
   //
-  //   1. Free users -> set an inline status line and bail. Doesn't
-  //      reuse the useProGate modal because that's once-per-session
-  //      whereas Save is a per-click action.
+  //   1. Free users -> set an inline status line and bail.
   //   2. Pro users -> open the inline name modal. On confirm,
   //      INSERT into saved_screens with the full filter snapshot.
   //
@@ -1321,7 +1312,7 @@ export default function Lab() {
   // scripts/sql/create_saved_screens.sql.
   const saveCondition = () => {
     if (!isPro) {
-      setSavedMsg('Pro feature — earn 1,000 points or upgrade in /rewards')
+      setSavedMsg('Pro feature — see /pricing')
       setTimeout(() => setSavedMsg(''), 4000)
       return
     }
@@ -1414,7 +1405,6 @@ export default function Lab() {
       >
         SwingX has been retired. Stage data is available in the Quick Screener.
       </div>
-      {proGateModal}
       {saveModal.open && (
         <SaveScreenModal
           name={saveModal.name}

@@ -27,6 +27,15 @@
  *                  when another language version exists)
  *   notice         text under the header bar on a translated page
  *
+ *   part           'all' (default: the whole page, as the admin preview shows
+ *                  it), 'preview' (what a guest gets: header, tape, the
+ *                  30-second glance, then an empty .st-gated section with a
+ *                  log-in prompt, then the disclaimer) or 'members' (only the
+ *                  rest, as a fragment, served to signed-in users by
+ *                  netlify/functions/member-content.js and dropped into
+ *                  .st-gated by the page script)
+ *   path           the page's own URL path (log-in links return to it)
+ *
  * The inline script (progressive enhancement: card counter and arrows,
  * Open all, opening chapters from links and the URL hash, tooltips) is
  * charts/terminal.js (TERMINAL_JS); the prerender adds it to the page.
@@ -46,8 +55,9 @@ import WatchList from './WatchList.jsx'
 import CentralQuestion from './CentralQuestion.jsx'
 import SourcesList from './SourcesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
+import { t } from './uiText.js'
 
-export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice }) {
+export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice, part = 'all', path }) {
   const s = study || {}
   const c = s.company || {}
   const numbered = numberSources(s.sources)
@@ -60,12 +70,8 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
   const m = terminalModel(s)
   const p = { s, T, refs, ctx, currency: c.reporting_currency, unit: c.reporting_unit }
 
-  return (
-    <StudyLayout lang={lang}>
-      <TermBar company={c} study={s} switcher={<LangSwitch links={languages} />} />
-      <LangNotice text={notice} />
-      <TermHead company={c} tape={m.tape} />
-      <Glance company={c} dials={m.dials} ctx={ctx} />
+  const members = (
+    <>
       <StoryCards story={m.story} dials={m.dials} />
       <DataGrid items={m.items} p={p} />
       <FullStory story={m.story} company={c} readingMinutes={readingMinutes(s)} labels={labels} />
@@ -79,8 +85,49 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
         <WatchList card title={T['watching']} watch_items={s.watch_items} />
         <CentralQuestion card title={T['central-question']} central_question={c.central_question} />
         <SourcesList card title={T['sources']} numbered={numbered} />
-        <StudyDisclaimer text={disclaimer} />
+        {part === 'all' ? <StudyDisclaimer text={disclaimer} /> : null}
       </div>
+    </>
+  )
+  if (part === 'members') return members
+
+  return (
+    <StudyLayout lang={lang}>
+      <TermBar company={c} study={s} switcher={<LangSwitch links={languages} />} />
+      <LangNotice text={notice} />
+      <TermHead company={c} tape={m.tape} />
+      <Glance company={c} dials={m.dials} ctx={ctx} />
+      {part === 'preview' ? (
+        <>
+          <MemberGate slug={c.slug} lang={lang} path={path} />
+          <div className="wrap secs">
+            <StudyDisclaimer text={disclaimer} />
+          </div>
+        </>
+      ) : members}
     </StudyLayout>
+  )
+}
+
+/**
+ * The members-only slot. Static HTML holds only the prompt; the page
+ * script (MEMBER_STUDY_JS in scripts/prerender_studies.mjs) replaces the
+ * contents with the fetched fragment when a Supabase session is cached.
+ */
+function MemberGate({ slug, lang, path }) {
+  const next = encodeURIComponent(path || `/company/${slug || ''}`)
+  return (
+    <section className="st-gated" id="members" data-slug={slug} data-lang={lang || 'en'} aria-live="polite">
+      <div className="wrap st-gate">
+        <h2>{t('gate_title')}</h2>
+        <p className="st-gate-text">{t('gate_text')}</p>
+        <p className="st-gate-wait" hidden>{t('gate_loading')}</p>
+        <p className="st-gate-err" hidden>{t('gate_error')}</p>
+        <p className="st-gate-cta">
+          <a className="st-gate-btn" href={`/register?next=${next}`}>{t('gate_register')}</a>
+          <a className="st-gate-link" href={`/login?next=${next}`}>{t('gate_login')}</a>
+        </p>
+      </div>
+    </section>
   )
 }

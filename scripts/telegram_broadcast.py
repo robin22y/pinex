@@ -58,7 +58,7 @@ def _today_question_block() -> str:
     whatever message came before it):
 
         \n\n
-        📚 Today's Question (+5 pts)
+        📚 Today's Question
         {question_text}
 
         Answer at pinex.in
@@ -85,10 +85,9 @@ def _today_question_block() -> str:
         question_text = (q.get("question_text") or "").strip()
         if not question_text:
             return ""
-        pts = int(q.get("points_value") or 5)
         return (
             "\n\n"
-            f"📚 Today's Question (+{pts} pts)\n"
+            "📚 Today's Question\n"
             f"{question_text}\n\n"
             "Answer at pinex.in"
         )

@@ -617,14 +617,6 @@ export default function StockDetail() {
 
   const sym = symbol?.toUpperCase()
 
-  // Points earning for stock_view was removed in the June 2026
-  // rebalance — it was too farmable (anyone could open 10 random
-  // stocks for 10 free pts daily) and undermined the streak-driven
-  // habit loop. See scripts/sql/rebalance_points.sql. The
-  // catalogue row stays in points_config with points_value=0 +
-  // is_active=false so existing history still references it but no
-  // new awards land.
-
   // Data state — `null` until first load resolves. We never render
   // raw prices, so we don't store price rows here.
   const [description, setDescription] = useState(null) // stock_descriptions row | null
@@ -1013,7 +1005,7 @@ export default function StockDetail() {
             and historical conditions.
           </p>
           <Link
-            to="/rewards"
+            to="/pricing"
             style={{
               display: 'inline-block',
               background: C.accent,
@@ -1026,7 +1018,7 @@ export default function StockDetail() {
               marginBottom: 8,
             }}
           >
-            Redeem Pro from 100 points
+            See Pro
           </Link>
           <div>
             <Link to="/home" style={{

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context'
-import { awardPoints } from '../lib/pointsAwarder'
 import {
   askGemini,
   getStoredGeminiKey,
@@ -137,19 +136,12 @@ function ActivePanel({ symbol, company, conditions, description, userId }) {
       })
       setAnswer(text)
 
-      // Fire-and-forget usage log + points award. Neither blocks the UI.
+      // Fire-and-forget usage log. Doesn't block the UI.
       logResearchUsage({
         userId, symbol,
         contextType: 'stock_page', category: 'freetext',
         usage, finishReason, responseTimeMs,
       })
-      if (userId) {
-        awardPoints(userId, 'research_question', {
-          fallbackPoints: 2,
-          notes: `Research on ${symbol}`,
-          referenceId: null,
-        }).catch(() => {})
-      }
     } catch (e) {
       // SAFETY-blocked: still log so admin count is accurate.
       if (e && e.code === 'SAFETY') {

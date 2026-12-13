@@ -1,6 +1,6 @@
 // ── User bootstrap helpers ─────────────────────────────────────────────────
 // Shared by both signup paths (email/password via lib/auth.js and OAuth via
-// AuthContext.insertProfile). Keeping the referral-code and points-row
+// AuthContext.insertProfile). Keeping the referral-code
 // logic in one place stops them drifting out of sync the next time one
 // surface gets refactored.
 //
@@ -9,7 +9,6 @@
 // AuthContext shouldn't reach into auth.js for non-auth concerns.
 // userBootstrap.js sits below both.
 
-import { supabase } from './supabase'
 import { BRAND } from '../brand.js'
 
 
@@ -35,38 +34,6 @@ export function generateReferralCode(email) {
   const prefix = (cleaned + 'XXXXX').slice(0, 5)
   const suffix = Math.floor(1000 + Math.random() * 9000) // 1000-9999 inclusive
   return `${prefix}${suffix}`
-}
-
-
-// ── Points row bootstrap ──────────────────────────────────────────────────
-// Idempotent. Inserts a user_points row keyed on user_id; the unique
-// constraint on user_points.user_id turns a second call into a no-op
-// (ON CONFLICT DO NOTHING via ignoreDuplicates).
-//
-// All other columns (total_points, lifetime_points, streaks, etc.) get
-// their DB-side defaults — we don't override them client-side so the
-// points schema stays the single source of truth.
-//
-// Failure is logged but NEVER raised: a missing points row should not
-// break signup. The points cron job (or the next user action that
-// upserts) will heal the gap.
-export async function ensureUserPoints(userId) {
-  if (!userId) return
-  try {
-    const { error } = await supabase
-      .from('user_points')
-      .upsert(
-        { user_id: userId },
-        { onConflict: 'user_id', ignoreDuplicates: true },
-      )
-    if (error) {
-      // eslint-disable-next-line no-console
-      console.warn('[userBootstrap] ensureUserPoints failed:', error.message)
-    }
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.warn('[userBootstrap] ensureUserPoints exception:', e)
-  }
 }
 
 

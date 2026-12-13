@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { awardPoints } from '../../lib/pointsAwarder'
 import { C } from '../../styles/tokens'
 
 // ── /admin/questions ─────────────────────────────────────────────────────
@@ -11,7 +10,7 @@ import { C } from '../../styles/tokens'
 //      calls Gemini REST, returns { question }). Browser never sees the
 //      Gemini API key. See netlify/functions/generate-question.js.
 //   2. Question history — last 30 days, click to expand responses,
-//      mark a response as featured to award the responder 25 pts.
+//      mark a response as featured.
 //
 // Schema (verified live before writing this file):
 //   daily_questions: id, question_text, question_date, question_type,
@@ -451,7 +450,7 @@ function QuestionHistory({ rows, responsesByQuestion, onMarkFeatured, onDelete }
                               borderRadius: 6, color: C.amber, cursor: 'pointer',
                             }}
                           >
-                            ⭐ Mark featured (+25 pts)
+                            ⭐ Mark featured
                           </button>
                         )}
                         {r.is_featured && (
@@ -557,24 +556,6 @@ export default function AdminQuestions() {
       // 1. Mark the response as featured
       await supabase.from('question_responses').update({ is_featured: true }).eq('id', rId)
 
-      // 2. Look up the responder and award via the config-driven helper.
-      //    Falls back to 25 if points_config hasn't been seeded yet.
-      //    Active points_offers (e.g. a 2× learning weekend) auto-apply.
-      const { data: rRow } = await supabase.from('question_responses')
-        .select('user_id').eq('id', rId).limit(1).maybeSingle()
-      if (rRow?.user_id) {
-        const { points, error } = await awardPoints(rRow.user_id, 'featured_answer', {
-          notes: 'Featured daily-question answer',
-          referenceId: rId,
-          fallbackPoints: 25,
-        })
-        if (error) throw error
-        // Surface the actually-awarded amount (may differ from base if an
-        // offer was applied) so admin can see the effect of any live
-        // multiplier when they confirm the featured pick.
-        // eslint-disable-next-line no-console
-        console.info('[AdminQuestions] featured awarded:', points)
-      }
       setRefreshKey(k => k + 1)
     } catch (e) {
       window.alert(`Mark featured failed: ${e?.message || e}`)
@@ -589,7 +570,7 @@ export default function AdminQuestions() {
     <div style={{ maxWidth: 1100 }}>
       <H1>Daily Questions</H1>
       <p style={{ fontSize: 13, color: C.textMuted, margin: 0 }}>
-        Set today&apos;s prompt, review past responses, and feature the best answer (+25 pts).
+        Set today&apos;s prompt, review past responses, and feature the best answer.
       </p>
 
       <TodaysQuestion

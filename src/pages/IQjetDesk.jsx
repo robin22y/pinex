@@ -24,7 +24,6 @@ import { IQJET_ADMIN_PROMPT, IQJET_PUBLIC_TELEGRAM_PROMPT } from '../constants/i
 // Admin Points panel — lives behind the same admin-email gate as the
 // rest of this page; surfaced as a tab so bulk point ops live next to
 // the brief generator rather than in /admin/*.
-import PointsManager from '../components/admin/PointsManager'
 import { BRAND } from '../brand.js'
 
 const ADMIN_EMAIL = 'robin22y@gmail.com'
@@ -119,10 +118,8 @@ export default function IQjetDesk() {
 
 function Desk() {
   // Active top-level tab. 'brief' renders the original IQjetDesk
-  // surfaces (Snapshot/Positions/Lookup/Radar/Brief/Broadcast); 'points'
-  // renders the admin points-management panel. Kept as in-page state
-  // rather than a route so deep links to /iqjet-desk land on Brief by
-  // default — Points is a side-room, not a separate page.
+  // surfaces (Snapshot/Positions/Lookup/Radar/Brief/Broadcast). The
+  // old 'points' tab went with the points system.
   const [activeTab, setActiveTab] = useState('brief')
 
   // Core data (snapshot, positions, robins desk)
@@ -482,9 +479,7 @@ function Desk() {
           check so visibility itself is the access control. */}
       <DeskTabs active={activeTab} onChange={setActiveTab} />
 
-      {activeTab === 'points' ? (
-        <PointsManager />
-      ) : (
+      {activeTab !== 'brief' ? null : (
         <>
 
       <CapitalBar capital={capital} onChange={setCapital} />
@@ -572,12 +567,10 @@ function Desk() {
 
 // ── Tab strip ──────────────────────────────────────────────────────
 // Inline so the Desk file stays self-contained; styling mirrors the
-// admin pill pattern in src/components/admin/PointsManager.jsx so the
-// two panels feel like one toolkit.
+// admin pill pattern used elsewhere in the admin pages.
 function DeskTabs({ active, onChange }) {
   const TABS = [
     { id: 'brief',  label: 'Brief' },
-    { id: 'points', label: 'Points' },
   ]
   return (
     <div style={{

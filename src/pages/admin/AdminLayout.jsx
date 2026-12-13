@@ -49,7 +49,6 @@ const NAV_GROUPS = [
       // sidebar group. The transactional-templates editor stays under
       // COMMS at /admin/email-templates.
       { to: '/admin/email',             label: 'Send Email',      icon: 'ti-mail-forward' },
-      { to: '/admin/points',            label: 'Points & Rewards', icon: 'ti-star' },
       { to: '/admin/engagement',        label: 'Engagement',      icon: 'ti-flame' },
       { to: '/admin/waitlist',          label: 'Waitlist',        icon: 'ti-list-check' },
     ],
@@ -95,7 +94,6 @@ const PAGE_TITLES = {
   '/admin/companies': 'Companies',
   '/admin/descriptions': 'Descriptions',
   '/admin/users': 'Users',
-  '/admin/points': 'Points & Rewards',
   '/admin/engagement': 'Engagement',
   '/admin/questions': 'Daily Questions',
   '/admin/studies/homepage': 'Homepage',

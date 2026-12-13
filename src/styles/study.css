@@ -1383,6 +1383,9 @@
   .study-surface .px-links { display: none; }
 }
 .study-surface .px-tabs { display: none; }
+/* Signed-in-only links (src/config/nav.js auth) ship hidden; the rules
+   above set display on these links, so [hidden] needs the override. */
+.study-surface .px-links a[hidden], .study-surface .px-tabs a[hidden] { display: none !important; }
 @media (max-width: 767px) {
   body.study-surface { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .study-surface .px-tabs {
@@ -1403,3 +1406,27 @@
   }
   .study-surface .px-tabs a:focus-visible { outline: 2px solid var(--amb); outline-offset: -4px; }
 }
+
+/* ── Members-only part of a study (StudyPage part="preview") ───────────
+   Guests see this prompt in place of the story cards, data panels, full
+   study and section cards. Signed-in users get the fragment loaded into
+   .st-gated by the page script. */
+.study-surface .st-gate { margin: 28px max(14px, calc((100% - 1200px) / 2)); border: 1px solid var(--rule); border-radius: 12px; background: var(--pn); padding: 22px 20px; max-width: 1200px; }
+.study-surface .st-gate > * { max-width: 640px; }
+.study-surface .st-gate h2 { margin: 0 0 8px; font-size: 1.25rem; color: var(--ink); }
+.study-surface .st-gate p { margin: 0 0 12px; color: var(--mute); line-height: 1.55; }
+.study-surface .st-gate-cta { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 16px 0 0 !important; }
+.study-surface .st-gate-btn { display: inline-block; background: var(--amb); color: var(--on-acc); font-weight: 700; text-decoration: none; padding: 10px 18px; border-radius: 8px; }
+.study-surface .st-gate-link { color: var(--ink); font-weight: 600; }
+.study-surface .st-gated.is-loading .st-gate-text,
+.study-surface .st-gated.is-loading .st-gate-cta { display: none; }
+/* Fade the end of the guest preview into the prompt, so the page reads as
+   "there is more below" rather than stopping dead. Gone once the members
+   part has loaded (.is-open). */
+.study-surface .st-gated { position: relative; }
+.study-surface .st-gated:not(.is-open)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -180px; height: 180px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 0%, transparent) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, var(--bg) 100%);
+  pointer-events: none;
+}
+.study-surface .st-gated:not(.is-open) .st-gate { position: relative; box-shadow: var(--st-shadow); }

@@ -1,11 +1,12 @@
-﻿import { useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { signInWithGoogle, signUpWithEmail } from '../lib/auth'
 import PineXMark from '../components/PineXMark'
 
 import Icon from '../components/ui/Icon'
 import { BRAND } from '../brand.js'
+import { goReturnTo, rememberReturnTo } from '../lib/returnTo'
 
 // Post-signup walkthrough nudge — shown alongside "Check your inbox"
 // so the user has something useful to do during the ~30 s wait for
@@ -93,6 +94,10 @@ const PERKS = [
 
 export default function Register() {
   const navigate = useNavigate()
+  // ?next=<path> from a members-only static page (study, screener).
+  const [searchParams] = useSearchParams()
+  const nextParam = searchParams.get('next')
+  useEffect(() => { rememberReturnTo(nextParam) }, [nextParam])
   // Open access — invite gate removed; self-registration is now public.
   // (Previously this useEffect bounced everyone back to /, which made
   // /register effectively dead.)
@@ -162,7 +167,7 @@ export default function Register() {
       setFormError(error.message)
       return
     }
-    if (data.session) { navigate('/dashboard', { replace: true }); return }
+    if (data.session) { goReturnTo(navigate, '/dashboard'); return }
     setShowVerifyMessage(true)
   }
 

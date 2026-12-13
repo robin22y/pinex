@@ -1,24 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context'
 import { supabase } from '../lib/supabase'
-import { awardPoints } from '../lib/pointsAwarder'
 import { C } from '../styles/tokens'
 
-// ── DailyQuestion — Home/Learn earn-points-by-answering card ─────────────
+// ── DailyQuestion — Home/Learn answer-the-question card ──────────────────
 // One question per calendar day. Three states:
 //   A. No question for today          → render null (admin hasn't set one)
-//   B. Question exists, not answered  → textarea + Submit (awards +N pts)
+//   B. Question exists, not answered  → textarea + Submit
 //   C. Question exists, answered      → read-only response display
 //
 // Optimistic submit: we flip to the answered state immediately and only
 // roll back if the insert errors. 23505 (unique violation on
 // user_id+question_id) counts as success — they've answered before from
 // a different surface.
-//
-// Points award: awardPoints() handles the config + active offer lookup,
-// the transaction insert and the user_points bump. We pass fallbackPoints
-// from the daily_questions.points_value column so even an unseeded
-// points_config still grants the right amount.
 //
 // showOnHome is currently a no-op flag — both placements render the same
 // card. Reserved for future divergence (e.g. compact-on-home, full-on-learn).
@@ -46,7 +40,7 @@ export default function DailyQuestion({ showOnHome }) {
         // 1. Today's question (may not exist if admin hasn't set one)
         const { data: q } = await supabase
           .from('daily_questions')
-          .select('id, question_text, question_type, points_value, question_date')
+          .select('id, question_text, question_type, question_date')
           .eq('question_date', TODAY_ISO())
           .limit(1)
           .maybeSingle()
@@ -95,7 +89,6 @@ export default function DailyQuestion({ showOnHome }) {
   if (!question) return null
 
   const hasAnswered = Boolean(myResponse)
-  const pts = Number(question.points_value) || 5
 
   async function handleSubmit() {
     if (!user?.id) {
@@ -124,14 +117,6 @@ export default function DailyQuestion({ showOnHome }) {
       // 23505 = unique violation (user_id, question_id) — they already
       // answered, treat as success. Anything else is a real error.
       if (insertErr && insertErr.code !== '23505') throw insertErr
-
-      // Config-driven award. Falls back to question.points_value if
-      // points_config doesn't have a 'daily_question' row yet.
-      await awardPoints(user.id, 'daily_question', {
-        notes: 'Daily question answered',
-        referenceId: question.id,
-        fallbackPoints: pts,
-      })
     } catch (e) {
       // Roll back optimistic update
       setMyResponse(null)
@@ -150,7 +135,7 @@ export default function DailyQuestion({ showOnHome }) {
       padding: '16px 18px',
       marginBottom: 16,
     }}>
-      {/* Header — label + points badge / answered tick */}
+      {/* Header — label + answered tick */}
       <div style={{
         display: 'flex',
         justifyContent: 'space-between',
@@ -173,21 +158,9 @@ export default function DailyQuestion({ showOnHome }) {
             color: C.green,
             letterSpacing: '0.04em',
           }}>
-            ✓ Answered · +{pts} pts
+            ✓ Answered
           </span>
-        ) : (
-          <span style={{
-            fontSize: 11,
-            fontWeight: 700,
-            background: C.amberBg,
-            border: `1px solid ${C.amberBorder}`,
-            color: C.amber,
-            padding: '2px 8px',
-            borderRadius: 10,
-          }}>
-            +{pts} pts
-          </span>
-        )}
+        ) : null}
       </div>
 
       {/* Question text — serif, comfortable reading */}
@@ -247,7 +220,7 @@ export default function DailyQuestion({ showOnHome }) {
               ? 'Submitting…'
               : !user?.id
               ? 'Sign in to answer'
-              : `Submit — earn ${pts} pts`}
+              : 'Submit'}
           </button>
           {error && (
             <div style={{

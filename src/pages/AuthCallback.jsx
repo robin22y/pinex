@@ -17,6 +17,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { goReturnTo } from '../lib/returnTo'
 
 export default function AuthCallback() {
   const navigate = useNavigate()
@@ -61,7 +62,7 @@ export default function AuthCallback() {
       }
 
       if (cancelled) return
-      if (session) navigate('/home', { replace: true })
+      if (session) goReturnTo(navigate, '/home')
       else navigate('/login?error=auth_failed', { replace: true })
     })()
     return () => { cancelled = true }

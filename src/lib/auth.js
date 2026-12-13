@@ -1,6 +1,5 @@
 import { CONFIG } from '../config'
 import { supabase } from './supabase'
-import { ensureUserPoints } from './userBootstrap'
 
 export function signInWithGoogle() {
   // Redirect lands on /auth/callback, NOT a feature page. The callback
@@ -105,11 +104,6 @@ export async function signUpWithEmail(email, password, fullName, opts = {}) {
   // UNIQUE constraint because the trigger had already filled the
   // column with a server-generated value, and our backfill UPDATE
   // raced that with a new client-generated code.
-
-  // Seed the user_points row so the streak/total counter exists from
-  // day one. Idempotent; failures are logged but never raised so a
-  // missing points row doesn't block signup.
-  await ensureUserPoints(user.id)
 
   return { data, error: null }
 }

@@ -16,11 +16,6 @@ import { LoadingSpinner } from './components/LoadingSpinner'
 import NotFound, { RouteError } from './pages/NotFound'
 import DefaultSeo from './components/DefaultSeo'
 import BottomNav from './components/BottomNav'
-// Mobile-only points chip — fixed top-right, taps to /rewards.
-// Self-gates to null on desktop / signed-out users / missing
-// balance, so mounting alongside BottomNav (same showShellNav
-// gate, same in-shell pages) is safe.
-import MobilePointsBar from './components/MobilePointsBar'
 import DisclaimerStrip from './components/DisclaimerStrip'
 import CookieBanner from './components/CookieBanner'
 import DesktopSidebar from './components/DesktopSidebar'
@@ -133,7 +128,6 @@ const TosAcceptance        = lazy(() => import('./pages/TosAcceptance'))
 const Welcome              = lazy(() => import('./pages/Welcome'))
 const InviteAccept         = lazy(() => import('./pages/InviteAccept'))
 const Join                 = lazy(() => import('./pages/Join'))
-const Rewards              = lazy(() => import('./pages/Rewards'))
 const ResearchNotes        = lazy(() => import('./pages/ResearchNotes'))
 
 // IQjet — private intelligence layer behind a per-user access code.
@@ -159,7 +153,6 @@ const AdminStats           = lazy(() => import('./pages/admin/AdminStats'))
 const AdminResultCalendar  = lazy(() => import('./pages/admin/AdminResultCalendar'))
 const AdminTelegram        = lazy(() => import('./pages/admin/AdminTelegram'))
 const WaitlistAdmin        = lazy(() => import('./pages/admin/WaitlistAdmin'))
-const AdminPoints          = lazy(() => import('./pages/admin/AdminPoints'))
 const AdminEngagement      = lazy(() => import('./pages/admin/AdminEngagement'))
 const AdminQuestions       = lazy(() => import('./pages/admin/AdminQuestions'))
 const AdminCompanyStudies  = lazy(() => import('./pages/admin/AdminCompanyStudies'))
@@ -334,7 +327,6 @@ function RootLayout() {
           </main>
         </div>
         {showBottomNav ? <BottomNav /> : null}
-        {showShellNav ? <MobilePointsBar /> : null}
         {showShellNav ? <DisclaimerStrip /> : null}
         {!isIqjetRoute && !isSearchRoute && <FeedbackWidget />}
         <CookieBanner />
@@ -489,12 +481,9 @@ const router = createBrowserRouter([
         ),
       },
       {
+        // The points/rewards system was removed; old links land on Account.
         path: '/rewards',
-        element: (
-          <ProtectedRoute>
-            <Rewards />
-          </ProtectedRoute>
-        ),
+        element: <Navigate to="/account" replace />,
       },
       {
         // /research-notes — index of AI insights the user saved via the
@@ -570,7 +559,6 @@ const router = createBrowserRouter([
           // ── New admin pages — points/engagement/questions/pipeline.
           // All sit under the same AdminRoute wrapper above, so no
           // extra protection needed.
-          { path: 'points',     element: <AdminPoints /> },
           { path: 'engagement', element: <AdminEngagement /> },
           { path: 'questions',       element: <AdminQuestions /> },
           { path: 'company-studies', element: <AdminCompanyStudies /> },

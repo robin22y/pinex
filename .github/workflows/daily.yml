@@ -409,7 +409,7 @@ jobs:
       # 10 Aug page and pinex.in still served 4 Aug half an hour later.
       # Every deploy the screener has ever had came from a HUMAN commit
       # whose message happened to lack the marker.
-      - name: "(12) publish — commit quickscanner.html + screener.json to public/"
+      - name: "(12) publish — commit quickscanner.html to public/ + screener.json to netlify/data/"
         run: |
           set -euo pipefail
           if [ ! -f static_build/quickscanner.html ]; then
@@ -457,20 +457,24 @@ jobs:
           if [ -f public/quickscanner.html ]; then
             cp public/quickscanner.html static_build_prev/quickscanner.html
           fi
-          if [ -f public/screener.json ]; then
-            cp public/screener.json static_build_prev/screener.json
+          if [ -f netlify/data/screener.json ]; then
+            cp netlify/data/screener.json static_build_prev/screener.json
           fi
+          # The rows are members-only: they go to netlify/data/, which the
+          # member-content function bundles and serves to signed-in users.
+          # Never to public/, which Netlify serves to anyone.
+          mkdir -p netlify/data
           cp static_build/quickscanner.html public/quickscanner.html
-          cp static_build/screener.json public/screener.json
+          cp static_build/screener.json netlify/data/screener.json
 
-          if git diff --quiet -- public/quickscanner.html public/screener.json; then
+          if git diff --quiet -- public/quickscanner.html netlify/data/screener.json; then
             echo "no change in the screener — nothing to publish"
             exit 0
           fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Staged together so a half-published pair can never be committed.
-          git add public/quickscanner.html public/screener.json
+          git add public/quickscanner.html netlify/data/screener.json
           git commit -m "chore(screener): daily rebuild for ${GITHUB_RUN_ID}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
           echo "✓ published ${bytes} B of HTML + ${jbytes} B of JSON"
@@ -540,9 +544,6 @@ jobs:
   # ── Phase 5: Per-user Morning Brief + Telegram DMs + engagement ─────
   # Order matters: brief generator must run BEFORE the DM sender so
   # today's morning_briefs rows exist when the DM script reads them.
-  # calc_streaks runs LAST — depends on last_active_at being written by
-  # user activity during the day, so every interactive read above
-  # (morning briefs, Telegram DMs, screener refresh) needs to fire first.
   engagement:
     needs: broadcast
     runs-on: ubuntu-latest
@@ -585,9 +586,9 @@ jobs:
             echo "::warning::send_telegram_watchlist_alerts.py failed or exceeded 5-minute timeout."
           fi
 
-      # Self-heal is_latest + refresh mv_home_stocks. Runs before
-      # streaks so any half-finished writes from earlier steps get
-      # cleaned up before the next pipeline run. Idempotent — when
+      # Self-heal is_latest + refresh mv_home_stocks so any
+      # half-finished writes from earlier steps get cleaned up before
+      # the next pipeline run. Idempotent — when
       # nothing's broken this is a ~2 second no-op via the SQL
       # function.
       - name: "repair_is_latest_and_refresh_view.py — self-heal screener"
@@ -595,13 +596,6 @@ jobs:
         run: |
           if ! timeout -k 30 300 python scripts/repair_is_latest_and_refresh_view.py; then
             echo "::warning::repair_is_latest_and_refresh_view.py failed or exceeded 5-minute timeout."
-          fi
-
-      - name: "calc_streaks.py — daily-login points + streak tracking"
-        continue-on-error: true
-        run: |
-          if ! timeout -k 30 600 python scripts/calc_streaks.py; then
-            echo "::warning::calc_streaks.py failed or exceeded 10-minute timeout."
           fi
 
       # (Removed: send_reengagement_email.py — absent-user nudge

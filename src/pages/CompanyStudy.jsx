@@ -220,10 +220,10 @@ export default function CompanyStudy() {
   }, [symU])
 
   async function handleDownloadPdf() {
-    // Pro-only feature. Free users see a redirect to /rewards
-    // instead of the heavy html2canvas/jspdf bundle even loading.
+    // Pro-only feature. Free users go to /pricing instead of the
+    // heavy html2canvas/jspdf bundle even loading.
     if (!isPro) {
-      navigate('/rewards')
+      navigate('/pricing')
       return
     }
     setPdfBusy(true)

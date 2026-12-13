@@ -109,7 +109,7 @@ export default function AdminDashboard() {
         const [
           totalUsersR, activeTodayR, activeWeekR, newWeekR,
           totalAcademyR, genuineR, grandfatheredR, pendingR,
-          totalPointsRowsR, questionsTodayR, referralsWeekR,
+          questionsTodayR,
           pipelineLastR, descCountR, swingCountR, errorsTodayR,
           tgTotalR, tgLinkedR, tgWeekR,
           raKeySavesR, raQuestionsR,
@@ -132,15 +132,10 @@ export default function AdminDashboard() {
               .eq('academy_completed', false)
               .neq('academy_grandfathered', true)
           ),
-          // Engagement card — pull all user_points rows (small table) for streak avg + points sum
-          supabase.from('user_points').select('total_points,current_streak').limit(5000),
+          // Engagement card — daily-question answers today
           headCount(
-            supabase.from('points_transactions').select('id', { count: 'exact', head: true })
-              .eq('action_type', 'daily_question').gte('created_at', todayStart)
-          ),
-          headCount(
-            supabase.from('points_transactions').select('id', { count: 'exact', head: true })
-              .like('action_type', '%referral%').gte('created_at', weekAgo)
+            supabase.from('question_responses').select('id', { count: 'exact', head: true })
+              .gte('created_at', todayStart)
           ),
           // Platform Health card — latest pipeline event
           supabase.from('usage_events').select('created_at,event_type')
@@ -191,13 +186,6 @@ export default function AdminDashboard() {
         const compRows = genuineR?.data || []
         const genuineCount = compRows.filter(r => r.academy_completed === true && r.academy_grandfathered !== true).length
 
-        const pointsRows = totalPointsRowsR?.data || []
-        const totalPointsDistributed = pointsRows.reduce((s, r) => s + (Number(r.total_points) || 0), 0)
-        const activeStreakRows = pointsRows.filter(r => (Number(r.current_streak) || 0) > 0)
-        const avgStreak = activeStreakRows.length
-          ? Math.round(activeStreakRows.reduce((s, r) => s + r.current_streak, 0) / activeStreakRows.length)
-          : 0
-
         const lastPipeline = pipelineLastR?.data?.created_at || null
 
         // ── Research Assistant funnel — distinct-user counts ────────────
@@ -235,7 +223,7 @@ export default function AdminDashboard() {
           // Academy
           totalAcademy: totalAcademyR, genuine: genuineCount, grandfathered: grandfatheredR, pending: pendingR,
           // Engagement
-          avgStreak, totalPointsDistributed, questionsToday: questionsTodayR, referralsWeek: referralsWeekR,
+          questionsToday: questionsTodayR,
           // Platform
           lastPipeline, descCount: descCountR, swingCount: swingCountR, errorsToday: errorsTodayR,
           // Telegram bot
@@ -347,10 +335,7 @@ export default function AdminDashboard() {
         </StatCard>
 
         <StatCard title="Engagement" icon="ti-flame" accent={C.amber}>
-          <StatRow label="Avg streak (active)"        value={`${data.avgStreak}d`} />
-          <StatRow label="Total points distributed"   value={data.totalPointsDistributed} color={C.amber} />
           <StatRow label="Questions answered today"   value={data.questionsToday} />
-          <StatRow label="Referrals this week"        value={data.referralsWeek} color={C.green} />
         </StatCard>
 
         <StatCard title="Platform Health" icon="ti-activity" accent={C.green}>
@@ -418,7 +403,6 @@ export default function AdminDashboard() {
       {/* Footer links — quick jumps */}
       <div style={{ marginTop: 24, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         {[
-          { to: '/admin/points',     label: 'Points & Rewards', icon: 'ti-star' },
           { to: '/admin/engagement', label: 'Engagement',       icon: 'ti-flame' },
           { to: '/admin/pipeline',   label: 'Pipeline Logs',    icon: 'ti-activity' },
           { to: '/admin/questions',  label: 'Daily Questions',  icon: 'ti-message-question' },

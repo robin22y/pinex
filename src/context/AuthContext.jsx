@@ -1,30 +1,8 @@
 import * as posthog from '../lib/posthog'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CONFIG } from '../config'
-import { awardPoints } from '../lib/pointsAwarder'
 import { hasSupabaseEnv, supabase } from '../lib/supabase'
-import { ensureUserPoints } from '../lib/userBootstrap'
 import { AuthContext } from './auth-context'
-// Progressive Advanced unlock — modal lives at the AuthProvider
-// level so it can overlay any page and uses useAuth() to pull the
-// current profile + role. The component self-gates to null when
-// the user is locked out / already unlocked / admin / on hold, so
-// it's safe to mount unconditionally here.
-import AdvancedUnlock from '../components/home/AdvancedUnlock'
-// First-login welcome modal — full-screen, single CTA, no skip.
-// Self-gates to null after the localStorage flag lands, so mounting
-// unconditionally at the AuthProvider level is safe.
-import WelcomeModal from '../components/onboarding/WelcomeModal'
-// Global +N pts feedback surface. Self-gates to null when the toast
-// queue is empty, so mounting unconditionally here is safe.
-import PointsToast from '../components/points/PointsToast'
-// Pro-unlock celebration — fires the first session a user's plan
-// auto-flips from free → pro. Self-gates to null otherwise.
-import ProUnlockModal from '../components/onboarding/ProUnlockModal'
-// "Your free Pro ended — Redeem from 100 pts" sticky banner.
-// Self-gates to null until 2026-06-29 AND only for users not on
-// active Pro, so mounting unconditionally here is safe.
-import SubscribeToProNudge from '../components/SubscribeToProNudge'
 import { BRAND } from '../brand.js'
 
 // DEV BYPASS — localhost only
@@ -125,16 +103,6 @@ async function insertProfile(existingUser) {
   // raced the trigger's own write and crashed with 23505 on the
   // referral_code UNIQUE constraint, which surfaced to users as
   // "duplicate key" on signup.
-
-  // Seed the points row — idempotent. We always seed regardless of
-  // earlier UPDATE outcomes because the user_points row is what every
-  // streak/balance read keys off, and a missing row breaks the
-  // homepage points chip.
-  try {
-    await ensureUserPoints(existingUser.id)
-  } catch {
-    // Non-fatal — missing points row should never block auth hydrate.
-  }
 
   // 14-day Pro trial on signup. Gated on the trial_expires_at column
   // existing in the live DB — when the SQL migration
@@ -371,86 +339,10 @@ export function AuthProvider({ children }) {
             } catch { /* fire-and-forget */ }
           })()
 
-          // STREAK: refresh user_points.current_streak immediately on
-          // login. The RPC is a same-day no-op when called twice, so
-          // the sessionStorage gate is belt-and-braces — even without
-          // it the worst case is one extra round-trip per refresh.
-          //
-          // PREVIOUS BUG
-          //   The RPC only ran when a user opened /account. Anyone
-          //   logging in from Home, /lab, /pulse, or via Telegram
-          //   never got their streak refreshed in-session — they
-          //   were stuck on whatever calc_streaks.py (nightly, 12:00
-          //   UTC) had last written, which meant IST evening users
-          //   saw 1-day streaks even after 5 days of logins.
-          //
-          // Pre-migration safety: try/catch + .then ignores the
-          // 'function not found' error so a deploy that ships this
-          // file before the SQL just no-ops gracefully.
-          //
-          // STREAK BONUSES — silent. When the RPC reports that
-          // current_streak ticked to 7 or 30 *today* (unchanged=false),
-          // award the matching bonus action_type. The daily-cap
-          // safety check below dedupes across multiple hydrate calls
-          // within the same UTC day; no toast, no fanfare per spec.
-          supabase
-            .rpc('update_user_streak')
-            .then(async ({ data }) => {
-              if (!data?.ok || data.unchanged) return
-              const streak = Number(data.streak)
-              if (!Number.isFinite(streak)) return
-
-              // Streak milestone bonuses — values match the rebalance
-              // in scripts/sql/rebalance_points.sql (Jun 2026):
-              //   7-day  → 150 pts  (was 35)
-              //   14-day → 300 pts  (new — fills the gap between 7 + 30)
-              //   30-day → 500 pts  (was 150)
-              let bonusAction = null
-              let fallback    = 0
-              if (streak === 7)        { bonusAction = 'streak_7_day_bonus';  fallback = 150 }
-              else if (streak === 14)  { bonusAction = 'streak_14_day_bonus'; fallback = 300 }
-              else if (streak === 30)  { bonusAction = 'streak_30_day_bonus'; fallback = 500 }
-              if (!bonusAction) return
-
-              // Dedupe: if today already carries this action_type for
-              // this user, don't double-award (catches the case where
-              // a new tab triggers another hydrate after the bonus
-              // landed).
-              try {
-                const todayUTC = new Date().toISOString().slice(0, 10)
-                const { data: existing } = await supabase
-                  .from('points_transactions')
-                  .select('id')
-                  .eq('user_id', session.user.id)
-                  .eq('action_type', bonusAction)
-                  .gte('created_at', `${todayUTC}T00:00:00Z`)
-                  .limit(1)
-                if (Array.isArray(existing) && existing.length > 0) return
-              } catch { /* silent — fall through to award */ }
-
-              // Fire-and-forget. awardPoints reads the value from
-              // points_config (set in scripts/sql/add_feature_unlock_costs.sql
-              // — 35 for the 7-day, 150 for the 30-day) and falls
-              // back to the inline value if the config row hasn't
-              // been seeded yet.
-              try {
-                await awardPoints(session.user.id, bonusAction, {
-                  notes: `${streak}-day streak bonus`,
-                  fallbackPoints: fallback,
-                })
-              } catch { /* silent */ }
-            })
-            .catch(() => {})
-
-          // ── Trial expiry check (replaces the old 1000-pt auto-flip) ──
-          // The 1000-pt auto-upgrade is GONE. Plan only flips to 'pro'
-          // through the Rewards.jsx confirmation modal — the user must
-          // explicitly Redeem.
-          //
-          // What we DO still do here: enforce the 14-day trial. When a
-          // user's plan='pro_trial' but trial_expires_at < now(), we
-          // downgrade them to 'free' and surface a one-shot toast event
-          // so the UI can prompt them to redeem points for full Pro.
+          // ── Trial expiry check ──
+          // Enforce the 14-day trial. When a user's plan='pro_trial'
+          // but trial_expires_at < now(), we downgrade them to 'free'
+          // and surface a one-shot pinex:trial-expired event.
           // sessionStorage gate ensures the toast fires once per
           // session, not on every hydrate.
           if (profileRow && profileRow.plan === 'pro_trial' && profileRow.trial_expires_at) {
@@ -495,102 +387,6 @@ export function AuthProvider({ children }) {
             }
           }
         }
-
-        // ── Welcome bonus (500 pts, one-time) — self-healing ────
-        // Lives OUTSIDE the `pinex_session_active` gate above so a
-        // user who missed the bonus on first signup (deploy gap,
-        // pre-RPC code path, browser-crash mid-flow, etc.) gets
-        // healed on their NEXT hydrate. The RPC is idempotent
-        // server-side, so calling it on every hydrate is safe — the
-        // localStorage flag below makes it cheap, capping the network
-        // cost at one successful RPC per (browser, user) pair.
-        //
-        // Flag is scoped to user_id so signing out / signing in as a
-        // different account doesn't leak the flag across users.
-        //
-        // award_user_bonus is the SECURITY DEFINER RPC defined in
-        // scripts/sql/add_award_user_bonus_fn.sql — needed because
-        // security_restrict_points_transactions_insert.sql does NOT
-        // whitelist 'welcome_bonus' for client-side INSERT.
-        ;(async () => {
-          const flagKey = `${BRAND.storagePrefix}_welcome_bonus_${session.user.id}`
-          let already = false
-          try { already = localStorage.getItem(flagKey) === '1' } catch { /* private mode */ }
-          if (already) return
-          try {
-            const { data: newTotal, error: rpcErr } = await supabase.rpc(
-              'award_user_bonus',
-              {
-                p_action_type: 'welcome_bonus',
-                p_fallback_points: 500,
-                p_notes: `Welcome to ${BRAND.name}`,
-              },
-            )
-            if (rpcErr) {
-              // eslint-disable-next-line no-console
-              console.error('[welcome_bonus] award_user_bonus RPC failed:', rpcErr)
-              return
-            }
-            try { localStorage.setItem(flagKey, '1') } catch { /* ignore */ }
-            if (typeof window !== 'undefined' && Number.isFinite(Number(newTotal))) {
-              try {
-                window.dispatchEvent(new CustomEvent('pinex:points-awarded', {
-                  detail: {
-                    points: 500,
-                    actionType: 'welcome_bonus',
-                    notes: `Welcome to ${BRAND.name}`,
-                  },
-                }))
-              } catch { /* no-op */ }
-            }
-          } catch (e) {
-            // eslint-disable-next-line no-console
-            console.error('[welcome_bonus] unexpected:', e)
-          }
-        })()
-
-        // ── Referral 3-visit gate ───────────────────────────────
-        // Bumps profiles.visit_count once per IST day for the signed-in
-        // user. When the count crosses 3 AND auth.users metadata
-        // carries an invited_by_user, the RPC awards 100 pts to the
-        // INVITER (not the caller). Idempotency lives server-side
-        // (points_transactions notes contain 'invitee:<UUID>'), so
-        // calling on every hydrate is safe — same-day calls are
-        // server-side no-ops.
-        //
-        // SQL: scripts/sql/add_referral_visit_gate.sql.
-        //
-        // The award is fire-and-forget: the inviter is a DIFFERENT
-        // user, so we don't dispatch the points-awarded toast event
-        // here (that surface targets the current viewer). The inviter
-        // sees the bump on their next refresh.
-        ;(async () => {
-          try {
-            const { data, error: rpcErr } = await supabase.rpc(
-              'record_visit_and_claim_referral'
-            )
-            if (rpcErr) {
-              // Pre-migration: function not found → silent no-op.
-              if (!/function/i.test(String(rpcErr.message || ''))) {
-                // eslint-disable-next-line no-console
-                console.warn('[referral_gate] RPC failed:', rpcErr.message)
-              }
-              return
-            }
-            // data shape:
-            //   { visit_count, awarded, reason?, points?, inviter_id? }
-            // Only log the awarded case in dev — the rejected reasons
-            // are normal flow (visits_lt_3 on day 1/2, no_inviter for
-            // direct signups, already_awarded on day 4+).
-            if (data?.awarded && import.meta.env.DEV) {
-              // eslint-disable-next-line no-console
-              console.log('[referral_gate] +100 to inviter', data)
-            }
-          } catch (e) {
-            // eslint-disable-next-line no-console
-            console.warn('[referral_gate] unexpected:', e)
-          }
-        })()
       }
 
       // Identify the user in PostHog. Skipped when the key is unset
@@ -604,39 +400,6 @@ export function AuthProvider({ children }) {
             plan: profileRow?.plan || 'free',
           })
         } catch { /* ignore */ }
-      }
-
-      // Award daily_login points immediately — instant feedback for the user.
-      // Guarded by a same-day check so it only fires once per UTC day.
-      // calc_streaks.py is the idempotent safety net that runs at 17:30 IST.
-      if (session.user?.id) {
-        const todayUTC = new Date().toISOString().slice(0, 10)
-        const lastAwardKey = `${BRAND.storagePrefix}_daily_login_${session.user.id}_${todayUTC}`
-
-        if (!localStorage.getItem(lastAwardKey)) {
-          // Check if already awarded today in DB (handles multi-device)
-          supabase
-            .from('points_transactions')
-            .select('id')
-            .eq('user_id', session.user.id)
-            .eq('action_type', 'daily_login')
-            .gte('created_at', `${todayUTC}T00:00:00Z`)
-            .limit(1)
-            .then(({ data }) => {
-              if (!data || data.length === 0) {
-                // Not yet awarded today — award now
-                awardPoints(session.user.id, 'daily_login', {
-                  notes: 'Daily login — awarded on session resolve',
-                  fallbackPoints: 20,
-                }).then(() => {
-                  localStorage.setItem(lastAwardKey, '1')
-                })
-              } else {
-                // Already awarded — just set the localStorage flag
-                localStorage.setItem(lastAwardKey, '1')
-              }
-            })
-        }
       }
 
       // WHY: First-login academy deadline.
@@ -813,11 +576,6 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
-      <WelcomeModal />
-      <AdvancedUnlock />
-      <PointsToast />
-      <ProUnlockModal />
-      <SubscribeToProNudge />
     </AuthContext.Provider>
   )
 }
