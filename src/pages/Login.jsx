@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { signInWithEmail, signInWithGoogle } from '../lib/auth'
@@ -6,6 +6,7 @@ import PineXMark from '../components/PineXMark'
 
 import Icon from '../components/ui/Icon'
 import { BRAND } from '../brand.js'
+import { goReturnTo, rememberReturnTo } from '../lib/returnTo'
 function GoogleLogo() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
@@ -37,6 +38,9 @@ export default function Login() {
   // instead of dumping them on a blank login page.
   const [searchParams] = useSearchParams()
   const isExisting = searchParams.get('hint') === 'existing'
+  // ?next=<path> from a members-only static page (study, screener).
+  const nextParam = searchParams.get('next')
+  useEffect(() => { rememberReturnTo(nextParam) }, [nextParam])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -59,7 +63,7 @@ export default function Login() {
     const { error } = await signInWithEmail(email.trim(), password)
     setEmailLoading(false)
     if (error) { setFormError(error.message); return }
-    navigate('/dashboard', { replace: true })
+    goReturnTo(navigate, '/dashboard')
   }
 
   const busy = googleLoading || emailLoading

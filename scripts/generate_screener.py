@@ -13,7 +13,9 @@ netlify.toml rewrite (/quickscanner -> /quickscanner.html) and the
 publish step in daily.yml keep working untouched. Renaming the route to
 /screener is a separate pass.
 
-PUBLISH — daily.yml step (12) copies BOTH files into public/, under the
+PUBLISH — daily.yml step (12) copies the HTML into public/ and the JSON
+into netlify/data/ (members only: served by netlify/functions/
+member-content.js to signed-in users, never as a public file), under the
 same guards: refuses on a missing or implausibly small file, snapshots
 the previous pair into static_build_prev/, and stages them in one commit.
 Stale JSON under fresh HTML is worse than not publishing.
@@ -495,6 +497,13 @@ DISCLAIMER = [
 # NOTE: this template is applied with Python's % operator, so every
 # literal percent sign inside it must be doubled. There is exactly one,
 # in pct().
+# scripts/static/member-session.js (window.pxMember), shared with the study
+# pages; inlined without its comment lines.
+MEMBER_JS = "\n".join(
+    ln.strip() for ln in (Path(__file__).resolve().parent / "static" / "member-session.js")
+    .read_text(encoding="utf-8").splitlines()
+    if ln.strip() and not ln.strip().startswith("//"))
+
 JS = """(function(){
 var $=function(i){return document.getElementById(i)};
 var list=$('list'),msg=$('msg'),bar=$('n'),chain=$('chain'),
@@ -592,10 +601,21 @@ clr.onclick=function(){
 };
 filters.addEventListener('change',readFilters);
 
-fetch('/screener.json').then(function(r){
+// Members only: the rows come from member-content with the visitor's
+// Supabase session (member-session.js); a guest gets a log-in prompt.
+var gate=function(){
+  msg.hidden=false;
+  msg.innerHTML='The screener is for registered members. '
+    +'<a href="/register?next=%%2Fquickscanner">Create a free account</a>'
+    +' or <a href="/login?next=%%2Fquickscanner">log in</a> to use it.';
+  bar.textContent='\\u2014';
+};
+(window.pxMember?pxMember('what=screener'):Promise.resolve(null)).then(function(r){
+  if(!r) return null;
   if(!r.ok) throw new Error(r.status);
   return r.json();
 }).then(function(d){
+  if(!d){gate();return}
   DATA=d; msg.hidden=true; results.hidden=false;
   ST={stage:[]}; for(var g in MASK) ST[g]=[];
   render();
@@ -694,7 +714,7 @@ def build_html(as_of, c):
         "</main>\n"
         f"<footer>{disclaimer}</footer>\n"
         f"{tab_bar()}"
-        f"<script>{script}</script>\n<script>{THEME_JS}</script>\n</body>\n</html>\n"
+        f"<script>{MEMBER_JS}</script>\n<script>{script}</script>\n<script>{THEME_JS}</script>\n</body>\n</html>\n"
     )
 
 

@@ -65,3 +65,4 @@ static_build_prev/
 
 # Local preview output from scripts/test_study_render.mjs
 scratch/
+private_build/

@@ -37,7 +37,7 @@
 //   node scripts/prerender_studies.mjs              (after vite build)
 //   node scripts/prerender_studies.mjs --fixtures   (fixtures → scratch/site/, no Supabase)
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BRAND, applyBrand, applyBrandDeep, brandCss, storageKey } from '../src/brand.js'
@@ -54,6 +54,11 @@ const FIXTURES = process.argv.includes('--fixtures')
 // --image-report: print every published study's card/hero image check as a table.
 const IMAGE_REPORT = process.argv.includes('--image-report')
 const OUT = FIXTURES ? resolve(ROOT, 'scratch/site') : resolve(ROOT, 'dist')
+// Members-only study fragments: OUTSIDE the published dir, so Netlify never
+// serves them as files. netlify/functions/member-content.js bundles this
+// folder (netlify.toml included_files) and hands a fragment to a signed-in
+// user only. Guests get the preview page in OUT.
+const PRIVATE = FIXTURES ? resolve(ROOT, 'scratch/private') : resolve(ROOT, 'private_build')
 const SITE = `${BRAND.url}`
 const I18N_FONT = '/fonts/NotoSansMalayalam-wght.woff2'
 const SIZE_WARN = 150 * 1024
@@ -82,6 +87,12 @@ try {
 }
 const SUPABASE_URL = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '').replace(/\/$/, '')
 const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || ''
+// The members-only study tables are not readable with the anon key once
+// scripts/sql/studies_v12_members_only.sql has run, so the build reads with
+// the service key when the environment has it (server-side only: the key
+// never reaches a page). Every query below still filters to published
+// studies itself.
+const READ_KEY = process.env.SUPABASE_SERVICE_KEY || ANON_KEY
 const MEDIA_BASE = `${SUPABASE_URL}/storage/v1/object/public/study-media/`
 
 // ── HTML helpers ──────────────────────────────────────────────────────
@@ -317,7 +328,7 @@ async function rest(path, params = {}, init = {}) {
   try {
     res = await fetch(url, {
       ...init,
-      headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, Accept: 'application/json', 'Content-Type': 'application/json', ...(init.headers || {}) },
+      headers: { apikey: READ_KEY, Authorization: `Bearer ${READ_KEY}`, Accept: 'application/json', 'Content-Type': 'application/json', ...(init.headers || {}) },
       signal: AbortSignal.timeout(20000),
     })
   } catch (e) {
@@ -606,6 +617,37 @@ function updateSitemap(entries) {
   return added
 }
 
+// ── Members-only study part ───────────────────────────────────────────
+
+// scripts/static/member-session.js, minus its comment lines (inlined).
+const MEMBER_SESSION_JS = readFileSync(resolve(ROOT, 'scripts/static/member-session.js'), 'utf8')
+  .replace(/^\s*\/\/.*$/gm, '')
+  .replace(/\n\s*/g, '\n')
+  .trim()
+
+// Fills .st-gated (StudyPage part="preview") with the members fragment when
+// a Supabase session is cached; otherwise the log-in prompt stays. pxTerm()
+// re-runs the terminal script so the new cards, panels and chapters work.
+const MEMBER_STUDY_JS = `(function(){var g=document.querySelector('.st-gated');if(!g||!window.pxMember||!pxSignedIn())return;
+var w=g.querySelector('.st-gate-wait'),E=g.querySelector('.st-gate-err');g.classList.add('is-loading');if(w)w.hidden=false;
+function done(){g.classList.remove('is-loading');if(w)w.hidden=true}
+pxMember('what=study&lang='+encodeURIComponent(g.getAttribute('data-lang')||'en')+'&slug='+encodeURIComponent(g.getAttribute('data-slug')||'')).then(function(r){
+if(!r){done();return}if(!r.ok)throw new Error(r.status);
+return r.text().then(function(h){g.innerHTML=h;done();g.classList.add('is-open');if(window.pxTerm)pxTerm()})
+}).catch(function(){done();if(E)E.hidden=false})})()`
+
+/** The inline script of a study page: terminal.js as pxTerm(), then the members loader. */
+function studyScript(terminalJs) {
+  return `window.pxTerm=function(){${terminalJs}};pxTerm();${MEMBER_SESSION_JS};${MEMBER_STUDY_JS}`
+}
+
+/** Write a members-only fragment where member-content.js reads it. */
+function writeMembers(lang, slug, html) {
+  const dir = resolve(PRIVATE, 'studies', lang)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(resolve(dir, `${slug}.html`), html, 'utf8')
+}
+
 // ── Main ──────────────────────────────────────────────────────────────
 
 if (!FIXTURES) {
@@ -696,6 +738,9 @@ try {
   THEME_BUTTON = renderToStaticMarkup(createElement(C.ThemeButton))
 
   mkdirSync(resolve(OUT, 'company'), { recursive: true })
+  // Fresh members fragments every build: a withdrawn study must not linger.
+  rmSync(resolve(PRIVATE, 'studies'), { recursive: true, force: true })
+  if (!FIXTURES) log(`reading studies with the ${READ_KEY === ANON_KEY ? 'anon' : 'service'} key`)
   const fatal = []
   const sizes = []
   const sitemap = []
@@ -738,10 +783,15 @@ try {
           { lang: 'en', name: 'English', href: `/company/${encodeURIComponent(slug)}` },
           { lang: code, name: L.name || code, href: `${prefix}/company/${encodeURIComponent(slug)}`, current: true },
         ]
+        const pageProps = { study: tr, labels: labelsL, sectionTitles: sectionsL, disclaimer: labelsL.disclaimer || disclaimer, lang: code, languages: links, notice, path: `${prefix}/company/${encodeURIComponent(slug)}` }
         const body = C.withUi({ lang: code, labels: labelsL, prefix }, () =>
-          renderToStaticMarkup(createElement(C.StudyPage, { study: tr, labels: labelsL, sectionTitles: sectionsL, disclaimer: labelsL.disclaimer || disclaimer, lang: code, languages: links, notice })),
+          renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'preview' })),
+        )
+        const membersBody = C.withUi({ lang: code, labels: labelsL, prefix }, () =>
+          renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'members' })),
         )
         if (!body || body.length < 200 || !/<h1\b/.test(body)) throw new Error(`rendered empty (${body?.length ?? 0} bytes)`)
+        if (!membersBody || membersBody.length < 200) throw new Error(`members part rendered empty (${membersBody?.length ?? 0} bytes)`)
         const canonical = `${SITE}${prefix}/company/${encodeURIComponent(slug)}`
         const enUrl = `${SITE}/company/${encodeURIComponent(slug)}`
         const description = clip(has(tc.summary) ? tc.summary : tc.story_hook || tc.headline || c.name)
@@ -761,7 +811,7 @@ try {
           extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin><script>${LANG_PREF_JS}</script>`,
           css: css + i18nCss,
           barOpts: { nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
-          script: /class="(dial|chip|pnl|cs|chap|fs-all|st-section scard)|\sdata-t="/.test(body) ? C.TERMINAL_JS : null,
+          script: studyScript(C.TERMINAL_JS),
           progress: true,
           og: { type: 'article', title: pageTitle, image, published: c.published_at, modified: c.updated_at },
           jsonld: {
@@ -781,6 +831,7 @@ try {
           },
           body,
         })
+        writeMembers(code, slug, membersBody)
         const dir = resolve(OUT, code, 'company', slug)
         mkdirSync(dir, { recursive: true })
         writeFileSync(resolve(dir, 'index.html'), page, 'utf8')
@@ -812,15 +863,22 @@ try {
     const c = s.company
     const slug = c.slug
     let html
+    let membersHtml
     try {
       const sw = enSwitch((pre) => `${pre}/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
-      html = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw })))
+      const pageProps = { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw, path: `/company/${encodeURIComponent(slug)}` }
+      html = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'preview' })))
+      membersHtml = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'members' })))
     } catch (e) {
       fatal.push(`${slug || c.id}: render threw — ${e?.stack || e}`)
       continue
     }
     if (!slug || !html || html.length < 200 || !/<h1\b/.test(html)) {
       fatal.push(`${slug || c.id}: rendered empty (${html?.length ?? 0} bytes)`)
+      continue
+    }
+    if (!membersHtml || membersHtml.length < 200) {
+      fatal.push(`${slug}: members part rendered empty (${membersHtml?.length ?? 0} bytes)`)
       continue
     }
     const canonical = `${SITE}/company/${encodeURIComponent(slug)}`
@@ -837,8 +895,9 @@ try {
       alternates,
       fontsHead: fonts.head,
       css: alternates ? css + i18nCss : css,
-      // Dials, drawers, chips and tooltips (charts/terminal.js).
-      script: /class="(dial|chip|pnl|cs|chap|fs-all|st-section scard)|\sdata-t="/.test(html) ? C.TERMINAL_JS : null,
+      // Dials, drawers, chips and tooltips (charts/terminal.js), plus the
+      // loader that fills the members-only part for a signed-in user.
+      script: studyScript(C.TERMINAL_JS),
       progress: true,
       barOpts: { current: true },
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
@@ -858,6 +917,7 @@ try {
       },
       body: html,
     })
+    writeMembers('en', slug, membersHtml)
     const dir = resolve(OUT, 'company', slug)
     mkdirSync(dir, { recursive: true })
     writeFileSync(resolve(dir, 'index.html'), page, 'utf8')
