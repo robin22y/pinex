@@ -14,14 +14,24 @@
 // binding): it ships inline on every study page.
 (function () {
   var F = '/.netlify/functions/member-content'
+  // A browser can hold more than one session key: an old
+  // sb-<ref>-auth-token from before the app set its own storageKey, next to
+  // the live '<prefix>-auth'. Use the one that expires last, never the
+  // first found: a stale one fails to renew and the page would show the
+  // log-in prompt to a signed-in user.
   function key() {
+    var best = null, bestExp = -1
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i)
-        if (/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(k) && read(k)) return k
+        if (!/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(k)) continue
+        var s = read(k)
+        if (!s) continue
+        var e = Number(s.expires_at) || 0
+        if (e > bestExp) { best = k; bestExp = e }
       }
     } catch { /* storage blocked */ }
-    return null
+    return best
   }
   function read(k) {
     try {
