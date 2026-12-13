@@ -1,7 +1,8 @@
 /**
  * /admin/studies/:id — tabbed editor.
  *
- * Header (always visible): status, Save draft, status dropdown, Mark
+ * Header (always visible): Save draft (for a published study: Publish
+ * update, which saves and queues a site rebuild), status dropdown, Mark
  * reviewed, Preview. Overview + Story share one company draft (switching
  * between them keeps edits); list tabs save per row via ChildListEditor.
  *
@@ -192,8 +193,39 @@ export default function StudyEditor({ id }) {
     setWarnings(hits)
     setError(null)
     setNoticeKind('ok')
-    setNotice(`Saved at ${fmtDateTime(r.data.updated_at)}.${wasLive ? ' This study is live: use “Rebuild site” on the dashboard to update the public page.' : ''}`)
+    setNotice(`Saved at ${fmtDateTime(r.data.updated_at)}.${wasLive ? ' This study is live: use “Publish update” to put the changes on the public page.' : ''}`)
     return true
+  }
+
+  // A published study is edited in place, but the public page (and the
+  // members-only part in private_build/) only change at the next site build.
+  // Save any Overview/Story edits, then queue that build. Edits saved in the
+  // other tabs are already in the database, so this also publishes them.
+  async function publishUpdate() {
+    if (childDirty && !window.confirm('A row in this tab has unsaved edits. Those are not included until you save the row. Publish the saved changes now?')) return
+    if (companyDirty && !(await saveDraft())) return
+    setBusy('update')
+    const r = await publishAction('queue', id)
+    setBusy(null)
+    if (r.error) {
+      setNoticeKind('warn')
+      setNotice(`Saved, but the site rebuild could not be queued: ${r.error} Use “Rebuild site” on the Studies page.`)
+      return
+    }
+    const d = r.data
+    const extra = (d.warnings || []).filter(Boolean).join(' ')
+    setNoticeKind(d.pending && !extra ? 'ok' : 'warn')
+    setNotice(
+      <>
+        {`Update saved. ${d.pending ? liveWhenText(d.pending, 'The public page updates') : ''} `}
+        {d.page_url && (
+          <a href={d.page_url} target="_blank" rel="noopener">
+            {d.page_url} ↗
+          </a>
+        )}
+        {extra && <span className="sa-block">{extra}</span>}
+      </>,
+    )
   }
 
   // Publish / unpublish / archive go through the admin-publish-study Netlify
@@ -316,9 +348,20 @@ export default function StudyEditor({ id }) {
             {anyDirty && <span className="sa-dirty">Unsaved changes</span>}
           </div>
           <div className="sa-editor-actions">
-            <Button variant="primary" onClick={saveDraft} disabled={!companyDirty || busy === 'save'} title={companyDirty ? '' : 'No unsaved Overview/Story changes'}>
-              {busy === 'save' ? 'Saving…' : 'Save draft'}
-            </Button>
+            {c.status === 'published' ? (
+              <Button
+                variant="primary"
+                onClick={publishUpdate}
+                disabled={busy === 'save' || busy === 'update'}
+                title="Saves your Overview/Story edits and puts every saved change on the public page at the next site build"
+              >
+                {busy === 'save' ? 'Saving…' : busy === 'update' ? 'Publishing…' : companyDirty ? 'Save & publish update' : 'Publish update'}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={saveDraft} disabled={!companyDirty || busy === 'save'} title={companyDirty ? '' : 'No unsaved Overview/Story changes'}>
+                {busy === 'save' ? 'Saving…' : 'Save draft'}
+              </Button>
+            )}
             <label className="sa-inline-label">
               <span className="sa-sr">Status</span>
               <select className="sa-input sa-select" value={c.status} onChange={(e) => setStatus(e.target.value)} disabled={busy === 'status'} aria-label="Status">
