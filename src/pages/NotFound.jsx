@@ -25,6 +25,7 @@
  *   is what makes those reportable instead of mysterious.
  */
 import { Link, useRouteError, isRouteErrorResponse, useLocation } from 'react-router-dom'
+import { Helmet } from 'react-helmet-async'
 
 const S = {
   wrap: {
@@ -88,6 +89,13 @@ export default function NotFound() {
   // here, and "search instead" is the useful next step for it.
   const stockish = pathname.startsWith('/stock')
   return (
+    <>
+    {/* The SPA catch-all answers unknown URLs with status 200, so tell
+        crawlers not to index this as a real page (a "soft 404"). */}
+    <Helmet>
+      <title>Page not found</title>
+      <meta name="robots" content="noindex, follow" />
+    </Helmet>
     <Shell
       code="404"
       title="That page doesn't exist"
@@ -97,6 +105,7 @@ export default function NotFound() {
         ? 'This looks like a stock link that lost its ticker. Search for the company instead.'
         : 'The link may be out of date, or the address may have a typo.'}
     </Shell>
+    </>
   )
 }
 

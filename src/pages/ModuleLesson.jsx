@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
+import { Helmet } from 'react-helmet-async'
 import { supabase } from '../lib/supabase'
 import { useAcademy } from '../hooks/useAcademy'
 import StageChart from '../components/academy/StageChart'
@@ -826,7 +827,18 @@ export default function ModuleLesson() {
   // eslint-disable-next-line no-unused-vars
   const alreadyPassed = progress[moduleId]?.passed
 
+  const moduleTitle = module?.[`title_${lang}`] || module?.title_en || ''
   return (
+    <>
+    {moduleTitle ? (
+      <Helmet>
+        <title>{`${moduleTitle} — free lesson | ${BRAND.name}`}</title>
+        <meta
+          name="description"
+          content={`${moduleTitle}: a free ${BRAND.name} lesson on reading Indian stock charts and market cycles.`}
+        />
+      </Helmet>
+    ) : null}
     <div
       style={{
         height: '100dvh',
@@ -1142,6 +1154,7 @@ export default function ModuleLesson() {
         </button>
       </div>
     </div>
+    </>
   )
 }
 

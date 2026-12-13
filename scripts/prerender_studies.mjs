@@ -107,6 +107,39 @@ function clip(text, max = 160) {
 const absUrl = (u) => (!u ? null : /^https?:\/\//.test(u) ? u : `${SITE}${u.startsWith('/') ? '' : '/'}${u}`)
 
 /** Largest non-AVIF variant, preferring the 1600 one (OG / JSON-LD image). */
+// ── Structured data helpers ──
+// The brand as one Organization node (logo + public channels), referenced
+// by @id from the homepage graph so Google can tie pages to one publisher.
+const ORG_ID = `${SITE}/#org`
+function orgLd() {
+  const sameAs = [
+    BRAND.social?.telegramChannel ? `https://t.me/${BRAND.social.telegramChannel}` : null,
+    BRAND.social?.whatsappChannel ? `https://whatsapp.com/channel/${BRAND.social.whatsappChannel}` : null,
+  ].filter(Boolean)
+  return { '@type': 'Organization', '@id': ORG_ID, name: BRAND.name, url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}${BRAND.logo.pwa512}` }, ...(sameAs.length ? { sameAs } : {}) }
+}
+/** BreadcrumbList from [{ name, url }], last item = the page itself. */
+function breadcrumbLd(items) {
+  return { '@type': 'BreadcrumbList', itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: it.url })) }
+}
+/**
+ * A study page's JSON-LD: the Article plus its breadcrumb trail, as one
+ * @graph. When the rendered page holds a gated section (class "st-gated":
+ * the part guests must sign in to read, filled in by a page script for
+ * signed-in readers), the Article is marked as not free with that section
+ * as the gated part — Google's markup for paywalled / login-walled
+ * content, so the preview-only HTML is not read as cloaking.
+ * https://developers.google.com/search/docs/appearance/structured-data/paywalled-content
+ */
+function studyLd(article, { crumbs, html }) {
+  const { '@context': context, ...art } = article
+  if (/class="[^"]*\bst-gated\b/.test(html || '')) {
+    art.isAccessibleForFree = false
+    art.hasPart = { '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: '.st-gated' }
+  }
+  return { '@context': context, '@graph': [art, breadcrumbLd(crumbs)] }
+}
+
 function shareImage(media) {
   const vs = (media?.variants || []).filter((v) => v?.path && v.format !== 'avif')
   if (!vs.length) return null
@@ -761,7 +794,7 @@ try {
           script: /class="(dial|chip|pnl|cs|chap|fs-all|st-section scard)|\sdata-t="/.test(body) ? C.TERMINAL_JS : null,
           progress: true,
           og: { type: 'article', title: pageTitle, image, published: c.published_at, modified: c.updated_at },
-          jsonld: {
+          jsonld: studyLd({
             '@context': 'https://schema.org',
             '@type': 'Article',
             headline: clip(has(tc.headline) ? tc.headline : c.name, 110),
@@ -775,7 +808,14 @@ try {
             about: { '@type': 'Organization', name: c.name, ...(has(c.website) ? { url: c.website } : {}) },
             inLanguage: code,
             translationOfWork: { '@type': 'Article', '@id': enUrl },
-          },
+          }, {
+            html: body,
+            crumbs: [
+              { name: BRAND.name, url: `${SITE}/` },
+              { name: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, url: `${SITE}${prefix}/company` },
+              { name: c.name, url: canonical },
+            ],
+          }),
           body,
         })
         const dir = resolve(OUT, code, 'company', slug)
@@ -839,7 +879,7 @@ try {
       progress: true,
       barOpts: { current: true },
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
-      jsonld: {
+      jsonld: studyLd({
         '@context': 'https://schema.org',
         '@type': 'Article',
         headline,
@@ -852,7 +892,14 @@ try {
         mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
         about: { '@type': 'Organization', name: c.name, ...(has(c.website) ? { url: c.website } : {}) },
         inLanguage: 'en',
-      },
+      }, {
+        html,
+        crumbs: [
+          { name: BRAND.name, url: `${SITE}/` },
+          { name: site['company.directory']?.title || 'Company studies', url: `${SITE}/company` },
+          { name: c.name, url: canonical },
+        ],
+      }),
       body: html,
     })
     const dir = resolve(OUT, 'company', slug)
@@ -944,7 +991,9 @@ try {
       const featured = C.featuredStudy(dirStudies, heroSc)?.company
       const homeImage = shareImage(heroSc.image) || shareImage(featured?.hero_image) || shareImage(featured?.card_image)
       const homeTitle = `${brand.name} — ${brand.tagline}`
-      const homeDesc = clip(brand.tagline)
+      // Tagline alone is a few words; add the directory intro (both are
+      // site_content copy) so the meta description says what the site is.
+      const homeDesc = clip([brand.tagline, dirIntro].filter(has).join(' '))
       const homePage = documentHtml({
         title: homeTitle,
         description: homeDesc,
@@ -957,7 +1006,8 @@ try {
         jsonld: {
           '@context': 'https://schema.org',
           '@graph': [
-            { '@type': 'WebSite', '@id': `${SITE}/#website`, name: brand.name, description: homeDesc, url: `${SITE}/`, publisher: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE } },
+            orgLd(),
+            { '@type': 'WebSite', '@id': `${SITE}/#website`, name: brand.name, description: homeDesc, url: `${SITE}/`, publisher: { '@id': ORG_ID } },
             {
               '@type': 'ItemList',
               name: homeSections.sec.latest_studies.title || brand.name,
