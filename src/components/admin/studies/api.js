@@ -414,6 +414,39 @@ const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
  * Covers study images (hero/card/logo, founders, products, timeline),
  * series images and any site_content value or draft_value.
  */
+/**
+ * The image slots of one study, for "Use in a study" in the Media library:
+ * [{ key, label, table, id, column, current }] (current = media id or null).
+ */
+export async function studyImageSlots(studyId) {
+  const [c, f, p, t] = await Promise.all([
+    wrap('Loading the study', supabase.from('study_companies').select('id, name, status, hero_image_id, card_image_id, logo_image_id').eq('id', studyId).single()),
+    wrap('Loading founders', supabase.from('study_founders').select('id, name, image_id').eq('study_company_id', studyId).order('sort_order', { ascending: true })),
+    wrap('Loading products', supabase.from('study_products').select('id, name, image_id').eq('study_company_id', studyId).order('sort_order', { ascending: true })),
+    wrap('Loading timeline', supabase.from('study_timeline').select('id, title, image_id').eq('study_company_id', studyId).order('sort_order', { ascending: true })),
+  ])
+  const error = [c.error, f.error, p.error, t.error].filter(Boolean).join('\n') || null
+  if (!c.data) return { data: null, error }
+  const s = c.data
+  const slots = [
+    { key: 'hero', label: 'Hero image (top of the study page)', table: 'study_companies', id: s.id, column: 'hero_image_id', current: s.hero_image_id },
+    { key: 'card', label: 'Card image (homepage and directory cards)', table: 'study_companies', id: s.id, column: 'card_image_id', current: s.card_image_id },
+    { key: 'logo', label: 'Logo', table: 'study_companies', id: s.id, column: 'logo_image_id', current: s.logo_image_id },
+    ...(f.data || []).map((r) => ({ key: `f-${r.id}`, label: `Founder / person: ${r.name}`, table: 'study_founders', id: r.id, column: 'image_id', current: r.image_id })),
+    ...(p.data || []).map((r) => ({ key: `p-${r.id}`, label: `Product: ${r.name}`, table: 'study_products', id: r.id, column: 'image_id', current: r.image_id })),
+    ...(t.data || []).map((r) => ({ key: `t-${r.id}`, label: `Timeline: ${r.title}`, table: 'study_timeline', id: r.id, column: 'image_id', current: r.image_id })),
+  ]
+  return { data: { study: s, slots }, error }
+}
+
+const SLOT_TABLES = { study_companies: ['hero_image_id', 'card_image_id', 'logo_image_id'], study_founders: ['image_id'], study_products: ['image_id'], study_timeline: ['image_id'] }
+
+/** Put a library image into one slot from studyImageSlots(). */
+export function attachMedia(slot, mediaId) {
+  if (!SLOT_TABLES[slot?.table]?.includes(slot.column)) return Promise.resolve({ data: null, error: 'Unknown image slot.' })
+  return wrap('Attaching the image', supabase.from(slot.table).update({ [slot.column]: mediaId }).eq('id', slot.id).select('id').single())
+}
+
 export async function mediaUsage() {
   const usage = new Map()
   const add = (id, label, href) => {

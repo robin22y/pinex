@@ -402,3 +402,6 @@ textarea.sa-input { resize: vertical; line-height: 1.5; }
 .sa-sitetext { margin-top: 18px; }
 .sa-sitetext .sa-h3 { font-size: 13px; font-weight: 700; color: var(--sa-muted); margin: 12px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
 .sa-sitetext td code { font-size: 11px; }
+
+/* Media library: "Use in a study" (MediaLibrary.jsx). */
+.sa-usein { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sa-border); border-radius: 8px; margin: 8px 0; }
