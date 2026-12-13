@@ -1420,3 +1420,13 @@
 .study-surface .st-gate-link { color: var(--ink); font-weight: 600; }
 .study-surface .st-gated.is-loading .st-gate-text,
 .study-surface .st-gated.is-loading .st-gate-cta { display: none; }
+/* Fade the end of the guest preview into the prompt, so the page reads as
+   "there is more below" rather than stopping dead. Gone once the members
+   part has loaded (.is-open). */
+.study-surface .st-gated { position: relative; }
+.study-surface .st-gated:not(.is-open)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -180px; height: 180px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 0%, transparent) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, var(--bg) 100%);
+  pointer-events: none;
+}
+.study-surface .st-gated:not(.is-open) .st-gate { position: relative; box-shadow: var(--st-shadow); }
