@@ -30,6 +30,7 @@ import FeedbackWidget from './components/FeedbackWidget'
 import { trackVisit } from './lib/trackVisit'
 import { AuthProvider, useAuth } from './context'
 import { CONFIG } from './config'
+import { BRAND } from './brand.js'
 
 // ── AdvancedGate ───────────────────────────────────────────────
 // Wraps the /breadth-lab route so anonymous + locked users get
@@ -200,10 +201,11 @@ function hasCachedSupabaseAuth() {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
+      // src/lib/supabase.js sets storageKey '<storagePrefix>-auth'; the
+      // sb-<ref>-auth-token form is supabase-js's default.
       if (
         k &&
-        k.startsWith('sb-') &&
-        k.endsWith('-auth-token') &&
+        (k === `${BRAND.storagePrefix}-auth` || (k.startsWith('sb-') && k.endsWith('-auth-token'))) &&
         localStorage.getItem(k)
       ) {
         return true

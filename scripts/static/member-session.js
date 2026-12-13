@@ -3,7 +3,9 @@
 //
 // window.pxMember(query) → Promise<Response | null>
 //   Calls /.netlify/functions/member-content?<query> with the Supabase access
-//   token the app left in localStorage (key sb-<ref>-auth-token). Resolves
+//   token the app left in localStorage (key '<BRAND.storagePrefix>-auth', the
+//   storageKey in src/lib/supabase.js, or supabase-js's default
+//   sb-<ref>-auth-token). Resolves
 //   null when nobody is signed in or the session can't be renewed, so the
 //   page shows its log-in prompt. An expired token is renewed once through
 //   the same function (?what=refresh) and written back in the format
@@ -16,7 +18,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i)
-        if (/^sb-.*-auth-token$/.test(k)) return k
+        if (/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(k) && read(k)) return k
       }
     } catch { /* storage blocked */ }
     return null

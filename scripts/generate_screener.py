@@ -89,7 +89,7 @@ THEME_JS = (
     "d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.th');if(!b)return;"
     "var nd=!dark();if(nd)r.removeAttribute('data-theme');else r.setAttribute('data-theme','sepia');"
     "try{localStorage.setItem(K,nd?'dark':'sepia')}catch(_){}sync()});sync();"
-    "try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){"
+    "try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(localStorage.key(i))){"
     "var a=d.querySelector('.pf');if(a)a.href='/account';"
     "d.querySelectorAll('[data-auth]').forEach(function(x){x.hidden=false});break}}}catch(_){}"
     # Visit beacon -> netlify/functions/track-visit (admin -> Visits). Same
@@ -98,7 +98,7 @@ THEME_JS = (
     "if(!navigator.webdriver&&!/^(localhost|127\\.|\\[::1\\])/.test(location.hostname)){"
     "var rid=function(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return x.toString(36).padStart(2,'0')}).join('').slice(0,20)},"
     "vid=function(s,k){try{var v=s.getItem(k);if(!v){v=rid();s.setItem(k,v)}return v}catch(_){return null}},tk;"
-    "for(var i=0;i<ls.length;i++){if(/^sb-.*-auth-token$/.test(ls.key(i))){try{tk=JSON.parse(ls.getItem(ls.key(i))).access_token}catch(_){}break}}"
+    "for(var i=0;i<ls.length;i++){if(/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(ls.key(i))){try{tk=JSON.parse(ls.getItem(ls.key(i))).access_token}catch(_){}break}}"
     "var bd=JSON.stringify({p:location.pathname+location.search,r:d.referrer,v:vid(ls,'" + brand.STORAGE_PREFIX + "_vid'),s:vid(ss,'" + brand.STORAGE_PREFIX + "_sid'),t:tk,a:'static'});"
     "if(!(navigator.sendBeacon&&navigator.sendBeacon(TV,new Blob([bd],{type:'text/plain'}))))fetch(TV,{method:'POST',body:bd,keepalive:true}).catch(function(){})}}catch(_){}"
     "})()"
