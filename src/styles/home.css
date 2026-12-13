@@ -113,7 +113,7 @@
 .study-surface .hp-latest li:nth-child(n+6) { display: none; }
 .study-surface .hp-row { display: flex; align-items: center; gap: 12px; padding: 14px 12px 14px 16px; color: var(--ink); text-decoration: none; min-height: 72px; }
 .study-surface .hp-row:hover { background: var(--pn2); }
-.study-surface .hp-row-img { flex: none; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--pn2); }
+.study-surface .hp-row-img { flex: none; width: 96px; aspect-ratio: 16 / 9; border-radius: 0; overflow: hidden; background: var(--pn2); }
 .study-surface .hp-row-img img { width: 100%; height: 100%; object-fit: cover; }
 .study-surface .hp-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .study-surface .hp-row-name { font: 650 16px/1.3 var(--st-sans); letter-spacing: -.01em; }
@@ -309,3 +309,17 @@
 .study-surface .hp-credits .st-credit { display: inline; margin: 0; padding: 0; color: inherit; font-size: inherit; }
 .study-surface .hp-lib .hp-credits { grid-column: 1 / -1; padding: 0 20px 12px; margin: 0; }
 .study-surface .hp-feature .hp-credits { padding: 0 2px; }
+
+/* Study card images (Featured Study + Latest Studies): one treatment for
+   every image, so company logos and photos read as one set. 16:9 frame,
+   cover crop, square corners, one uniform filter. Images stay per-study
+   (card_image / hero_image, set in admin). */
+.study-surface .hp-feature-media .dc-img,
+.study-surface .hp-feature-media picture,
+.study-surface .hp-row-img .dc-img,
+.study-surface .hp-row-img picture { display: block; width: 100%; height: 100%; border-radius: 0; }
+.study-surface .hp-feature-media img,
+.study-surface .hp-row-img img {
+  display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0;
+  filter: grayscale(30%) contrast(1.05) brightness(0.9);
+}

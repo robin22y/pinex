@@ -6,6 +6,10 @@ import { DEVELOPMENT_LABELS, ESTIMATE_LABELS, HOLDER_TYPE_LABELS, LEVEL_LABELS, 
 import { SOURCE_KINDS, ownershipDirection } from '../../study/data.js'
 import { formatDate, formatPct, formatPp, toNum } from '../../study/format.js'
 
+// Shown under every image that appears on a study card (hero, card, featured).
+export const CARD_IMAGE_HELP =
+  'Use a photo (plant, office, product, storefront). No logos on white backgrounds. Landscape, minimum 1200px wide.'
+
 export const STATUSES = ['draft', 'researching', 'reviewed', 'published', 'archived']
 export const STATUS_LABELS = {
   draft: 'Draft',
