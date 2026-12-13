@@ -437,7 +437,7 @@ export default function Account() {
         )}
 
         {/* Invite friends — now routes to /rewards which owns the
-            referral link surface (pinex.in/join/<code>). The old
+            referral link surface (pinex.uk/join/<code>). The old
             /dashboard#invite-section target was removed in this commit
             along with the legacy invite-credits system. */}
         <button

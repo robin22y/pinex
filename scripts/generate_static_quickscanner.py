@@ -1118,7 +1118,7 @@ apply();
         # netlify.toml rewrite) and /quickscanner.html (the file itself),
         # so search engines see one page at two URLs. Canonical names the
         # clean one as the original.
-        '<link rel="canonical" href="https://pinex.in/quickscanner">\n'
+        '<link rel="canonical" href="https://pinex.uk/quickscanner">\n'
         "<title>PineX — Screener</title>\n"
         f"<style>\n{chr(10).join(css)}\n</style>\n</head>\n<body>\n"
         + "\n".join(p)

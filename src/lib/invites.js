@@ -23,7 +23,7 @@ function generateInviteCode() {
 //
 // ALSO: if the profile exists but has no invite_code yet (older
 // accounts created before the invite system shipped), we generate
-// one on the fly and persist it. This fixes the "pinex.in/invite/"
+// one on the fly and persist it. This fixes the "pinex.uk/invite/"
 // display showing an empty code at the end of the URL.
 export async function getMyInviteCode() {
   const { data: { user } } = await supabase.auth.getUser()
