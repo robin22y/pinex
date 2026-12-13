@@ -434,13 +434,8 @@ export default function Dashboard() {
 
       const mergedCompanyIds = [...new Set(mergedBase.map((m) => m.company_id).filter(Boolean))]
 
-      const [holdingsRes, swingDateRes, swingsRes, changesRes] = await Promise.all([
+      const [holdingsRes, changesRes] = await Promise.all([
         supabase.from('portfolio').select('*').eq('user_id', userId).limit(200),
-        supabase.from('swing_conditions').select('date').order('date', { ascending: false }).limit(1),
-        mergedCompanyIds.length
-          ? supabase.from('swing_conditions').select('company_id,conditions_met,date')
-              .order('date', { ascending: false }).limit(3000)
-          : Promise.resolve({ data: [] }),
         mergedCompanyIds.length
           ? supabase.from('quarterly_changes')
               .select('company_id,headline_change,watch_next,ai_summary,created_at')
@@ -449,14 +444,6 @@ export default function Dashboard() {
       ])
 
       if (!active) return
-
-      const latestSwingDate = swingDateRes.data?.[0]?.date
-      const latestSwingByCompany = {}
-      for (const s of swingsRes.data || []) {
-        if (!s?.company_id) continue
-        if (latestSwingDate && s.date !== latestSwingDate) continue
-        if (!latestSwingByCompany[s.company_id]) latestSwingByCompany[s.company_id] = s
-      }
 
       const changesByCompany = {}
       for (const c of changesRes.data || []) {
@@ -474,7 +461,6 @@ export default function Dashboard() {
           pctMa: row.pctFromMa, gainSinceAddPct: row.gainPct,
           rsVsNifty: pd?.rs_vs_nifty != null && pd.rs_vs_nifty !== '' ? Number(pd.rs_vs_nifty) : null,
           headline: changes?.headline_change || changes?.ai_summary || 'No major recent change',
-          conditionsMet: Number(latestSwingByCompany[id]?.conditions_met) || 0,
           updatedAt: changes?.created_at || null, watchNext: changes?.watch_next || null,
         }
       })

@@ -157,7 +157,8 @@ function loadStockPageData(rawSym) {
 
   // ── TWO-PHASE FETCH — company first, the rest in parallel ──────
   // The previous shape fired everything in one Promise.all using the
-  // companies!inner(symbol) embed on swing_conditions and price_data.
+  // companies!inner(symbol) embed on swing_conditions (retired Dec 2026)
+  // and price_data.
   // That embed forces Postgres to plan a join from the giant
   // price_data table through companies on every page view — and the
   // planner intermittently picks a path slow enough to hit the
@@ -168,9 +169,8 @@ function loadStockPageData(rawSym) {
   // New shape:
   //   Phase 1 — companies by symbol (indexed, ~30 ms) → company_id.
   //   Phase 2 — stock_descriptions (by symbol — has its own column),
-  //             swing_conditions + price_data by company_id, all in
-  //             parallel. company_id+date is the native index on both
-  //             tables, so the planner takes the fast path every time.
+  //             price_data by company_id, in parallel. company_id+date
+  //             is the native index, so the planner takes the fast path.
   // Net: one extra serial round-trip (~50 ms) buys away an
   // intermittent multi-second timeout. Worth it everywhere.
   const promise = (async () => {
@@ -192,28 +192,6 @@ function loadStockPageData(rawSym) {
       .order('trading_date', { ascending: false })
       .limit(1)
       .maybeSingle()
-
-    // condP — limit(1). It used to pull 60 rows because the same query
-    // fed the CriteriaChart's 60-day series as well as the current
-    // conditions panel. The chart is gone, only [0] is read, so this
-    // fetches one row instead of sixty on every stock page load.
-    // Per-condition booleans feed the Key Metrics strip dots.
-    // condition_delivery_above_avg deliberately NOT selected: the
-    // backend hardcodes it false since delivery was dropped from the
-    // SwingX score, so a dot for it would be dead UI.
-    const condP = cid
-      ? supabase
-          .from('swing_conditions')
-          // stage_override + override_note carry both auto-corrected
-          // Stage 3 → Stage 1 fixes from the pipeline AND admin
-          // temporary overrides. StockDetail prefers the permanent
-          // companies.stage_override first, falls back to this row's
-          // override, then to the calculated description.phase.
-          .select('conditions_met, date, criteria_change_reason, condition_stage2, condition_near_ma50, condition_rsi_healthy, condition_volume_contracting, stage_override, override_note')
-          .eq('company_id', cid)
-          .order('date', { ascending: false })
-          .limit(1)
-      : Promise.resolve({ data: [] })
 
     // priceHistP — 120 rows (~6 mo) for the Phase Duration counter.
     // rs_vs_nifty feeds the header RS chip; rsi feeds the Key Metrics
@@ -247,12 +225,10 @@ function loadStockPageData(rawSym) {
       .eq('symbol', key)
       .maybeSingle()
 
-    const [d, s, ph, km] = await Promise.all([descP, condP, priceHistP, keyMetricsP])
-    const condRows = Array.isArray(s?.data) ? s.data : []
+    const [d, ph, km] = await Promise.all([descP, priceHistP, keyMetricsP])
     return {
       description:        d?.data ?? null,
       company,
-      conditions:         condRows[0] ?? null,
       priceHistory:       Array.isArray(ph?.data) ? ph.data : [],
       keyMetrics:         km?.data ?? null,
     }
@@ -629,7 +605,6 @@ export default function StockDetail() {
   // raw prices, so we don't store price rows here.
   const [description, setDescription] = useState(null) // stock_descriptions row | null
   const [company, setCompany]         = useState(null) // companies row | null
-  const [conditions, setConditions]   = useState(null) // swing_conditions row | null
   const [keyMetrics, setKeyMetrics]   = useState(null) // key_metrics row | null
   // Recent stage history — newest-first, last ~252 trading days
   // (≈ 1 year). Only `date` + `stage` are pulled so the Phase
@@ -710,7 +685,6 @@ export default function StockDetail() {
         if (cancelled || !data) return
         setDescription(data.description)
         setCompany(data.company)
-        setConditions(data.conditions)
         setPriceHistory(data.priceHistory)
         setKeyMetrics(data.keyMetrics)
         setLoading(false)
@@ -864,20 +838,14 @@ export default function StockDetail() {
 
   // ── Derived display values ──────────────────────────────────────
   const phaseRaw = description?.phase
-  // Three-tier override precedence:
+  // Override precedence:
   //   1. companies.stage_override          permanent admin override
-  //   2. swing_conditions.stage_override   pipeline auto-correction OR
-  //                                        temporary admin override on today's row
-  //   3. description.phase                 calculated baseline
-  // Both override sources surface the same "Manually reviewed" badge —
-  // the user shouldn't need to care whether it was the admin or the
-  // pipeline self-correction. override_note backs both via title hover.
-  const permanentOverride = company?.stage_override || null
-  const swingOverride = conditions?.stage_override || null
-  const overrideRaw = permanentOverride || swingOverride
-  const overrideNote =
-    permanentOverride ? company?.stage_override_reason :
-    swingOverride    ? conditions?.override_note : null
+  //   2. description.phase                 calculated baseline
+  // (A middle tier, swing_conditions.stage_override, carried pipeline
+  // Stage 3 → 1 auto-corrections and temporary admin overrides. It was
+  // retired with the swing score in Dec 2026.)
+  const overrideRaw = company?.stage_override || null
+  const overrideNote = overrideRaw ? company?.stage_override_reason : null
   const effectivePhaseRaw = overrideRaw || phaseRaw
   const phaseLabel = effectivePhaseRaw
     ? (PHASE_LABELS[String(effectivePhaseRaw).toLowerCase()] || effectivePhaseRaw)
@@ -886,9 +854,6 @@ export default function StockDetail() {
   // const malayalam — removed; the Malayalam strip is no longer
   // rendered on stock pages (Academy / Learn surfaces only).
   const narrative = description?.narrative || null
-  // (criteriaScore lived here purely to feed CycleCompass. The one
-  // remaining consumer further down computes its own value from
-  // description?.criteria_score first, so nothing needs this.)
 
   // ── Phase Duration Insight ─────────────────────────────────────────
   // "Day N of <Phase> phase · Typical: ~M days"  (or "Extended").
@@ -1051,7 +1016,7 @@ export default function StockDetail() {
           const stageTag = stage ? `${stage} · ` : ''
           const desc = String(
             description?.narrative
-              || `Delivery data, swing conditions, quarterly changes — updated daily.`
+              || `Delivery data, stage analysis, quarterly changes — updated daily.`
           )
           const title = `${company?.name || sym || symbol} (${sym || symbol}) — ${stageTag}${BRAND.name} Cycle Analysis`
           const metaDesc = `${company?.name || sym || symbol} NSE stock cycle analysis. Stage: ${stage || 'analysed daily'}. ${desc}`.slice(0, 280)
@@ -1647,7 +1612,6 @@ export default function StockDetail() {
               {(() => {
                 const latest = priceHistory[0] || null
                 const rsiVal = Number(latest?.rsi)
-                const score = conditions?.conditions_met
                 // Distance to the 30-week trend line, % — derived
                 // from close + ma30w, neither of which is shown raw.
                 const closeV = Number(latest?.close)
@@ -1657,7 +1621,7 @@ export default function StockDetail() {
                     ? ((closeV - ma30wV) / ma30wV) * 100
                     : null
                 const hasAnything =
-                  latest?.stage || Number.isFinite(rsiVal) || score != null
+                  latest?.stage || Number.isFinite(rsiVal)
                 if (!hasAnything) return null
 
                 const Dot = ({ on }) => (
@@ -1743,12 +1707,6 @@ export default function StockDetail() {
                         <div style={cellLabel}>RSI (14)</div>
                         <div style={cellValue}>
                           <span className="num">{rsiVal.toFixed(1)}</span>
-                          {conditions?.condition_rsi_healthy != null && (
-                            <span style={{ marginLeft: 8, display: 'inline-flex', alignItems: 'center', fontSize: 11, fontWeight: 500, color: C.textMuted }}>
-                              <Dot on={!!conditions.condition_rsi_healthy} />
-                              40–65
-                            </span>
-                          )}
                         </div>
                       </div>
                     )}
@@ -1776,33 +1734,12 @@ export default function StockDetail() {
                         </div>
                       )
                     })()}
-                    {conditions?.condition_volume_contracting != null && (
-                      <div>
-                        <div style={cellLabel}>Vol ↓ pullback</div>
-                        <div style={{ ...cellValue, fontWeight: 500, fontSize: 12, color: C.textMuted }}>
-                          <Dot on={!!conditions.condition_volume_contracting} />
-                          {conditions.condition_volume_contracting ? 'Contracting' : 'No'}
-                        </div>
-                      </div>
-                    )}
                     {/* ── Faded second row (cells 5-8) ─────────────────
                         Top row keeps the eye — Stage, RSI, 50DMA, Vol
                         pullback are the at-a-glance reads. Row 2 fades
                         to 0.45 so the TradingView nudge below feels
                         like a natural "want more? open the chart"
                         rather than a hard sell. */}
-                    {score != null && (
-                      <div style={{ opacity: 0.45 }}>
-                        <div style={cellLabel}>
-                          <Tooltip text={`SwingX requires 5 conditions: Stage 2, positive RS, volume confirmation, above 30W MA, and breadth support. This stock meets ${score} of 4.`}>
-                            SwingX conditions met
-                          </Tooltip>
-                        </div>
-                        <div style={{ ...cellValue, color: Number(score) >= 4 ? C.green : C.text }}>
-                          <span className="num">{score} of 4</span>
-                        </div>
-                      </div>
-                    )}
                     {distPct != null && (
                       <div style={{ opacity: 0.45 }}>
                         <div style={cellLabel}>
@@ -1916,30 +1853,6 @@ export default function StockDetail() {
                 )
               })()}
 
-              {/* Watchlist insight — green callout when the stock the
-                  user is tracking is firing on most criteria today.
-                  Reuses existing state (watching, conditions) — no
-                  new fetch. Self-gates to null otherwise so it never
-                  competes for attention on a low-score row. */}
-              {watching && Number(conditions?.conditions_met ?? 0) >= 4 && (
-                <div
-                  role="status"
-                  style={{
-                    marginTop: 12,
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    background: C.greenBg,
-                    border: `1px solid ${C.green}`,
-                    color: C.green,
-                    fontSize: 13,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  ⭐ This stock is in your watchlist and showing{' '}
-                  <strong>{conditions.conditions_met}/4 conditions</strong> today.
-                </div>
-              )}
-
               {/* Sector health row — one-line participation chip for
                   the stock's sector, tap → Sectors view. Self-gates
                   to null when no sector tag or no sectors row. */}
@@ -1988,31 +1901,6 @@ export default function StockDetail() {
                         narrative above and the criteria list below
                         already say. Nothing renders here now.) */}
 
-                    {/* "Changed today" badge — reads the pipeline-
-                        written reason from the SAME swing_conditions
-                        row the dots above reflect. Single source of
-                        truth: when conditions.date is today the reason
-                        applies; on weekends/holidays the dots show
-                        Friday's data and the reason (if any) matches.
-                        No separate criteria_changes query needed.
-
-                        Reason text is built server-side from a fixed
-                        labels dict ("Strengthening - Added: Above
-                        long-term trend" etc.) — neutral data-class-
-                        ification, never prescriptive, safe to render
-                        directly. */}
-                    {conditions?.criteria_change_reason ? (
-                      <div
-                        style={{
-                          marginTop: 8,
-                          fontSize: 12,
-                          color: C.amber,
-                          lineHeight: 1.5,
-                        }}
-                      >
-                        Changed today: {conditions.criteria_change_reason}
-                      </div>
-                    ) : null}
                   </div>
                 ) : (
                   <p
@@ -2141,8 +2029,8 @@ export default function StockDetail() {
                     symbol={sym}
                     companyName={company?.name}
                     phase={description?.phase}
-                    criteriaScore={description?.criteria_score ?? conditions?.conditions_met}
-                    daysInPhase={description?.days_in_phase}
+                    criteriaScore={null}
+                    daysInPhase={null}
                     sector={company?.sector || description?.sector}
                     sectorBreadth={description?.sector_breadth_pct}
                     narrative={description?.narrative}

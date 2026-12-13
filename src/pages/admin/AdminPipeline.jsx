@@ -212,8 +212,6 @@ export default function AdminPipeline() {
         // Table freshness probes (count + latest date)
         supabase.from('price_data').select('id', { count: 'exact', head: true }),
         supabase.from('price_data').select('date').order('date', { ascending: false }).limit(1).maybeSingle(),
-        supabase.from('swing_conditions').select('id', { count: 'exact', head: true }),
-        supabase.from('swing_conditions').select('date').order('date', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('stock_descriptions').select('id', { count: 'exact', head: true }),
         supabase.from('stock_descriptions').select('trading_date').order('trading_date', { ascending: false }).limit(1).maybeSingle(),
         supabase.from('sectors').select('id', { count: 'exact', head: true }),
@@ -262,10 +260,9 @@ export default function AdminPipeline() {
       }))
 
       // ── Freshness ──
-      const [pdC, pdL, swC, swL, sdC, sdL, scC, scL] = freshRes
+      const [pdC, pdL, sdC, sdL, scC, scL] = freshRes
       setTables([
         { name: 'price_data',         count: pdC?.count ?? 0, latest: pdL?.data?.date         || null },
-        { name: 'swing_conditions',   count: swC?.count ?? 0, latest: swL?.data?.date         || null },
         { name: 'stock_descriptions', count: sdC?.count ?? 0, latest: sdL?.data?.trading_date || null },
         { name: 'sectors',            count: scC?.count ?? 0, latest: scL?.data?.date         || null },
       ])

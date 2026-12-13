@@ -18,108 +18,6 @@ import Icon from '../components/ui/Icon'
 import Tooltip from '../components/ui/Tooltip'
 import { BRAND } from '../brand.js'
 
-// ── SwingXEducationalBanner ───────────────────────────────────────
-// Dismissible top-of-Lab educational banner. localStorage key
-// 'swingx_edu_dismissed' stores the dismissal timestamp; banner
-// reappears once seven days have passed since dismissal so the
-// disclaimer cycles back into view periodically rather than being
-// permanently silenced after one tap on the × button.
-//
-// Copy is product-legal text supplied verbatim — do NOT paraphrase
-// the body text without re-confirming with the operator.
-const SWINGX_EDU_KEY = 'swingx_edu_dismissed'
-const SWINGX_EDU_REAPPEAR_MS = 7 * 24 * 60 * 60 * 1000
-
-function SwingXEducationalBanner() {
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    let show = true
-    try {
-      const raw = localStorage.getItem(SWINGX_EDU_KEY)
-      const ts = Number(raw)
-      if (Number.isFinite(ts) && ts > 0 && Date.now() <= ts + SWINGX_EDU_REAPPEAR_MS) {
-        show = false
-      }
-    } catch { /* private mode — keep showing */ }
-    setVisible(show)
-  }, [])
-
-  if (!visible) return null
-
-  function dismiss() {
-    try { localStorage.setItem(SWINGX_EDU_KEY, String(Date.now())) }
-    catch { /* private mode — banner just stays this session */ }
-    setVisible(false)
-  }
-
-  return (
-    <div
-      role="note"
-      aria-label="SwingX educational notice"
-      style={{
-        margin: '0 16px 12px',
-        padding: '14px 16px 14px 18px',
-        background: '#0F1217',
-        border: '1px solid rgba(251, 191, 36, 0.25)',
-        borderLeft: '3px solid #FBBF24',
-        borderRadius: 6,
-        position: 'relative',
-        color: '#E2E8F0',
-      }}
-    >
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label="Dismiss notice"
-        style={{
-          position: 'absolute',
-          top: 8,
-          right: 8,
-          background: 'transparent',
-          border: 'none',
-          color: '#64748B',
-          fontSize: 18,
-          lineHeight: 1,
-          cursor: 'pointer',
-          padding: '4px 8px',
-        }}
-      >
-        ×
-      </button>
-      <div
-        style={{
-          fontSize: 13,
-          fontWeight: 700,
-          letterSpacing: '0.04em',
-          marginBottom: 8,
-          paddingRight: 24,
-        }}
-      >
-        📚 How to use this data
-      </div>
-      <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.6, color: '#CBD5E1' }}>
-        These stocks meet {BRAND.name} cycle conditions based on historical pattern analysis.
-      </p>
-      <p style={{ margin: '0 0 8px', fontSize: 13, lineHeight: 1.6, color: '#CBD5E1' }}>
-        This is not a buy recommendation.
-      </p>
-      <div style={{ fontSize: 13, lineHeight: 1.7, color: '#CBD5E1' }}>
-        Before acting on any data:
-        <div style={{ marginTop: 2 }}>- Verify on NSE: nseindia.com</div>
-        <div>- Review company fundamentals</div>
-        <div>- Read the latest annual report</div>
-        <div>- Consult a financial adviser</div>
-      </div>
-      <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: 1.6, color: '#CBD5E1' }}>
-        Past conditions do not guarantee future outcomes.
-      </p>
-    </div>
-  )
-}
-
-// ── LabResultsBottomNote ──────────────────────────────────────────
-// Plain text note rendered below the results list. Copy is supplied
-// verbatim — do NOT paraphrase.
 function LabResultsBottomNote() {
   return (
     <div
@@ -145,8 +43,9 @@ function LabResultsBottomNote() {
 // This is the core legal posture: PineX outputs the result of the user's own
 // query against pre-calculated EOD data; it does not suggest stocks.
 //
-// Data: mv_home_stocks (price/RS/volume/obv) merged with swing_conditions
-// (the 5 SwingX condition booleans + conditions_met) for the latest trading day.
+// Data: mv_home_stocks (price/RS/volume/obv) for the latest trading day.
+// (A swing_conditions merge and the SwingX template / positions view
+// were removed in Dec 2026 when the swing score was retired.)
 
 // Optional gates shared by the per-stage screens — all OFF by default so the
 // base list (every Stage-N stock) shows until the user opts into a narrowing
@@ -290,54 +189,6 @@ const TEMPLATES = [
       { id: 'below_tl', name: 'Price below 30W Trend Line', formula: 'Close < MA(30W)', col: null, defaultOn: true, why: 'Price below its average is the baseline of a downtrend.' },
       { id: 'rs_negative', name: 'RS vs Nifty negative', formula: 'Stock return − Nifty return (119D) < 0', col: null, defaultOn: true, why: 'Negative RS shows the stock is lagging the index.' },
       { id: 'tl_falling', name: 'Trend Line falling / breakdown', formula: 'MA(30W) today < MA(30W) 4 weeks ago', col: null, defaultOn: true, why: 'A falling average confirms the longer trend is weakening.' },
-    ],
-  },
-  {
-    // SwingX template — RE-WIRED to match the backend definition. The
-    // four criteria below read directly from swing_conditions (the
-    // table the daily pipeline writes to via calc_swing_conditions.py)
-    // so the Lab list and the Telegram broadcast list are computed
-    // from the same source of truth. The previous template tested its
-    // own client-side volume / RS / sector / OBV gates which produced
-    // a completely different (often non-overlapping) cohort.
-    //
-    // With every gate ON, the result is conditions_met >= 4 — which
-    // is exactly what telegram_broadcast.py _fetch_swingx_today()
-    // filters on.
-    id: 'swingx', name: 'SwingX Template', icon: 'bolt', badge: 'PRO',
-    tagline: 'Matches the backend SwingX list — turn all four ON for the canonical SwingX cohort',
-    criteria: [
-      {
-        id: 'swingx_be_stage2', name: 'Stage 2 — above 30W trend',
-        formula: 'condition_stage2 (close above rising 30W MA)',
-        col: null, defaultOn: true, base: true,
-        why: 'Stage 2 is the baseline of the SwingX definition. This is the locked base of the template — with every other gate off, the result is all Stage 2 stocks per the backend daily pipeline.',
-        notMean: 'Stage 2 alone does not predict the move continues — only that price is above its long-term trend.',
-      },
-      {
-        id: 'swingx_be_near_ma50', name: 'Close within 3% of MA50',
-        formula: 'condition_near_ma50 (|close − MA50| / MA50 < 3%)',
-        col: null, defaultOn: true,
-        why: 'A close hugging the 50-day average is observed near rest-points in an established trend — a "pullback to the line" candidate. This is exactly the backend SwingX condition.',
-        notMean: 'Proximity to MA50 is a positional observation, not a directional forecast. Stocks lacking MA50 data are excluded when this gate is on.',
-      },
-      {
-        id: 'swingx_be_rsi_healthy', name: 'RSI 40-65 (healthy momentum)',
-        formula: 'condition_rsi_healthy (40 ≤ RSI ≤ 65)',
-        col: null, defaultOn: true,
-        why: 'The 40-65 RSI band excludes both oversold and overbought extremes — the backend\'s "healthy momentum" criterion. Matches the daily pipeline\'s scoring exactly.',
-        notMean: 'RSI is a price-derived oscillator. A "healthy" reading is descriptive, not predictive.',
-      },
-      {
-        id: 'swingx_be_volume_contracting', name: 'Volume contracting',
-        formula: 'condition_volume_contracting (3-day avg < 0.75 × 30-day avg)',
-        col: null, defaultOn: true,
-        why: 'A volume contraction during a pullback is observed as quiet — often interpreted as a stable base before the next move. This is the backend\'s exact definition.',
-        notMean: 'Drying volume is a participation observation, not a setup confirmation.',
-      },
-      // No 5th criterion: the backend dropped delivery from the SwingX
-      // score so the maximum conditions_met is 4 (not 5). Turning all
-      // four gates above ON reproduces conditions_met == 4 exactly.
     ],
   },
   {
@@ -531,16 +382,6 @@ const CLIENT_TESTS = {
   // fields. Slope / MA20 / 3D-volume aren't in the feed, so these use
   // documented proxies (stage, ma50, vol_ratio).
   tl_rising: (m) => m.stage === 'Stage 2',
-  // SwingX (backend-matched). Each test reads the boolean that
-  // calc_swing_conditions.py wrote into swing_conditions, merged onto
-  // every mv_home_stocks row by loadUniverse. Stocks without a
-  // swing_conditions row for the latest pipeline date fail every
-  // backend gate (skip-if-unavailable rule), which keeps the screen
-  // honest on pre-pipeline / weekend dev sessions.
-  swingx_be_stage2:             (m) => m._has_swing_row && m._cond_stage2,
-  swingx_be_near_ma50:          (m) => m._has_swing_row && m._cond_near_ma50,
-  swingx_be_rsi_healthy:        (m) => m._has_swing_row && m._cond_rsi_healthy,
-  swingx_be_volume_contracting: (m) => m._has_swing_row && m._cond_volume_contracting,
   // Legacy ids kept as backend-equivalent stubs so saved screens that
   // reference the old SwingX ids (volume_2x / rs_positive / etc.) still
   // resolve to SOMETHING — they fall through to the backend tests when
@@ -752,9 +593,8 @@ function pickTemplateForFilter(filter) {
   if (phase === 'advancing') return 'stage-2'
   if (phase === 'topping')   return 'stage-3'
   if (phase === 'declining') return 'stage-4'
-  // min_criteria_score asks for "stocks meeting >= N of 4 SwingX
-  // criteria" — the SwingX template is the right surface.
-  if (filter?.min_criteria_score != null) return 'swingx'
+  // (min_criteria_score used to route to the SwingX template, retired
+  // Dec 2026 with the swing score. It now falls through.)
   // Fallback: Stage 2 (advancing) is the most common implicit phase.
   return 'stage-2'
 }
@@ -962,7 +802,7 @@ export default function Lab() {
   // SwingX shortlist, so one gate site covers both features in
   // Robin's spec. The modal is dismissible; the page underneath
   // continues to render so the user isn't blocked.
-  const proGateModal = useProGate('lab', 'Pro Screener & SwingX')
+  const proGateModal = useProGate('lab', 'Pro Screener')
   // Below 768 px the result table can't comfortably fit four
   // columns; we drop CMP and % from 30W, leaving Symbol + RS only.
   // The Sort-by strip and active-filter chips switch to horizontal
@@ -977,51 +817,6 @@ export default function Lab() {
     return (saved && saved.filters) ? { ...DEFAULT_FILTERS, ...saved.filters } : DEFAULT_FILTERS
   })
   const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }))
-
-  // ── SwingX active-positions view (BUG 1) ──────────────────────
-  // When ON, the result list is overridden with rows from
-  // swingx_entries (active positions table) instead of the filtered
-  // mv_home_stocks universe. Read-only on swingx_entries — never
-  // writes. Self-hydrates from sessionStorage so the toggle survives
-  // a tab switch alongside the filter state.
-  const [swingxView, setSwingxView] = useState(() => {
-    const saved = readLabSession()
-    return Boolean(saved && saved.swingxView)
-  })
-  const [swingxSymbols, setSwingxSymbols] = useState(null)  // Set | null
-  const [swingxStatus, setSwingxStatus] = useState('idle')   // 'idle' | 'loading' | 'ready' | 'error'
-
-  // Fetch swingx_entries on toggle-on. Cached for the rest of the
-  // session — the active list only changes daily, so refetching on
-  // every toggle would be wasteful and add a network round-trip
-  // between clicks.
-  useEffect(() => {
-    if (!swingxView) return
-    if (swingxStatus === 'ready' || swingxStatus === 'loading') return
-    let cancelled = false
-    setSwingxStatus('loading')
-    ;(async () => {
-      try {
-        const { data, error } = await supabase
-          .from('swingx_entries')
-          .select('symbol, entry_price, entry_substage, warning_level, trading_date')
-          .eq('is_active', true)
-          .order('trading_date', { ascending: false })
-        if (cancelled) return
-        if (error) throw error
-        const rows = data || []
-        const symbols = new Set(rows.map((r) => String(r.symbol || '').toUpperCase()))
-        setSwingxSymbols(symbols)
-        setSwingxStatus('ready')
-      } catch (e) {
-        if (cancelled) return
-        // eslint-disable-next-line no-console
-        console.warn('[Lab] swingx_entries fetch failed:', e?.message || e)
-        setSwingxStatus('error')
-      }
-    })()
-    return () => { cancelled = true }
-  }, [swingxView, swingxStatus])
 
   // ── Save-screen modal (BUG 2) ─────────────────────────────────
   // Single inline modal — name input + Save / Cancel. Opens after
@@ -1168,42 +963,6 @@ export default function Lab() {
           return acc == null || d > acc ? d : acc
         }, null)
 
-        // ── swing_conditions merge ────────────────────────────────────
-        // Pulls the latest-date condition flags per company so the row
-        // render can display the criteria chip line below each result.
-        // Three-page fetch matches the universe pagination strategy and
-        // defeats PostgREST's max-rows cap. We dedupe by company_id
-        // keeping the most recent date in case adjacent days are
-        // returned across pages.
-        //
-        // Failure is silent: if swing_conditions is unreachable (RLS,
-        // 500), rows simply render without the chip line — same UI as
-        // before this addition. No throw, no setUniverse error.
-        try {
-          const [scA, scB, scC] = await Promise.all([
-            supabase.from('swing_conditions').select('company_id,date,condition_stage2,condition_rsi_healthy,condition_delivery_above_avg,condition_volume_contracting,condition_near_ma50').order('date', { ascending: false }).range(0, 999),
-            supabase.from('swing_conditions').select('company_id,date,condition_stage2,condition_rsi_healthy,condition_delivery_above_avg,condition_volume_contracting,condition_near_ma50').order('date', { ascending: false }).range(1000, 1999),
-            supabase.from('swing_conditions').select('company_id,date,condition_stage2,condition_rsi_healthy,condition_delivery_above_avg,condition_volume_contracting,condition_near_ma50').order('date', { ascending: false }).range(2000, 2999),
-          ])
-          const condRows = [...(scA.data ?? []), ...(scB.data ?? []), ...(scC.data ?? [])]
-          const condByCo = new Map()
-          for (const r of condRows) {
-            if (!r?.company_id) continue
-            const prev = condByCo.get(r.company_id)
-            if (!prev || (r.date && r.date > prev.date)) condByCo.set(r.company_id, r)
-          }
-          for (const u of uniq) {
-            const c = condByCo.get(u.id)
-            if (!c) continue
-            u._cond_stage2              = c.condition_stage2 === true
-            u._cond_rsi_healthy         = c.condition_rsi_healthy === true
-            u._cond_delivery_above_avg  = c.condition_delivery_above_avg === true
-            u._cond_volume_contracting  = c.condition_volume_contracting === true
-            u._cond_near_ma50           = c.condition_near_ma50 === true
-            u._has_swing_row            = true
-          }
-        } catch { /* silent — rows render without chips */ }
-
         setUniverse({
           rows: uniq,
           nifty500: toSet(n500), nifty200: toSet(n200), nifty50: toSet(n50),
@@ -1241,29 +1000,10 @@ export default function Lab() {
   const filteredRows = useMemo(() => {
     if (universe.status !== 'ready') return []
 
-    // SwingX view (BUG 1) — when toggled on, ignore the screener
-    // filters and instead show only universe rows whose symbol is in
-    // the active swingx_entries set. Each surviving row gets a
-    // `_swingx_active` flag the row renderer keys off to show the
-    // SwingX badge. Sort still applies so the user can re-order by
-    // RS / volume / etc.
-    let matched
-    if (swingxView) {
-      if (swingxStatus !== 'ready' || !swingxSymbols) {
-        // Still loading the active list. Render empty for now —
-        // the swingx-status note in the header tells the user
-        // what's happening.
-        return []
-      }
-      matched = universe.rows
-        .filter((m) => swingxSymbols.has(String(m.symbol || '').toUpperCase()))
-        .map((m) => ({ ...m, _swingx_active: true }))
-    } else {
-      matched = applyFilters(
-        universe.rows, filters,
-        universe.nifty500, universe.nifty200, universe.nifty50
-      )
-    }
+    const matched = applyFilters(
+      universe.rows, filters,
+      universe.nifty500, universe.nifty200, universe.nifty50
+    )
 
     const opt = SORT_OPTS.find((o) => o.key === sortKey) || SORT_OPTS[0]
     return [...matched].sort((a, b) => {
@@ -1276,7 +1016,7 @@ export default function Lab() {
       const cmp = opt.str ? String(va).localeCompare(String(vb)) : (va - vb)
       return sortDir === 'asc' ? cmp : -cmp
     })
-  }, [universe, filters, sortKey, sortDir, swingxView, swingxStatus, swingxSymbols])
+  }, [universe, filters, sortKey, sortDir])
 
   // Persist Lab state across tab switches / refreshes (BUG 3).
   // sessionStorage clears on browser close so the user doesn't get
@@ -1284,8 +1024,8 @@ export default function Lab() {
   // worth it — filter changes are user-driven, not stream-driven,
   // so we never get more than one write per click.
   useEffect(() => {
-    writeLabSession({ filters, sortKey, sortDir, swingxView })
-  }, [filters, sortKey, sortDir, swingxView])
+    writeLabSession({ filters, sortKey, sortDir })
+  }, [filters, sortKey, sortDir])
 
   const activeChips = useMemo(() => {
     const chips = []
@@ -1327,11 +1067,9 @@ export default function Lab() {
     }
     // Suggest a default name from the most prominent filter so the
     // user doesn't always start from blank.
-    const suggested = swingxView
-      ? 'SwingX positions'
-      : (filters.stage !== 'all'
-          ? `Stage ${filters.stage}${filters.sector !== 'all' ? ` — ${filters.sector}` : ''}`
-          : 'Custom screen')
+    const suggested = filters.stage !== 'all'
+      ? `Stage ${filters.stage}${filters.sector !== 'all' ? ` — ${filters.sector}` : ''}`
+      : 'Custom screen'
     setSaveModal({ open: true, name: suggested, saving: false })
   }
 
@@ -1346,7 +1084,7 @@ export default function Lab() {
     }
     setSaveModal((s) => ({ ...s, saving: true }))
     try {
-      const snapshot = { filters, sortKey, sortDir, swingxView }
+      const snapshot = { filters, sortKey, sortDir }
       const { error } = await supabase
         .from('saved_screens')
         .insert({ user_id: user.id, name, filters: snapshot })
@@ -1384,7 +1122,6 @@ export default function Lab() {
     activeChips, setFilter, clearAll,
     savedMsg, saveCondition,
     filteredRows, sortKey, sortDir, clickSort, navigate,
-    swingxView, setSwingxView, swingxStatus,
   }
 
   return (
@@ -1396,9 +1133,9 @@ export default function Lab() {
           for two weeks from 1 Aug 2026 — remove the route on or after
           15 Aug 2026.
 
-          The underlying swing_conditions data is NOT retired: it still
-          feeds the stock pages, the morning briefs and the Telegram
-          watchlist DMs. Only the branded surface is going. */}
+          The swing_conditions score behind it was retired too, in Dec
+          2026. The route stays because /explore links its templates
+          here (/lab?template=…). */}
       <div
         role="note"
         style={{
@@ -1424,7 +1161,6 @@ export default function Lab() {
           onCancel={handleSaveCancel}
         />
       )}
-      <SwingXEducationalBanner />
       {isDesktop ? (
         // ── Desktop — sticky two-column shell ─────────────────────
         <div style={{
@@ -1582,7 +1318,6 @@ function ResultsBody({
   activeChips, setFilter, clearAll,
   savedMsg, saveCondition,
   filteredRows, sortKey, sortDir, clickSort, navigate,
-  swingxView, setSwingxView, swingxStatus,
 }) {
   // Below 768 px the row collapses to 2 columns (Symbol/Name + RS).
   // Above 768 px (including the desktop sticky pane) all four columns
@@ -1637,33 +1372,6 @@ function ResultsBody({
             </button>
           )}
           <div style={{ marginLeft: 'auto', display: 'inline-flex', gap: 8, alignItems: 'center' }}>
-            {/* BUG 1 — SwingX view toggle.
-                Reads from swingx_entries (active positions table).
-                When ON, the result list is replaced with rows whose
-                symbol is in the active swingx set. Auto-runs on click
-                — no separate "Run" button. */}
-            <button
-              type="button"
-              onClick={() => setSwingxView && setSwingxView(!swingxView)}
-              aria-pressed={!!swingxView}
-              title={swingxView ? 'Showing active SwingX positions. Click to return to filtered universe.' : 'Show active SwingX positions only.'}
-              style={{
-                padding: '6px 12px',
-                border: `1px solid ${swingxView ? '#FBBF24' : C.border}`,
-                background: swingxView ? 'rgba(251, 191, 36, 0.12)' : 'transparent',
-                color: swingxView ? '#FBBF24' : C.textPrimary,
-                fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                borderRadius: 4,
-                display: 'inline-flex', alignItems: 'center', gap: 4,
-              }}>
-              ⚡ SwingX
-              {swingxView && swingxStatus === 'loading' && (
-                <span style={{ fontSize: 11, fontWeight: 400, marginLeft: 4 }}>loading…</span>
-              )}
-              {swingxView && swingxStatus === 'error' && (
-                <span style={{ fontSize: 11, fontWeight: 400, marginLeft: 4, color: C.red }}>err</span>
-              )}
-            </button>
             <button type="button" onClick={saveCondition}
               style={{
                 padding: '6px 12px',
@@ -1787,35 +1495,11 @@ function ResultsBody({
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   {m.symbol}
-                  {m._swingx_active && (
-                    <span
-                      title="Active SwingX position"
-                      style={{
-                        fontSize: 9,
-                        fontWeight: 700,
-                        letterSpacing: '0.04em',
-                        textTransform: 'uppercase',
-                        color: '#FBBF24',
-                        background: 'rgba(251, 191, 36, 0.12)',
-                        border: '1px solid rgba(251, 191, 36, 0.35)',
-                        padding: '1px 5px',
-                        borderRadius: 3,
-                      }}
-                    >
-                      ⚡ SwingX
-                    </span>
-                  )}
                 </div>
                 <div style={{ fontSize: 10, color: C.textMuted,
                   overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {m.name || m.sector}
                 </div>
-                {m.swingx_days != null && (
-                  <div style={{ fontSize: 9, color: C.textFaint, marginTop: 1,
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    ⏱ SwingX {m.swingx_days}d
-                  </div>
-                )}
               </div>
               {!isNarrow && (
                 <span style={{ textAlign: 'right', fontSize: 12, fontWeight: 700, color: C.text, fontVariantNumeric: 'tabular-nums' }}>
@@ -1832,36 +1516,6 @@ function ResultsBody({
                 color: m.rs_vs_nifty == null ? C.textMuted : m.rs_vs_nifty > 0 ? C.green : C.red }}>
                 {m.rs_vs_nifty == null ? '—' : (m.rs_vs_nifty > 0 ? '+' : '') + Number(m.rs_vs_nifty).toFixed(0)}
               </span>
-              {/* Criteria chip line — built from swing_conditions booleans
-                  merged onto each universe row in the load effect. Shows
-                  ONLY the true conditions, plain comma-separated text per
-                  spec. gridColumn: 1 / -1 spans the full row width so the
-                  existing grid layout above is untouched. */}
-              {(() => {
-                if (!m._has_swing_row) return null
-                const chips = []
-                if (m._cond_stage2)             chips.push('Above trend')
-                if (m._cond_rsi_healthy)        chips.push('Momentum healthy')
-                if (m._cond_delivery_above_avg) chips.push('Delivery confirmed')
-                if (m._cond_volume_contracting) chips.push('Volume aligned')
-                if (m._cond_near_ma50)          chips.push('Near support')
-                if (chips.length === 0) return null
-                return (
-                  <div
-                    style={{
-                      gridColumn: '1 / -1',
-                      fontSize: 11,
-                      color: C.textMuted,
-                      marginTop: 2,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {chips.join(' · ')}
-                  </div>
-                )
-              })()}
             </div>
           )
         })}

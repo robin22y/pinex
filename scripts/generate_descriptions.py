@@ -1,10 +1,10 @@
 """
 generate_descriptions.py
 Daily Gemini-powered generator of plain-English cycle descriptions
-for every symbol with swing_conditions on the latest trading date.
+for every symbol with a price_data row on the latest trading date.
 
-For each stock we build a small context (phase, criteria score, days in
-phase, sector + sector breadth, what changed today) and ask Gemini 2.5
+For each stock we build a small context (phase, sector + sector
+breadth) and ask Gemini 2.5
 Flash Lite to return a strict JSON object with:
     narrative
     malayalam_line
@@ -21,17 +21,21 @@ Flags:
   --test            Process only 10 stocks; print output, no DB writes.
   --symbol SYMBOL   Single-stock dry run (no DB write). Implies test-style output.
   --full            Force regenerate descriptions for EVERY stock with a
-                    swing_conditions row today, ignoring the
-                    "criteria-changed-since-last-description" filter.
+                    price_data row today, ignoring the
+                    "phase-changed-since-last-description" filter.
                     Auto-enabled on Sundays (weekly refresh) so stale
-                    descriptions for stocks whose criteria sat still all
+                    descriptions for stocks whose phase sat still all
                     week still get a fresh narrative.
 
 Default (delta-only) behaviour:
-  Compare today's conditions_met to the criteria_score on each stock's
-  most recent stock_descriptions row. Regenerate ONLY when:
+  Compare today's phase (weinstein_substage, else stage) to the phase on
+  each stock's most recent stock_descriptions row. Regenerate ONLY when:
     - no description has ever been written, OR
-    - today's score differs from the last description's score
+    - today's phase differs from the last description's phase
+
+  (Until Dec 2026 this keyed off swing_conditions.conditions_met. The
+  swing score was retired; criteria_score / criteria_gained / _lost /
+  days_in_phase are now written as NULL.)
   Saves ~85% of Gemini calls on a normal weekday.
 
 Conventions mirrored from existing scripts:
@@ -95,11 +99,9 @@ GEMINI_URL = (
 )
 
 DESCRIPTIONS_TABLE = "stock_descriptions"
-SWING_TABLE = "swing_conditions"
 PRICE_TABLE = "price_data"
 COMPANIES_TABLE = "companies"
 SECTORS_TABLE = "sectors"
-CRITERIA_CHANGES_TABLE = "criteria_changes"
 
 BATCH_SIZE = 50
 BATCH_SLEEP_SEC = 1
@@ -155,7 +157,7 @@ def _today_iso() -> str:
 
 
 def _latest_trading_date() -> str:
-    """Latest date present in swing_conditions, falling back to today.
+    """Latest date present in price_data, falling back to today.
 
     NOTE: column name on the live table is `date`, not `trading_date`.
     The variable name `trading_date` is kept throughout this script as
@@ -164,7 +166,7 @@ def _latest_trading_date() -> str:
     """
     try:
         res = (
-            supabase.table(SWING_TABLE)
+            supabase.table(PRICE_TABLE)
             .select("date")
             .order("date", desc=True)
             .limit(1)
@@ -218,23 +220,14 @@ def _paginated_select(
     return rows
 
 
-def fetch_swing_rows(trading_date: str) -> list[dict[str, Any]]:
-    # swing_conditions stores company_id + date (no symbol column).
-    # Embed companies(symbol) via PostgREST foreign-table syntax so we
-    # can lift the symbol onto each row — matches the pattern used in
-    # calc_swing_conditions._paginated_fetch_for_date.
+def fetch_base_rows(trading_date: str) -> list[dict[str, Any]]:
+    """Every price_data row for the trading date, with the symbol lifted
+    off the embedded companies relation onto row["symbol"]."""
     rows = _paginated_select(
-        SWING_TABLE,
-        "company_id,conditions_met,stage2_new_this_week,date,"
-        "condition_stage2,condition_delivery_above_avg,condition_near_ma50,"
-        "condition_rsi_healthy,condition_volume_contracting,"
-        "companies(symbol)",
+        PRICE_TABLE,
+        "company_id,stage,weinstein_substage,date,companies(symbol)",
         eq={"date": trading_date},
     )
-    # Flatten companies.symbol → row.symbol so downstream code (which
-    # does swing_row.get("symbol")) doesn't need to know about the join.
-    # PostgREST returns the embedded relation as either a dict (one-to-one)
-    # or a one-element list depending on schema; handle both.
     for r in rows:
         co = r.get("companies")
         if isinstance(co, dict):
@@ -267,7 +260,7 @@ def fetch_companies_map(symbols: list[str]) -> dict[str, dict[str, Any]]:
 def _resolve_company_ids(symbols: list[str]) -> dict[str, str]:
     """Resolve {symbol → company_id} via the companies table.
 
-    Mirrors calc_swing_conditions._get_company_ids_by_symbol post the
+    Mirrors the old calc_swing_conditions._get_company_ids_by_symbol post the
     company_id schema fix — but scoped to a caller-supplied symbol
     list (cheaper than scanning all 2125 rows). Used by callers that
     need to query tables keyed on company_id (price_data,
@@ -365,144 +358,8 @@ def fetch_sector_breadth_map(trading_date: str) -> dict[str, float]:
     return out
 
 
-def fetch_criteria_changes_map(
-    symbols: list[str], trading_date: str
-) -> dict[str, dict[str, Any]]:
-    """Optional table — if it doesn't exist, return empty mapping silently.
-
-    Expected shape per row: {symbol, trading_date, gained: [str], lost: [str]}.
-    We derive days_in_phase as days since the *most recent* change before today.
-    """
-    out: dict[str, dict[str, Any]] = {}
-    try:
-        # probe existence cheaply
-        supabase.table(CRITERIA_CHANGES_TABLE).select("symbol").limit(1).execute()
-    except Exception:
-        return out  # table absent
-
-    # Pull last ~60 days of changes for the symbols, then bucket by symbol.
-    chunk = 200
-    for i in range(0, len(symbols), chunk):
-        sub = symbols[i : i + chunk]
-        rows = _paginated_select(
-            CRITERIA_CHANGES_TABLE,
-            "symbol,trading_date,gained,lost",
-            in_filter=("symbol", sub),
-        )
-        for r in rows:
-            sym = str(r.get("symbol") or "").strip().upper()
-            if not sym:
-                continue
-            bucket = out.setdefault(sym, {"history": []})
-            bucket["history"].append(r)
-
-    today_dt = datetime.fromisoformat(trading_date).date()
-    for sym, info in out.items():
-        history = sorted(
-            info.get("history", []),
-            key=lambda r: str(r.get("trading_date") or ""),
-            reverse=True,
-        )
-        gained_today: list[str] = []
-        lost_today: list[str] = []
-        score_changed_today = False
-        days_since_change: int | None = None
-        for r in history:
-            td = str(r.get("trading_date") or "")[:10]
-            if not td:
-                continue
-            if td == trading_date:
-                gained_today = list(r.get("gained") or [])
-                lost_today = list(r.get("lost") or [])
-                if gained_today or lost_today:
-                    score_changed_today = True
-            else:
-                try:
-                    prev_dt = datetime.fromisoformat(td).date()
-                    days_since_change = (today_dt - prev_dt).days
-                except ValueError:
-                    continue
-                break
-        info["gained_today"] = gained_today
-        info["lost_today"] = lost_today
-        info["score_changed_today"] = score_changed_today
-        info["days_since_change"] = days_since_change
-    return out
-
-
 # ---------------------------------------------------------------------------
-# Helpers: days_in_phase fallback
-# ---------------------------------------------------------------------------
-
-
-def _days_in_phase_fallback(
-    symbol: str,
-    current_score: int,
-    trading_date: str,
-) -> int | None:
-    """If criteria_changes is unavailable, look back at swing_conditions and
-    find the most recent date where conditions_met != current_score.
-    Returns days since that date, or None.
-
-    swing_conditions has no `symbol` column — it's keyed by `company_id`.
-    Resolve symbol → company_id via a one-off companies query, then walk
-    the per-company history by `date`. One extra round-trip per fallback
-    call; acceptable on a fallback path that only fires when
-    criteria_changes is missing.
-    """
-    try:
-        co_res = (
-            supabase.table("companies")
-            .select("id")
-            .eq("symbol", symbol)
-            .limit(1)
-            .execute()
-        )
-        co_rows = getattr(co_res, "data", None) or []
-        if not co_rows:
-            return None
-        company_id = co_rows[0].get("id")
-        if not company_id:
-            return None
-        res = (
-            supabase.table(SWING_TABLE)
-            .select("date,conditions_met")
-            .eq("company_id", company_id)
-            .order("date", desc=True)
-            .limit(60)
-            .execute()
-        )
-        rows = getattr(res, "data", None) or []
-    except Exception:
-        return None
-    if not rows:
-        return None
-
-    last_change_date: str | None = None
-    for row in rows:
-        td = str(row.get("date") or "")[:10]
-        score = row.get("conditions_met")
-        if not td or score is None:
-            continue
-        try:
-            score_i = int(score)
-        except (TypeError, ValueError):
-            continue
-        if score_i != current_score:
-            last_change_date = td
-            break
-    if not last_change_date:
-        return None
-    try:
-        today_dt = datetime.fromisoformat(trading_date).date()
-        prev_dt = datetime.fromisoformat(last_change_date).date()
-        return max(0, (today_dt - prev_dt).days)
-    except ValueError:
-        return None
-
-
-# ---------------------------------------------------------------------------
-# Gemini call
+# Gemini
 # ---------------------------------------------------------------------------
 
 
@@ -550,12 +407,7 @@ def _build_user_prompt(ctx: dict[str, Any]) -> str:
         f"Stock: {ctx['symbol']}\n"
         f"Sector: {ctx['sector']}\n"
         f"Current phase: {ctx['phase_label']}\n"
-        f"Criteria met: {ctx['criteria_score']} out of 4\n"
-        f"Days in this phase: {ctx['days_in_phase']}\n"
-        f"{breadth_line}\n"
-        f"Score changed today: {ctx['score_changed_today']}\n"
-        f"Criteria gained today: {ctx['criteria_gained']}\n"
-        f"Criteria lost today: {ctx['criteria_lost']}\n\n"
+        f"{breadth_line}\n\n"
         "Generate a JSON response with these exact keys:\n\n"
         "narrative: 2-3 sentences describing where this stock is in its "
         "cycle. Start with \"Yes.\" or \"Right now\" for advancing. Use plain "
@@ -569,14 +421,13 @@ def _build_user_prompt(ctx: dict[str, Any]) -> str:
         "whats_happening: Describe what is happening with this stock right "
         "now in its cycle. 2-3 sentences. Plain English. No prices. No "
         "numbers in the prose. Treat the reader as a curious friend.\n\n"
-        "why_this_phase: Explain WHY this stock is in this phase — what the "
-        "criteria are actually showing. Simple language. Reference the "
-        "criteria-met count and the day-count in this phase as plain words, "
-        "never as numeric values in the prose. No buy/sell language.\n\n"
-        "what_changes: What would need to change in the data for this stock "
-        "to move into a different phase? Be specific about CRITERIA — never "
-        "about prices, targets, stoplosses or support/resistance levels. "
-        "Frame it as 'if X criterion turns / fails, the phase tilts toward Y'.\n\n"
+        "why_this_phase: Explain WHY this stock is in this phase in terms of "
+        "its long-term trend (the 30-week moving average and its slope). "
+        "Simple language. No numbers in the prose. No buy/sell language.\n\n"
+        "what_changes: What would need to change in the trend for this stock "
+        "to move into a different phase? Talk about the trend and its average "
+        "— never about prices, targets, stoplosses or support/resistance "
+        "levels. Frame it as 'if the trend X, the phase tilts toward Y'.\n\n"
         + broader_instruction +
         "Return ONLY valid JSON. No markdown. No explanation. No preamble. "
         "Just the JSON object."
@@ -676,71 +527,40 @@ REQUIRED_KEYS = (
     "broader_cycle",
 )
 
-# Map swing_conditions boolean columns → human criteria labels.
-_CRITERION_LABEL = {
-    "condition_stage2": "Stage 2 trend",
-    "condition_delivery_above_avg": "Delivery above average",
-    "condition_near_ma50": "Near 50-day MA",
-    "condition_rsi_healthy": "Healthy RSI",
-    "condition_volume_contracting": "Contracting volume",
-}
-
-
 def _build_context(
-    swing_row: dict[str, Any],
+    base_row: dict[str, Any],
     company: dict[str, Any] | None,
     price_row: dict[str, Any] | None,
     sector_breadth: dict[str, float],
-    changes_info: dict[str, Any] | None,
-    trading_date: str,
 ) -> dict[str, Any]:
-    symbol = str(swing_row.get("symbol") or "").strip().upper()
-    criteria_score = int(swing_row.get("conditions_met") or 0)
+    symbol = str(base_row.get("symbol") or "").strip().upper()
 
-    stage = None
-    if price_row:
-        stage = price_row.get("weinstein_substage") or price_row.get("stage")
+    stage = _row_phase(price_row) or _row_phase(base_row)
     phase_label = _phase_label(stage)
 
     sector = (company or {}).get("sector") or "Unknown"
     # sector_breadth_known distinguishes "sector is in the map with
     # value 0.0" (real signal — write "0% of stocks above trend")
-    # from "sector isn't in the map at all" (data unavailable — the
-    # sectors table hasn't aggregated this sector yet, e.g. Oil &
-    # Gas before today's calc_swing_conditions fix lands). The
+    # from "sector isn't in the map at all" (data unavailable). The
     # Gemini prompt branches on this flag so we never invent a
     # "none participating" claim from a silent dict miss.
     sector_breadth_known = sector in sector_breadth
     breadth_pct = float(sector_breadth.get(sector, 0.0))
 
-    if changes_info:
-        gained = list(changes_info.get("gained_today") or [])
-        lost = list(changes_info.get("lost_today") or [])
-        score_changed_today = bool(changes_info.get("score_changed_today"))
-        days_in_phase = changes_info.get("days_since_change")
-    else:
-        gained, lost = [], []
-        score_changed_today = False
-        days_in_phase = None
-
-    if days_in_phase is None:
-        days_in_phase = _days_in_phase_fallback(symbol, criteria_score, trading_date)
-    if days_in_phase is None:
-        days_in_phase = 0
-
     return {
         "symbol": symbol,
         "phase": stage or "",
         "phase_label": phase_label,
-        "criteria_score": criteria_score,
-        "days_in_phase": int(days_in_phase),
         "sector": sector,
         "sector_breadth_pct": breadth_pct,
         "sector_breadth_known": sector_breadth_known,
-        "score_changed_today": score_changed_today,
-        "criteria_gained": gained,
-        "criteria_lost": lost,
     }
+
+
+def _row_phase(row: dict[str, Any] | None) -> str | None:
+    if not row:
+        return None
+    return row.get("weinstein_substage") or row.get("stage") or None
 
 
 def _normalize_result(parsed: dict[str, Any]) -> dict[str, Any] | None:
@@ -769,13 +589,15 @@ def upsert_description(
         "trading_date": trading_date,
         "phase": ctx["phase"],
         "phase_label": ctx["phase_label"],
-        "criteria_score": ctx["criteria_score"],
-        "days_in_phase": ctx["days_in_phase"],
+        # Swing-score fields, retired Dec 2026. Written as NULL so a
+        # re-described stock doesn't keep showing a months-old score.
+        "criteria_score": None,
+        "days_in_phase": None,
         "sector": ctx["sector"],
         "sector_breadth_pct": ctx["sector_breadth_pct"],
-        "score_changed_today": ctx["score_changed_today"],
-        "criteria_gained": ctx["criteria_gained"],
-        "criteria_lost": ctx["criteria_lost"],
+        "score_changed_today": None,
+        "criteria_gained": None,
+        "criteria_lost": None,
         "narrative": result["narrative"],
         "malayalam_line": result["malayalam_line"],
         # Four cycle-narrative columns — each maps to one accordion
@@ -824,7 +646,7 @@ def parse_args() -> argparse.Namespace:
         "--full",
         action="store_true",
         help=(
-            "Regenerate descriptions for EVERY stock with a swing_conditions "
+            "Regenerate descriptions for EVERY stock with a price_data "
             "row today (no delta filtering). Auto-enabled on Sundays."
         ),
     )
@@ -846,10 +668,10 @@ def _is_sunday_ist() -> bool:
 def fetch_latest_descriptions_map(symbols: list[str]) -> dict[str, dict[str, Any]]:
     """Return {symbol: latest_stock_descriptions_row} for the symbols we're
     about to process. Used by the delta filter to skip stocks whose
-    criteria_score hasn't moved since the last description we wrote.
+    phase hasn't moved since the last description we wrote.
 
     One row per symbol — the most recent by trading_date. Implemented as
-    a single bulk read of (symbol, trading_date, criteria_score) for all
+    a single bulk read of (symbol, trading_date, phase) for all
     requested symbols, then in-Python deduped to keep the newest per
     symbol. PostgREST has no DISTINCT ON, so we do the reduction here.
     """
@@ -861,7 +683,7 @@ def fetch_latest_descriptions_map(symbols: list[str]) -> dict[str, dict[str, Any
         sub = symbols[i : i + chunk]
         rows = _paginated_select(
             DESCRIPTIONS_TABLE,
-            "symbol,trading_date,criteria_score",
+            "symbol,trading_date,phase",
             in_filter=("symbol", sub),
         )
         for r in rows:
@@ -876,7 +698,7 @@ def fetch_latest_descriptions_map(symbols: list[str]) -> dict[str, dict[str, Any
 
 
 def _needs_regeneration(
-    swing_row: dict[str, Any],
+    base_row: dict[str, Any],
     latest_desc: dict[str, Any] | None,
     today: str,
 ) -> bool:
@@ -885,21 +707,16 @@ def _needs_regeneration(
     Regenerate when:
       - we've never described this stock before, OR
       - the most recent description is older than today AND today's
-        conditions_met differs from the description's criteria_score
+        phase differs from the description's phase
       - the most recent description is from today already → still skip
-        (we don't double-pay for the same day's score)
     """
     if not latest_desc:
         return True
-    # Already described today — skip regardless of score (idempotent re-runs).
     if str(latest_desc.get("trading_date") or "") == today:
         return False
-    try:
-        prev_score = int(latest_desc.get("criteria_score"))
-        today_score = int(swing_row.get("conditions_met") or 0)
-    except (TypeError, ValueError):
-        return True  # bad data → safest to regenerate
-    return prev_score != today_score
+    prev_phase = str(latest_desc.get("phase") or "")
+    today_phase = str(_row_phase(base_row) or "")
+    return prev_phase != today_phase
 
 
 def main() -> int:
@@ -927,9 +744,9 @@ def main() -> int:
     trading_date = _latest_trading_date()
     print(f"generate_descriptions — trading_date={trading_date} model={GEMINI_MODEL}")
 
-    swing_rows = fetch_swing_rows(trading_date)
-    if not swing_rows:
-        print("No swing_conditions rows for the latest trading_date — nothing to do.")
+    base_rows = fetch_base_rows(trading_date)
+    if not base_rows:
+        print("No price_data rows for the latest trading_date — nothing to do.")
         log_event(
             "generate_descriptions",
             {
@@ -939,7 +756,7 @@ def main() -> int:
                 "errors": 0,
                 "total_tokens": 0,
                 "est_cost_inr": 0.0,
-                "note": "no_swing_rows",
+                "note": "no_price_rows",
             },
         )
         return 0
@@ -947,17 +764,17 @@ def main() -> int:
     # Symbol filter for --symbol mode.
     if args.symbol:
         wanted = args.symbol.strip().upper()
-        swing_rows = [r for r in swing_rows if str(r.get("symbol") or "").upper() == wanted]
-        if not swing_rows:
-            print(f"--symbol {wanted}: not present in swing_conditions for {trading_date}.")
+        base_rows = [r for r in base_rows if str(r.get("symbol") or "").upper() == wanted]
+        if not base_rows:
+            print(f"--symbol {wanted}: not present in price_data for {trading_date}.")
             return 1
 
     if args.test and not args.symbol:
-        swing_rows = swing_rows[:10]
+        base_rows = base_rows[:10]
 
     # ── Delta filter ─────────────────────────────────────────────
-    # Default: only regenerate stocks where today's conditions_met
-    # differs from the criteria_score on their most recent
+    # Default: only regenerate stocks where today's phase
+    # differs from the phase on their most recent
     # stock_descriptions row (or where no description exists yet).
     # --full overrides. --test and --symbol bypass the filter so
     # debugging always runs the full Gemini path.
@@ -968,29 +785,29 @@ def main() -> int:
             f"{'--full flag set' if args.full else 'Sunday weekly refresh'}"
         )
 
-    candidate_symbols = [str(r.get("symbol") or "").strip().upper() for r in swing_rows]
+    candidate_symbols = [str(r.get("symbol") or "").strip().upper() for r in base_rows]
     candidate_symbols = [s for s in candidate_symbols if s]
 
     if not full_mode and not args.test and not args.symbol:
         latest_desc = fetch_latest_descriptions_map(candidate_symbols)
-        before = len(swing_rows)
-        swing_rows = [
-            r for r in swing_rows
+        before = len(base_rows)
+        base_rows = [
+            r for r in base_rows
             if _needs_regeneration(
                 r, latest_desc.get(str(r.get("symbol") or "").upper()), trading_date,
             )
         ]
-        after = len(swing_rows)
+        after = len(base_rows)
         print(
             f"[delta-mode] regenerating {after} of {before} stocks "
             f"(skipped {before - after} unchanged since last description)"
         )
 
-    symbols = [str(r.get("symbol") or "").strip().upper() for r in swing_rows]
+    symbols = [str(r.get("symbol") or "").strip().upper() for r in base_rows]
     symbols = [s for s in symbols if s]
 
     if not symbols:
-        print("Nothing to regenerate today — all swing rows match prior descriptions.")
+        print("Nothing to regenerate today — all phases match prior descriptions.")
         log_event(
             "generate_descriptions",
             {
@@ -1011,7 +828,6 @@ def main() -> int:
     companies = fetch_companies_map(symbols)
     prices = fetch_latest_price_map(symbols)
     sector_breadth = fetch_sector_breadth_map(trading_date)
-    changes_map = fetch_criteria_changes_map(symbols, trading_date)
 
     generated = 0
     skipped = 0
@@ -1021,19 +837,17 @@ def main() -> int:
 
     dry_run = bool(args.test or args.symbol)
 
-    for index, swing_row in enumerate(swing_rows, 1):
-        symbol = str(swing_row.get("symbol") or "").strip().upper()
+    for index, base_row in enumerate(base_rows, 1):
+        symbol = str(base_row.get("symbol") or "").strip().upper()
         if not symbol:
             skipped += 1
             continue
 
         ctx = _build_context(
-            swing_row=swing_row,
+            base_row=base_row,
             company=companies.get(symbol),
             price_row=prices.get(symbol),
             sector_breadth=sector_breadth,
-            changes_info=changes_map.get(symbol),
-            trading_date=trading_date,
         )
 
         parsed, in_tok, out_tok = call_gemini(ctx)
@@ -1065,17 +879,17 @@ def main() -> int:
 
         if not parsed:
             errors += 1
-            print(f"[{index}/{len(swing_rows)}] {symbol} — call failed")
+            print(f"[{index}/{len(base_rows)}] {symbol} — call failed")
             continue
 
         result = _normalize_result(parsed)
         if not result:
             errors += 1
-            print(f"[{index}/{len(swing_rows)}] {symbol} — missing required keys")
+            print(f"[{index}/{len(base_rows)}] {symbol} — missing required keys")
             continue
 
         if dry_run:
-            print(f"\n[{index}/{len(swing_rows)}] {symbol} ({ctx['phase_label']})")
+            print(f"\n[{index}/{len(base_rows)}] {symbol} ({ctx['phase_label']})")
             print(json.dumps({"context": ctx, "result": result}, indent=2, ensure_ascii=False))
             generated += 1
         else:
@@ -1084,14 +898,14 @@ def main() -> int:
                 generated += 1
                 if index % 25 == 0:
                     print(
-                        f"  [{index}/{len(swing_rows)}] generated={generated} "
+                        f"  [{index}/{len(base_rows)}] generated={generated} "
                         f"errors={errors} tokens={total_in_tokens + total_out_tokens}"
                     )
             else:
                 errors += 1
 
         # Batch sleep between groups of BATCH_SIZE.
-        if index % BATCH_SIZE == 0 and index < len(swing_rows):
+        if index % BATCH_SIZE == 0 and index < len(base_rows):
             time.sleep(BATCH_SLEEP_SEC)
 
     total_tokens = total_in_tokens + total_out_tokens

@@ -33,14 +33,12 @@ env:
   # static job can reach it without repeating the secret per step.
   TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
   GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-  SHEETS_SPREADSHEET_ID: ${{ secrets.SHEETS_SPREADSHEET_ID }}
-  SHEETS_SERVICE_ACCOUNT: scripts/service_account.json
 
 # ── Why this is split into jobs instead of one long job ──────────────
 # The old single-job version had timeout-minutes: 90 at the job level,
 # but the sum of its own per-step timeouts was ~214 minutes worst case.
 # Any day where a few slow steps (bhav fetch, delivery signals, swing
-# conditions) ran near their own limits, the JOB timeout killed the
+# conditions — both since retired) ran near their own limits, the JOB timeout killed the
 # whole run mid-pipeline — including steps that hadn't even started
 # yet — which is why runs were showing up as "cancelled" at exactly
 # 1h30m. Splitting into sequential jobs (chained with `needs:`) gives
@@ -49,10 +47,7 @@ env:
 # calculation needs, and vice versa.
 #
 # `needs:` also reproduces the original fail-fast behavior: if `signals`
-# fails (e.g. calc_swing_conditions' health gate rejects a partial
-# pipeline), the downstream `content`/`broadcast`/`engagement` jobs are
-# skipped automatically, same as when a required step failed mid-job
-# before.
+# fails, the downstream `content`/`static` jobs are skipped automatically.
 
 jobs:
   # ── Phase 1: Data ingestion ─────────────────────────────────────────
@@ -131,11 +126,7 @@ jobs:
           fi
 
   # ── Phase 2: Signal calculations ────────────────────────────────────
-  # ORDER MATTERS: calc_market_internals.py MUST run before
-  # calc_delivery_signals.py because SwingX reads today's breadth
-  # (above_ma30w_pct / above_ma150_pct) from market_internals to
-  # evaluate the market-health condition. If breadth is stale,
-  # SwingX entries oscillate around the 35% threshold and churn.
+  # ── Phase 2: Signal calculations ────────────────────────────────────
   signals:
     needs: ingest
     runs-on: ubuntu-latest
@@ -177,30 +168,15 @@ jobs:
       # (--update flag) but is no longer part of the daily workflow.
       # No separate step 4b needed.
 
-      # The swing step's own internal health gate (MIN_EXPECTED_PROCESSED
-      # = 1000) now exits non-zero on a partial pipeline run, and we
-      # propagate that exit (continue-on-error: false). Set timeout
-      # generously so a legitimately slow run isn't killed first.
-      # Increased to 30 min (1800s) to allow full processing of ~2100 companies
-      # with chunked upserts. Script handles SIGTERM gracefully to save partial progress.
-      #- name: "(5b/7) calc_swing_conditions.py — per-stock criteria score (feeds morning briefs)"
-      #  continue-on-error: false
-      #  timeout-minutes: 35
-      #  run: |
-          #timeout -k 30 1800 python scripts/calc_swing_conditions.py
+      # Retired Dec 2026: calc_swing_conditions.py (the SwingX criteria
+      # score) and calc_delivery_signals.py (swingx_entries) no longer run.
+      # The swing_conditions / swingx_entries tables are left in place but
+      # nothing reads or writes them.
 
-      # External verification — re-read swing_conditions for today's
-      # date and confirm we wrote enough rows. Belt to the script's
-      # internal MIN_EXPECTED_PROCESSED braces. Catches the cases
-      # where the script writes nothing because of a crash before
-      # the gate check (e.g. an unhandled exception in the upsert
-      # loop on row 5). Exit 1 here fails the job visibly.
       # (5b breadth) per-date advances/declines + cumulative A-D line
-      # for the Pulse page's 90-day participation chart. Runs after
-      # calc_swing_conditions so its own failure can't block SwingX,
-      # and runs on the same trading day's data calc_market_internals
-      # already populated. Failure is non-fatal — the chart simply
-      # shows a stale series until the next successful run.
+      # for the Pulse page's 90-day participation chart. Failure is
+      # non-fatal — the chart simply shows a stale series until the
+      # next successful run.
       - name: "(5b breadth) calc_market_breadth.py — 90-day A/D + cumulative"
         continue-on-error: true
         run: |
@@ -208,20 +184,16 @@ jobs:
             echo "::warning::calc_market_breadth.py failed or exceeded 5-minute timeout."
           fi
 
-      # Admin-only diff of the canonical SwingX cohort vs the previous
-      # trading day. Writes a usage_events row (always) + sends a
-      # Telegram DM to TELEGRAM_ADMIN_CHAT_ID (when that env var is set
-      # — keep it OUT of the public TELEGRAM_CHANNEL_ID). Used for
-      # daily quality checks ("AMBER was in yesterday's list, why
-      # not today?"). Stock NAMES never go to the public channel.
-      - name: "(5c/7) audit_swingx_changes.py — admin entries/exits diff"
+      # Per-sector Stage 2 breadth, one dated row per sector. This used to
+      # be a side effect of calc_swing_conditions.py; split out when the
+      # swing score was retired so the Sector Pulse / Sectors view stay fresh.
+      - name: "(5c) calc_sector_breadth.py — per-sector Stage 2 % for today"
         continue-on-error: true
-        env:
-          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
         run: |
-          if ! timeout -k 30 120 python scripts/audit_swingx_changes.py; then
-            echo "::warning::audit_swingx_changes.py failed or exceeded 2-minute timeout."
+          if ! timeout -k 30 300 python scripts/calc_sector_breadth.py; then
+            echo "::warning::calc_sector_breadth.py failed or exceeded 5-minute timeout."
           fi
+
 
   # ── Phase 3: Content generation ─────────────────────────────────────
   content:
@@ -512,39 +484,33 @@ jobs:
         timeout-minutes: 10
         run: timeout -k 30 540 bash -c 'python -m pip install --upgrade pip && pip install -r scripts/requirements.txt'
 
-      - name: "Write Google service account key"
-        continue-on-error: true
-        run: |
-          if [ -n "${{ secrets.SHEETS_SERVICE_ACCOUNT_JSON }}" ]; then
-            echo "${{ secrets.SHEETS_SERVICE_ACCOUNT_JSON }}" | base64 -d > scripts/service_account.json
-          else
-            echo "SHEETS_SERVICE_ACCOUNT_JSON not set, skipping"
-          fi
-
-      - name: "sheets_signal_tracker.py — SwingX export to Google Sheets"
-        continue-on-error: true
-        run: |
-          if ! timeout -k 30 300 python scripts/sheets_signal_tracker.py; then
-            echo "::warning::sheets_signal_tracker.py failed or exceeded 5-minute timeout."
-          fi
-
       - name: "telegram_broadcast.py — daily market summary"
         continue-on-error: false
         timeout-minutes: 5
         run: |
           timeout -k 30 240 python scripts/telegram_broadcast.py daily || {
-            echo "::error::telegram_broadcast.py failed — check swing_conditions data"
+            echo "::error::telegram_broadcast.py failed — check market_internals freshness"
             exit 1
           }
 
-  # ── Phase 5: Per-user Morning Brief + Telegram DMs + engagement ─────
-  # Order matters: brief generator must run BEFORE the DM sender so
-  # today's morning_briefs rows exist when the DM script reads them.
+  # ── Phase 5: Per-user Morning Brief + engagement ────────────────────
   # calc_streaks runs LAST — depends on last_active_at being written by
   # user activity during the day, so every interactive read above
-  # (morning briefs, Telegram DMs, screener refresh) needs to fire first.
+  # (morning briefs, screener refresh) needs to fire first.
+  #
+  # Retired Dec 2026 with the swing score: check_classifications.py and
+  # send_telegram_watchlist_alerts.py. Both were driven entirely by
+  # swing_conditions.conditions_met changes, so with no score they had
+  # nothing to confirm or send.
+  #
+  # Same always() pattern as `broadcast`: wait for the channel post so
+  # ordering holds, but do NOT require it to succeed. With a plain
+  # `needs: broadcast`, every aborted Telegram post (e.g. its data-
+  # freshness gates) skipped this whole job: from 8 Sep to Dec 2026
+  # no morning briefs, watchlist DMs, is_latest self-heal or streaks ran.
   engagement:
-    needs: broadcast
+    needs: [content, broadcast]
+    if: always() && needs.content.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -571,20 +537,6 @@ jobs:
             echo "::warning::generate_morning_briefs.py failed or exceeded 5-minute timeout."
           fi
 
-      - name: "check_classifications.py — confirm user classifications + queue wow moments"
-        continue-on-error: true
-        run: |
-          if ! timeout -k 30 600 python scripts/check_classifications.py; then
-            echo "::warning::check_classifications.py failed or exceeded 10-minute timeout."
-          fi
-
-      - name: "send_telegram_watchlist_alerts.py — per-user DM (silent on no-change days)"
-        continue-on-error: true
-        run: |
-          if ! timeout -k 30 300 python scripts/send_telegram_watchlist_alerts.py; then
-            echo "::warning::send_telegram_watchlist_alerts.py failed or exceeded 5-minute timeout."
-          fi
-
       # Self-heal is_latest + refresh mv_home_stocks. Runs before
       # streaks so any half-finished writes from earlier steps get
       # cleaned up before the next pipeline run. Idempotent — when
@@ -605,8 +557,7 @@ jobs:
           fi
 
       # (Removed: send_reengagement_email.py — absent-user nudge
-      # emails. Now superseded by the per-user Telegram DMs +
-      # MorningBrief card on /home. Re-engagement is handled by the
-      # Telegram path; daily emails are no longer the primary
+      # emails. Superseded by the MorningBrief card on /home; daily
+      # emails are no longer the primary
       # touchpoint. Script remains in scripts/ for one-off manual
       # blasts if needed.)

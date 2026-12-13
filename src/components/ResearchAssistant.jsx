@@ -205,9 +205,8 @@ const CATEGORY_CHIPS = {
     { label: '🌐 Malayalam',         prompt: 'Translate the entire conversation above to Malayalam. Keep all company names, brand names, numbers, and stock symbols in English. Translate everything else to natural Malayalam.',                                          cap: TOKEN_CAPS.chipTranslate },
   ],
   cycle: [
-    { label: '📊 Full deep dive',    prompt: 'Detailed cycle-position analysis. Cover the phase, criteria score, days in phase, and sector context. About 200 words. Not investment advice.',                                                                              cap: TOKEN_CAPS.chipFull },
+    { label: '📊 Full deep dive',    prompt: 'Detailed cycle-position analysis. Cover the phase, the trend, and sector context. About 200 words. Not investment advice.',                                                                              cap: TOKEN_CAPS.chipFull },
     { label: '❓ What happens next?', prompt: 'Based on this cycle position, what typically happens next historically? Educational context only — describe common patterns, NEVER predict price.',                                                                          cap: TOKEN_CAPS.chipExplain },
-    { label: '❓ Explain criteria score', prompt: 'Explain what each of the 5 SwingX criteria means and which ones this stock is currently meeting or missing.',                                                                                                            cap: TOKEN_CAPS.chipExplain },
     { label: '🌐 Malayalam',         prompt: 'Translate the entire conversation above to Malayalam. Keep all company names, brand names, numbers, and stock symbols in English. Translate everything else to natural Malayalam.',                                          cap: TOKEN_CAPS.chipTranslate },
   ],
   quarterly: [
@@ -776,7 +775,7 @@ export default function ResearchAssistant({
   }
 
   // ── runCompare ─────────────────────────────────────────────────────────
-  // Fetch the target stock from mv_home_stocks + swing_conditions, build
+  // Fetch the target stock from mv_home_stocks, build
   // a comparison prompt against the current stock (props), and stream the
   // result into the same response panel runCategory uses. Keeps the
   // existing privacy + telemetry path — askGemini is the same client-side
@@ -802,8 +801,7 @@ export default function ResearchAssistant({
     try {
       // Fetch the target's PineX snapshot. mv_home_stocks carries phase
       // (stage), sector, name, and the moving averages we need for the
-      // "vs trend" % calc. swing_conditions holds the criteria-met count
-      // — best-effort; absent rows fall back to "n/a" in the prompt.
+      // "vs trend" % calc.
       const { data: row } = await supabase
         .from('mv_home_stocks')
         .select('symbol,name,sector,stage,close,ma30w,rs_vs_nifty,weinstein_substage,high_conviction')
@@ -816,19 +814,6 @@ export default function ResearchAssistant({
         setLoading(false)
         return
       }
-
-      // criteria_score (out of 4) — best effort, ok if missing
-      let score2 = null
-      try {
-        const { data: sw } = await supabase
-          .from('swing_conditions')
-          .select('conditions_met,trading_date')
-          .eq('symbol', target)
-          .order('trading_date', { ascending: false })
-          .limit(1)
-          .maybeSingle()
-        if (sw && sw.conditions_met != null) score2 = sw.conditions_met
-      } catch { /* table absent — leave score null */ }
 
       const pct2 =
         (row.close && row.ma30w)
@@ -843,20 +828,18 @@ export default function ResearchAssistant({
 
 STOCK 1: ${symbol} — ${companyName || ''}
 Phase: ${phase || 'n/a'}
-Criteria: ${criteriaScore != null ? `${criteriaScore}/4` : 'n/a'}
 Days in phase: ${daysInPhase != null ? daysInPhase : 'n/a'}
 Sector: ${sector || 'n/a'}${sectorBreadth != null ? ` (${sectorBreadth}% breadth)` : ''}
 vs trend: ${pctFromMA != null ? `${pctFromMA}%` : 'n/a'}
 
 STOCK 2: ${target} — ${row.name || ''}
 Phase: ${row.stage || 'n/a'}${row.weinstein_substage ? ` (${row.weinstein_substage})` : ''}
-Criteria: ${score2 != null ? `${score2}/4` : 'n/a'}
 Sector: ${row.sector || 'n/a'}
 vs trend: ${pct2 != null ? `${pct2}%` : 'n/a'}
 RS vs Nifty: ${row.rs_vs_nifty != null ? row.rs_vs_nifty : 'n/a'}
 
 Write 3-4 sentences comparing their cycle positions.
-Which has stronger criteria?
+Which has the stronger trend?
 Are they in the same sector?
 What is notably different?
 Plain English. Under 120 words.
@@ -2420,7 +2403,7 @@ Never give buy/sell advice.`
 
 function buildPrompt(catKey, dataPack, ctx) {
   const {
-    symbol, companyName, sector, phase, criteriaScore, daysInPhase,
+    symbol, companyName, sector, phase, daysInPhase,
     sectorBreadth, narrative, pctFromMA, userQuestion,
   } = ctx
   const sName = companyName || symbol || 'this stock'
@@ -2465,7 +2448,6 @@ ${ov.about           ? `About: ${ov.about}\n`                                 : 
 COMPANY: ${companyName || symbol} (${symbol})
 SECTOR: ${sector || 'Unknown'}
 CYCLE PHASE: ${phase || 'Unknown'}
-CRITERIA: ${criteriaScore != null ? criteriaScore : 'N/A'}/4
 DAYS IN PHASE: ${daysInPhase != null ? daysInPhase : 'N/A'}
 SECTOR BREADTH: ${sectorBreadth != null ? sectorBreadth : 'N/A'}%
 VS TREND LINE: ${pctAbs}% ${dir}
@@ -2673,14 +2655,13 @@ Not investment advice. Consult a SEBI registered adviser.`
       `Sector: ${sector || 'Unknown'}\n\n` +
       `${BRAND.name.toUpperCase()} CYCLE DATA:\n` +
       `Phase: ${phase || 'Unknown'}\n` +
-      `Criteria met: ${criteriaScore != null ? criteriaScore : 'N/A'} out of 4\n` +
       `Days in this phase: ${daysInPhase != null ? daysInPhase : 'N/A'}\n` +
       `Position vs 30W trend line: ${pctAbs}% ${dir}\n` +
       `Sector breadth: ${sectorBreadth != null ? `${sectorBreadth}%` : 'N/A'}\n` +
       `${BRAND.name} description: "${narrative || '—'}"\n\n` +
       `Write 3-4 sentences explaining what this cycle position means ` +
       `for a retail trader. Cover what the phase means, what the ` +
-      `criteria score tells us, and what would need to change for the ` +
+      `trend tells us, and what would need to change for the ` +
       `phase to shift. Plain English. No jargon. Do not use numbered ` +
       `lists. Write as flowing sentences. Maximum 120 words total.`
     return { prompt, systemOverride: SYSTEM }
@@ -2692,13 +2673,12 @@ Not investment advice. Consult a SEBI registered adviser.`
     const prompt =
       `Stock: ${symbol} — ${companyName || ''}\n` +
       `Phase: ${phase || 'Unknown'}\n` +
-      `Criteria: ${criteriaScore != null ? criteriaScore : 'N/A'}/4\n` +
       `Days in phase: ${daysInPhase != null ? daysInPhase : 'N/A'}\n` +
       `Distance from 30W trend line: ${pctAbs}% ${dir}\n\n` +
       `The user has consented to receive educational methodology content.\n\n` +
       `Write 3-4 sentences explaining: what the 30W trend line represents ` +
       `as a reference in cycle analysis, what this distance from it means ` +
-      `in methodology terms, and what criteria changes would signal the ` +
+      `in methodology terms, and what trend changes would signal the ` +
       `phase is weakening. Do not use numbered lists. Do not give ` +
       `specific prices or rupee amounts. Write as flowing sentences. ` +
       `Maximum 120 words total.`
@@ -2718,7 +2698,6 @@ Not investment advice. Consult a SEBI registered adviser.`
       `Stock: ${symbol} — ${companyName || ''}\n` +
       `Sector: ${sector || 'Unknown'}\n` +
       `Phase: ${phase || 'Unknown'}\n` +
-      `Criteria: ${criteriaScore != null ? criteriaScore : 'N/A'}/4\n` +
       `Days in phase: ${daysInPhase != null ? daysInPhase : 'N/A'}\n` +
       `Sector breadth: ${sectorBreadth != null ? `${sectorBreadth}%` : 'N/A'}\n` +
       (pctFromMA != null ? `${dir} trend line by ${pctAbs}%\n` : '') +

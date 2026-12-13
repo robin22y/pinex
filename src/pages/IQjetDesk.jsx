@@ -178,7 +178,7 @@ function Desk() {
     let cancelled = false
     ;(async () => {
       try {
-        const [divRes, miRes, miHistRes, swxRes, deskRes] = await Promise.all([
+        const [divRes, miRes, miHistRes, deskRes] = await Promise.all([
           supabase
             .from('divergence_signals')
             .select('*')
@@ -199,14 +199,6 @@ function Desk() {
             .order('date', { ascending: false })
             .limit(10),
           supabase
-            .from('swingx_entries')
-            .select(
-              'id,symbol,sector,entry_date,entry_price,entry_substage,warning_level',
-            )
-            .eq('is_active', true)
-            .order('entry_date', { ascending: false })
-            .limit(100),
-          supabase
             .from('robins_desk')
             .select('*')
             .eq('is_active', true)
@@ -217,36 +209,14 @@ function Desk() {
         const div = (divRes?.data && divRes.data[0]) || null
         const mi  = (miRes?.data && miRes.data[0])  || null
         const miHist = Array.isArray(miHistRes?.data) ? miHistRes.data : []
-        const swingx = Array.isArray(swxRes?.data) ? swxRes.data : []
         const desk   = Array.isArray(deskRes?.data) ? deskRes.data : []
-
-        // Current substages for the SwingX trend column.
-        let currentSubstages = {}
-        const symbols = swingx.map((r) => r.symbol).filter(Boolean)
-        if (symbols.length > 0) {
-          try {
-            const { data: sub } = await supabase
-              .from('mv_home_stocks')
-              .select('symbol,weinstein_substage')
-              .in('symbol', symbols)
-            if (Array.isArray(sub)) {
-              for (const row of sub) {
-                if (row?.symbol) {
-                  currentSubstages[row.symbol] = row.weinstein_substage || null
-                }
-              }
-            }
-          } catch {
-            currentSubstages = {}
-          }
-        }
         if (cancelled) return
 
         const prevStage2 = pickWeekAgoStage2(miHist)
         setData({
           status: 'ready',
-          div, mi, swingx, desk,
-          prevStage2, currentSubstages,
+          div, mi, desk,
+          prevStage2,
         })
       } catch (e) {
         if (!cancelled) {
@@ -470,7 +440,7 @@ function Desk() {
         <p style={brand}>IQjet · Desk</p>
         <p style={tagline}>
           Admin-only morning brief. Pulls today's divergence row,
-          market internals, active SwingX positions, Robin's desk,
+          market internals, Robin's desk,
           and a Stage 2 accumulation radar into one Gemini call —
           served via the iqjet-brief Edge Function (no key in browser).
         </p>
@@ -491,7 +461,6 @@ function Desk() {
 
       <Snapshot data={data} />
 
-      <Positions data={data} />
 
       <StockLookup
         searchQuery={searchQuery}
@@ -1057,68 +1026,6 @@ function Snapshot({ data }) {
   )
 }
 
-// ── Positions table (unchanged from prior version) ──────────────
-
-function Positions({ data }) {
-  if (data.status !== 'ready') return null
-  const rows = data.swingx || []
-  const current = data.currentSubstages || {}
-  const today = new Date()
-  return (
-    <section style={cardStyle}>
-      <div style={cardHead}>
-        <p style={eyebrow}>SwingX · Active positions ({rows.length})</p>
-      </div>
-      {rows.length === 0 ? (
-        <p style={muted}>No active SwingX entries.</p>
-      ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={tableStyle}>
-            <thead>
-              <tr>
-                <th style={th}>Symbol</th>
-                <th style={th}>Sector</th>
-                <th style={th}>Entry date</th>
-                <th style={thRight}>Days held</th>
-                <th style={thRight}>Entry price</th>
-                <th style={th}>Substage</th>
-                <th style={th}>Trend</th>
-                <th style={th}>Warning</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const daysHeld = daysSince(r.entry_date, today)
-                const cur = current[r.symbol] || null
-                const trend = substageTrend(r.entry_substage, cur)
-                return (
-                  <tr key={r.id}>
-                    <td style={tdSym}>{r.symbol}</td>
-                    <td style={td}>{r.sector || '—'}</td>
-                    <td style={td}>{r.entry_date || '—'}</td>
-                    <td style={tdRight}>{daysHeld != null ? `${daysHeld}d` : '—'}</td>
-                    <td style={tdRight}>{fmtNum(r.entry_price)}</td>
-                    <td style={td}>
-                      {r.entry_substage || '—'}
-                      {cur && cur !== r.entry_substage && (
-                        <span style={subStageNow}> → {cur}</span>
-                      )}
-                    </td>
-                    <td style={td}><TrendBadge trend={trend} /></td>
-                    <td style={td}><WarningCell value={r.warning_level} /></td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  )
-}
-
-// ── RADAR section ────────────────────────────────────────────────
-
 function Radar({
   radar, rows, capital, sectorOptions, sectorFilter, onSectorFilter,
   minRs, onMinRs, minVol, onMinVol, allocation, snapshotDate,
@@ -1405,47 +1312,6 @@ function BriefSection({ section }) {
   )
 }
 
-// ── Inline cell renderers ────────────────────────────────────────
-
-function WarningCell({ value }) {
-  const raw = value == null ? '' : String(value).trim()
-  if (!raw || raw.toLowerCase() === 'none') {
-    return <span style={{ color: '#666' }}>—</span>
-  }
-  const clean = raw.replace(/^L(?=[^A-Za-z]|$)/, '').trim() || raw
-  const colour = warningColour(clean)
-  return (
-    <span style={{
-      display: 'inline-block', padding: '2px 8px', borderRadius: 999,
-      fontSize: 11, fontWeight: 600,
-      background: colour.bg, color: colour.fg, border: `1px solid ${colour.fg}`,
-    }}>
-      {clean}
-    </span>
-  )
-}
-
-function TrendBadge({ trend }) {
-  if (!trend) return <span style={{ color: '#666' }}>—</span>
-  const map = {
-    improving: { arrow: '↑', label: 'improving', fg: '#2ecc71', bg: 'rgba(46,204,113,0.14)' },
-    holding:   { arrow: '→', label: 'holding',   fg: '#aaa',    bg: 'rgba(255,255,255,0.08)' },
-    weakening: { arrow: '↓', label: 'weakening', fg: '#e67e22', bg: 'rgba(230,126,34,0.14)' },
-  }
-  const c = map[trend] || map.holding
-  return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 4,
-      padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600,
-      background: c.bg, color: c.fg, border: `1px solid ${c.fg}`,
-    }}>
-      <span>{c.arrow}</span><span>{c.label}</span>
-    </span>
-  )
-}
-
-// ── Sizing math ──────────────────────────────────────────────────
-
 function computeSizing(row, capital) {
   const currentPrice = Number(row.close)
   const ma30w = Number(row.ma30w)
@@ -1490,23 +1356,7 @@ function summarise(rows, capital) {
 // ── Gemini context builder ───────────────────────────────────────
 
 function buildContext({ data, capital, radarRows, researchSelections, enriched }) {
-  const { div, mi, swingx, desk, currentSubstages, prevStage2 } = data
-
-  const swingxCompact = (swingx || []).map((e) => {
-    const raw = e.warning_level == null ? '' : String(e.warning_level).trim()
-    const cleanedWarning = (!raw || raw.toLowerCase() === 'none') ? null : raw
-    return {
-      symbol:           e.symbol,
-      sector:           e.sector,
-      entry_date:       e.entry_date,
-      entry_price:      e.entry_price,
-      entry_substage:   e.entry_substage,
-      current_substage: currentSubstages?.[e.symbol] ?? null,
-      substage_trend:   substageTrend(e.entry_substage, currentSubstages?.[e.symbol]),
-      days_held:        daysSince(e.entry_date, new Date()),
-      warning_level:    cleanedWarning,
-    }
-  })
+  const { div, mi, desk, prevStage2 } = data
 
   const radarTop10 = (radarRows || []).slice(0, 10).map((r) => ({
     symbol:            r.symbol,
@@ -1562,7 +1412,6 @@ function buildContext({ data, capital, radarRows, researchSelections, enriched }
       finbert_sentiment: 'unavailable',
       reddit_mentions:   'unavailable',
     },
-    swingx_active: swingxCompact,
     robins_desk:   (desk && desk.length > 0) ? desk : 'unavailable',
 
     // Capital + RADAR — drives the brief's sizing language.
@@ -1741,14 +1590,6 @@ function verdictColours(v) {
 }
 const VERDICT_AWAITING = { bg: 'rgba(255,255,255,0.06)', fg: '#888' }
 
-function warningColour(label) {
-  const l = String(label || '').toLowerCase()
-  if (l.includes('grace')) return { bg: 'rgba(241,196,15,0.16)', fg: '#f1c40f' }
-  if (l.includes('warn'))  return { bg: 'rgba(230,126,34,0.18)', fg: '#e67e22' }
-  if (l.includes('exit'))  return { bg: 'rgba(231,76,60,0.20)',  fg: '#e74c3c' }
-  return { bg: 'rgba(255,255,255,0.08)', fg: '#aaa' }
-}
-
 function adLineArrow(v) {
   const s = String(v || '').toLowerCase()
   if (s.includes('up') || s.includes('rising') || s.includes('positive')) {
@@ -1789,38 +1630,6 @@ function pickWeekAgoStage2(rows) {
     if (dist < bestDist) { best = row; bestDist = dist }
   }
   return best?.stage2_count ?? null
-}
-
-function daysSince(dateStr, today) {
-  if (!dateStr) return null
-  const d = new Date(dateStr)
-  if (!Number.isFinite(d.valueOf())) return null
-  const ms = today.valueOf() - d.valueOf()
-  return Math.max(0, Math.floor(ms / (24 * 3600 * 1000)))
-}
-
-function substageOrdinal(s) {
-  if (!s) return null
-  const m = String(s).trim().match(/^([1-4])([A-Z])([+\-]?)$/i)
-  if (!m) return null
-  const stage = Number(m[1])
-  const letter = m[2].toUpperCase().charCodeAt(0) - 'A'.charCodeAt(0)
-  const sign = m[3] === '+' ? 1 : m[3] === '-' ? -1 : 0
-  return stage * 100 + letter * 10 + sign
-}
-
-function substageTrend(entry, current) {
-  if (!entry || !current) return null
-  if (entry === current) return 'holding'
-  const a = substageOrdinal(entry)
-  const b = substageOrdinal(current)
-  if (a == null || b == null) return null
-  if (b === a) return 'holding'
-  if (b > a) {
-    if (b >= 300 && a < 300) return 'weakening'
-    return 'improving'
-  }
-  return 'weakening'
 }
 
 function parseBriefSections(text) {
@@ -3694,19 +3503,7 @@ function PublicBroadcastPanel({ data }) {
 function buildPublicSnapshot(data) {
   const div = data?.div || {}
   const mi  = data?.mi  || {}
-  const swingx = Array.isArray(data?.swingx) ? data.swingx : []
-
-  // Derive swing activity from data.swingx — the broadcast was
-  // hallucinating "0 swing setups today" because no swing field
-  // existed in the prompt at all and Gemini guessed. Now we pass
-  // the real numbers in: active count (all currently is_active=true
-  // SwingX positions) and entries_today (any entry_date matching the
-  // snapshot's reference date).
   const refDate = div.date || mi.date || new Date().toISOString().slice(0, 10)
-  const swingxActive = swingx.length
-  const swingxNewToday = swingx.filter(
-    (r) => String(r?.entry_date || '') === refDate,
-  ).length
 
   return {
     date:                refDate,
@@ -3728,9 +3525,6 @@ function buildPublicSnapshot(data) {
     divergences_today:   Array.isArray(div.divergences_detected)
       ? div.divergences_detected.length
       : null,
-    // SwingX activity — these two fields close the "0 swing" hallucination.
-    swingx_active_positions: swingxActive,
-    swingx_new_entries_today: swingxNewToday,
   }
 }
 
@@ -3813,7 +3607,6 @@ function briefToTelegramMessage(brief, sections, data) {
   if (!brief) return ''
   const date = data?.div?.date || data?.mi?.date || new Date().toISOString().slice(0, 10)
   const nse  = sections.find((s) => s.title === 'NSE MARKET')
-  const swx  = sections.find((s) => s.title === 'SWINGX WATCH')
   const edge = sections.find((s) => s.title === "TODAY'S EDGE")
 
   const verdict   = (nse?.inline || data?.div?.verdict || '').toString().toUpperCase() || '—'
@@ -3822,15 +3615,6 @@ function briefToTelegramMessage(brief, sections, data) {
   const vixLevel  = data?.mi?.vix_level
   const stage2    = data?.mi?.stage2_count ?? data?.div?.stage2_count
   const stage3    = data?.mi?.stage3_count ?? data?.div?.stage3_count
-  // SwingX line was missing — the public broadcast was hallucinating
-  // "0 swing" because no swing field was passed downstream. Pull from
-  // data.swingx (already loaded as the active SwingX position list).
-  const swingxArr      = Array.isArray(data?.swingx) ? data.swingx : []
-  const swingxActive   = swingxArr.length
-  const swingxNewToday = swingxArr.filter(
-    (r) => String(r?.entry_date || '') === date,
-  ).length
-
   const lines = []
   lines.push('*IQjet · Market Intelligence*')
   lines.push(`_${date}_`)
@@ -3847,17 +3631,6 @@ function briefToTelegramMessage(brief, sections, data) {
     if (stage2 != null) parts.push(`*Stage 2:* ${stage2}`)
     if (stage3 != null) parts.push(`*Stage 3:* ${stage3}`)
     lines.push(parts.join(' · '))
-  }
-  if (swingxActive > 0 || swingxNewToday > 0) {
-    const parts = []
-    parts.push(`*SwingX active:* ${swingxActive}`)
-    if (swingxNewToday > 0) parts.push(`*new today:* ${swingxNewToday}`)
-    lines.push(parts.join(' · '))
-  }
-  if (swx?.body) {
-    lines.push('')
-    lines.push('*SWINGX WATCH*')
-    lines.push(swx.body)
   }
   if (edge?.body) {
     lines.push('')
@@ -4320,7 +4093,6 @@ const td = {
 const tdRight = { ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }
 const tdSym = { ...td, fontWeight: 600, color: '#fff' }
 
-const subStageNow = { color: '#888', fontSize: 12 }
 
 // Capital bar
 const capitalGrid = {
