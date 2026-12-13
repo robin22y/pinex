@@ -6,6 +6,7 @@
  * these only fill keys that are missing or empty.
  */
 import { BRAND } from '../../brand.js'
+import { NAV_CARDS } from '../../config/nav.js'
 import { arr, hasText } from './data.js'
 import { byNewest } from './home.js'
 
@@ -21,15 +22,18 @@ export const HERO_DEFAULTS = {
   cta_label: 'Read the study',
 }
 
-// home.nav_cards — the five section cards under the search box.
-export const NAV_CARD_DEFAULTS = [
-  { key: 'companies', title: 'Companies', subtitle: 'Company studies, financials & developments', href: '/company' },
-  { key: 'sectors', title: 'Sectors', subtitle: 'Sector trends & key companies', href: '/company#sectors' },
-  { key: 'screens', title: 'Screens', subtitle: 'Find companies using fundamental and technical filters', href: '/quickscanner' },
-  { key: 'cycles', title: 'Market Cycles', subtitle: 'Business and sector cycle analysis', href: '/pulse' },
-  { key: 'insights', title: 'Insights', subtitle: 'Articles, studies & learning resources', href: '/learn' },
-]
-export const NAV_CARD_ICONS = ['companies', 'sectors', 'screens', 'cycles', 'insights']
+// home.nav_cards — the section cards under the search box. Which cards,
+// their titles, links and order come from src/config/nav.js (items with
+// card: true: Companies, Sectors, Insights). Only the subtitles are
+// editable: a stored card whose href (or key) matches supplies its
+// subtitle; otherwise these defaults apply.
+export const NAV_CARD_SUBTITLES = {
+  companies: 'Company studies, financials & developments',
+  sectors: 'Sector trends & key companies',
+  insights: 'Articles, studies & learning resources',
+}
+export const NAV_CARD_DEFAULTS = NAV_CARDS.map((n) => ({ key: n.key, title: n.label, subtitle: NAV_CARD_SUBTITLES[n.key] || '', href: n.path }))
+export const NAV_CARD_ICONS = NAV_CARDS.map((n) => n.key)
 
 // home.library — the Company Research Library card.
 export const LIBRARY_DEFAULTS = {
@@ -97,11 +101,13 @@ export const heroCopy = (hero) => fill(hero, HERO_DEFAULTS)
 /** home.library with defaults filled in (image stays as resolved). */
 export const libraryCopy = (lib) => ({ ...fill(lib, LIBRARY_DEFAULTS), image: obj(lib).image || null })
 
-/** home.nav_cards → exactly the stored cards (filled), or the defaults. */
+/** home.nav_cards → the config cards, with a stored subtitle where one matches. */
 export function navCards(stored) {
-  const list = arr(stored).filter((c) => c && c.visible !== false && hasText(c.title) && hasText(c.href))
-  const src = list.length ? list : NAV_CARD_DEFAULTS
-  return src.map((c, i) => ({ ...c, icon: c.icon || c.key || NAV_CARD_ICONS[i] || 'companies' }))
+  const list = arr(stored).filter((c) => c && c.visible !== false)
+  return NAV_CARD_DEFAULTS.map((d) => {
+    const hit = list.find((c) => c.key === d.key || c.href === d.href)
+    return { ...d, subtitle: hit && hasText(hit.subtitle) ? hit.subtitle : d.subtitle, icon: d.key }
+  })
 }
 
 /** home.sections → { order: [...visible keys], sec: key → filled settings }. */

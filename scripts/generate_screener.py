@@ -37,49 +37,39 @@ HTML_FILE = OUT_DIR / "quickscanner.html"
 JSON_FILE = OUT_DIR / "screener.json"
 
 # ── Site chrome: the same header and mobile tab bar as the static pages ──
-# The five tabs and their icons are read from src/lib/siteNav.js (the
-# list BottomNav.jsx and prerender_studies.mjs draw), so the screener
-# cannot drift from the rest of the site. Desktop links come from the
-# published site_content 'site.nav' (as on the study pages), with
-# DEFAULT_SITE_NAV if that cannot be read.
-_SITE_NAV_JS = (Path(__file__).resolve().parent.parent / "src" / "lib" / "siteNav.js").read_text(encoding="utf-8")
-BOTTOM_NAV = [
-    {"key": k, "label": l, "path": p}
-    for k, l, p in re.findall(
-        r"\{\s*key:\s*'([^']+)',\s*label:\s*'([^']+)',\s*path:\s*'([^']+)'",
-        _SITE_NAV_JS.split("export const BOTTOM_NAV", 1)[1].split("]", 1)[0])
-]
+# The nav (src/config/nav.js: Companies, Sectors, Insights, About, and
+# Screener for a signed-in user) and the tab icons (src/lib/siteNav.js) are
+# read from the JS sources with a regex, so the screener cannot drift from
+# the rest of the site. The tab bar is Home plus the nav; the desktop links
+# are the nav. auth items ship hidden; PAGE_JS shows them when a Supabase
+# session is cached.
+_SRC = Path(__file__).resolve().parent.parent / "src"
+_NAV_JS = (_SRC / "config" / "nav.js").read_text(encoding="utf-8")
+_SITE_NAV_JS = (_SRC / "lib" / "siteNav.js").read_text(encoding="utf-8")
+_NAV_RE = r"\{\s*key:\s*'([^']+)',\s*label:\s*'([^']+)',\s*path:\s*'([^']+)'([^}]*)\}"
+
+
+def _nav_items(block):
+    return [{"key": k, "label": l, "path": p, "auth": bool(re.search(r"\bauth:\s*true", rest))}
+            for k, l, p, rest in re.findall(_NAV_RE, block)]
+
+
+NAV_HOME = _nav_items(_NAV_JS.split("export const NAV_HOME", 1)[1].split("\n", 1)[0])
+SITE_NAV = _nav_items(_NAV_JS.split("export const NAV = [", 1)[1].split("]", 1)[0])
+BOTTOM_NAV = NAV_HOME + SITE_NAV
 NAV_ICON_PATHS = dict(re.findall(r"^\s*(\w+):\s*'(<[^']*)',$", _SITE_NAV_JS, re.M))
-if len(BOTTOM_NAV) != 5 or not all(t["key"] in NAV_ICON_PATHS for t in BOTTOM_NAV):
-    raise RuntimeError("generate_screener.py: could not read BOTTOM_NAV / NAV_ICON_PATHS from src/lib/siteNav.js")
+if len(NAV_HOME) != 1 or not SITE_NAV or not all(t["key"] in NAV_ICON_PATHS for t in BOTTOM_NAV):
+    raise RuntimeError("generate_screener.py: could not read the nav from src/config/nav.js / NAV_ICON_PATHS from src/lib/siteNav.js")
+
+
+def auth_attr(n):
+    return " data-auth hidden" if n.get("auth") else ""
 
 
 def nav_icon(name, size=20):
     return (f'<svg width="{size}" height="{size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" '
             'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
             f"{NAV_ICON_PATHS[name]}</svg>")
-
-
-DEFAULT_SITE_NAV = [
-    {"label": "Companies", "href": "/company"},
-    {"label": "Screens", "href": "/quickscanner"},
-    {"label": "Market Cycles", "href": "/pulse"},
-    {"label": "Insights", "href": "/learn"},
-]
-
-
-def fetch_site_nav():
-    """Published site_content 'site.nav' — the study pages' header links."""
-    try:
-        res = supabase.rpc("site_content_published", {"p_keys": ["site.nav"]}).execute()
-        rows = res.data or []
-        val = next((r.get("value") for r in rows if r.get("key") == "site.nav"), None)
-        links = [n for n in (val or []) if isinstance(n, dict) and n.get("visible") is not False
-                 and n.get("label") and re.match(r"^(/|https?://)", str(n.get("href") or ""))]
-        return links or DEFAULT_SITE_NAV
-    except Exception as e:  # noqa: BLE001 — the page still builds with defaults
-        print(f"  site.nav not read ({e}); using defaults")
-        return DEFAULT_SITE_NAV
 
 
 # Theme: same key and values as index.html and the study pages —
@@ -98,7 +88,8 @@ THEME_JS = (
     "var nd=!dark();if(nd)r.removeAttribute('data-theme');else r.setAttribute('data-theme','sepia');"
     "try{localStorage.setItem(K,nd?'dark':'sepia')}catch(_){}sync()});sync();"
     "try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i))){"
-    "var a=d.querySelector('.pf');if(a)a.href='/account';break}}}catch(_){}"
+    "var a=d.querySelector('.pf');if(a)a.href='/account';"
+    "d.querySelectorAll('[data-auth]').forEach(function(x){x.hidden=false});break}}}catch(_){}"
     # Visit beacon -> netlify/functions/track-visit (admin -> Visits). Same
     # storage keys as src/lib/trackVisit.js and the study pages.
     "try{var ls=localStorage,ss=sessionStorage,TV='/.netlify/functions/track-visit';"
@@ -124,7 +115,7 @@ CUR = ' aria-current="page"'
 
 def top_bar(links):
     a = "".join(
-        f'<a href="{esc(n["href"])}"{CUR if n["href"].rstrip("/") == "/quickscanner" else ""}>{esc(n["label"])}</a>'
+        f'<a href="{esc(n["path"])}"{auth_attr(n)}{CUR if n["key"] == "screener" else ""}>{esc(n["label"])}</a>'
         for n in links)
     return (
         '<header class="hd"><nav aria-label="Site">'
@@ -141,7 +132,7 @@ def tab_bar():
     return (
         '<nav class="tabs" aria-label="Main">'
         + "".join(
-            f'<a href="{t["path"]}"{CUR if t["key"] == "screens" else ""}>'
+            f'<a href="{t["path"]}"{auth_attr(t)}{CUR if t["key"] == "screener" else ""}>'
             f'{nav_icon(t["key"])}<span>{esc(t["label"])}</span></a>'
             for t in BOTTOM_NAV)
         + "</nav>\n"
@@ -376,6 +367,7 @@ CSS = """*{margin:0;padding:0;box-sizing:border-box}
  color:var(--ink-3);text-decoration:none}
 .tabs a svg{width:22px;height:22px}
 .tabs a[aria-current="page"]{color:var(--accent);font-weight:600}
+.ln a[hidden],.tabs a[hidden]{display:none!important}
 .tabs a[aria-current="page"]::before{content:'';position:absolute;top:0;left:50%;
  width:28px;height:2px;margin-left:-14px;border-radius:0 0 2px 2px;background:var(--accent)}
 /* Clears the fixed tab bar so nothing sits under it. */
@@ -621,7 +613,7 @@ def esc(s):
             .replace(">", "&gt;"))
 
 
-def build_html(as_of, c, site_nav=None):
+def build_html(as_of, c):
     def box(fid, label, group, value, count):
         return (f'<label class="chip"><input type="checkbox" id="{fid}" '
                 f'data-g="{group}" data-v="{value}">'
@@ -672,7 +664,7 @@ def build_html(as_of, c, site_nav=None):
         '<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n'
         f"<style>{css}</style>\n</head>\n<body>\n"
         '<a class="skip" href="#main">Skip to content</a>\n'
-        f"{top_bar(site_nav or DEFAULT_SITE_NAV)}"
+        f"{top_bar(SITE_NAV)}"
         '<main class="wrap" id="main">\n'
         '<header class="ph"><p class="eyebrow">Screens</p><h1>Stock screener</h1>'
         '<p class="lede">Filter every NSE-listed stock by market-cycle stage, '
@@ -718,7 +710,7 @@ def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(rows, separators=(",", ":"), ensure_ascii=False)
     JSON_FILE.write_text(payload, encoding="utf-8")
-    html = build_html(as_of, c, fetch_site_nav())
+    html = build_html(as_of, c)
     HTML_FILE.write_text(html, encoding="utf-8")
 
     print(f"\n  universe {len(rows):,} rows   as of {as_of}")

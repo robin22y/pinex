@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context'
 import { signOut } from '../lib/auth'
 import { APP_NAV_TABS, isAppNavActive, isAppNavVisible } from '../lib/appNav'
+import { navFor } from '../config/nav.js'
+import { isBottomNavActive } from '../lib/siteNav'
 import ThemeToggle from './ThemeToggle'
 import { BRAND } from '../brand.js'
 import ProAccessProgress from './points/ProAccessProgress'
@@ -13,7 +15,7 @@ import Icon from './ui/Icon'
  * so App.jsx and other imports stay put.
  *
  * A slim sticky bar with a backdrop blur: wordmark, the primary and
- * secondary nav (Studies first), a "More" menu for the reference pages,
+ * secondary nav (site links from src/config/nav.js first), a "More" menu for the reference pages,
  * the theme switch and an account menu. Every destination the sidebar
  * had is still here; the items come from APP_NAV_TABS (src/lib/appNav.js)
  * keyed on PATH, so relabelling an item can never drop it.
@@ -21,8 +23,11 @@ import Icon from './ui/Icon'
  * (.app-header in src/styles/ui.css).
  */
 
-const INLINE = ['/company', '/home', '/home?tab=sectors', '/quickscanner', '/dashboard', '/heatmap', '/breadth-lab']
-const MORE = ['/pulse', '/learn', '/profile']
+// Site links first, from src/config/nav.js (the list the static pages and
+// the mobile tab bar use; Screener only when signed in), then the app's
+// own pages from APP_NAV_TABS.
+const INLINE = ['/home', '/dashboard', '/heatmap', '/breadth-lab']
+const MORE = ['/pulse', '/profile']
 const FOOTER_LINKS = [['About', '/about'], ['Methodology', '/methodology'], ['Terms', '/terms'], ['Privacy', '/privacy']]
 
 function getInitials(name, email) {
@@ -120,6 +125,20 @@ export default function DesktopSidebar() {
         </a>
 
         <nav aria-label="Main" className="app-nav">
+          {navFor(!!user).map((item) => {
+            const active = isBottomNavActive(item.key, location.pathname, location.hash)
+            return (
+              <a
+                key={item.key}
+                href={item.path}
+                onClick={onNav(item)}
+                aria-current={active ? 'page' : undefined}
+                className={`app-nav-link${active ? ' is-active' : ''}`}
+              >
+                {item.label}
+              </a>
+            )
+          })}
           {inline.map((tab) => {
             const active = isActive(tab)
             return (
