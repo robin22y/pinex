@@ -46,7 +46,7 @@ from db import log_event, supabase  # noqa: E402
 # ─────────────────────────────────────────────────────────────────
 
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-DASHBOARD_URL = "https://pinex.in/dashboard"
+DASHBOARD_URL = "https://pinex.uk/dashboard"
 PAGE_SIZE = 1000
 # 0.05s between sends keeps us under Telegram's stated 30 msgs/sec
 # limit. Conservative — matters more for batches >500 users.
@@ -124,7 +124,7 @@ def format_message(brief: dict) -> str:
         📉 SYMBOL · X/4 criteria (was Y/4)
         ...
 
-        Open PineX: https://pinex.in/dashboard
+        Open PineX: https://pinex.uk/dashboard
 
         Educational data only · Not advice
 
@@ -264,7 +264,7 @@ def send_via_bot_api(chat_id: int, text: str) -> tuple[bool, str]:
                 "chat_id": chat_id,
                 "text": text,
                 # disable_web_page_preview keeps the embedded
-                # pinex.in/dashboard link from generating an OG
+                # pinex.uk/dashboard link from generating an OG
                 # card preview that pushes the actual data off
                 # screen on mobile.
                 "disable_web_page_preview": True,

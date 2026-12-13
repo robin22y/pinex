@@ -38,8 +38,8 @@ from dotenv import load_dotenv  # noqa: E402
 load_dotenv(Path(__file__).parent / '.env')
 
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
-FROM_EMAIL = 'PineX <noreply@pinex.in>'
-APP_URL = 'https://pinex.in'
+FROM_EMAIL = 'PineX <noreply@pinex.uk>'
+APP_URL = 'https://pinex.uk'
 
 # WHY: 3 days is enough time for meaningful market moves to happen.
 # Too soon = annoying. Too late = stale.
@@ -575,7 +575,7 @@ def build_email_html(user, watchlist, market):
       <table width="100%" cellpadding="0" cellspacing="0">
         <tr>
           <td style="font-size:10px;color:#334155;">
-            <a href="{APP_URL}" style="color:#334155;text-decoration:none;">pinex.in</a>
+            <a href="{APP_URL}" style="color:#334155;text-decoration:none;">pinex.uk</a>
           </td>
           <td style="text-align:right;font-size:10px;">
             <a href="{unsubscribe_url}" style="color:#334155;text-decoration:underline;">Unsubscribe</a>
