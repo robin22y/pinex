@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import HomePage from '../../study/HomePage.jsx'
-import { featuredStudy, homeTapeItems } from '../../study/home.js'
+import { ROTATE_MAX, ROTATE_SECONDS, featuredStudies, featuredStudy, homeTapeItems } from '../../study/home.js'
 import {
   DEFAULT_ORDER,
   HERO_DEFAULTS,
@@ -82,6 +82,8 @@ function shape(key, v) {
         intro_override: str(h.intro_override),
         cta_label: str(h.cta_label),
         image_id: h.image_id || null,
+        rotate: h.rotate === 'all' || h.rotate === 'off' ? h.rotate : 'featured',
+        rotate_seconds: h.rotate_seconds == null ? '' : str(h.rotate_seconds),
       }
     }
     case 'home.value_props':
@@ -149,6 +151,8 @@ function stored(key, v) {
         intro_override: orNull(v.intro_override),
         cta_label: t(v.cta_label),
         image_id: v.image_id || null,
+        rotate: v.rotate === 'all' || v.rotate === 'off' ? v.rotate : 'featured',
+        rotate_seconds: Number(v.rotate_seconds) > 0 ? Math.round(Number(v.rotate_seconds)) : null,
       }
     case 'home.value_props':
       return v.map((p) => ({ ...p, title: t(p.title), text: t(p.text), icon_key: orNull(p.icon_key) }))
@@ -511,6 +515,7 @@ export default function HomepageTab() {
   const hero = form['home.hero']
   const sec = form['home.sections']
   const autoPick = featuredStudy(studies, { ...hero, study_company_id: null })?.company
+  const rotation = featuredStudies(studies, hero).map((s) => s.company.name)
   const tape = homeTapeItems(studies)
   const vp = form['home.value_props']
   const nav = form['site.nav']
@@ -785,6 +790,30 @@ export default function HomepageTab() {
                 )}
               </select>
             </Field>
+            <div className="sa-grid2">
+              <Field
+                label="Rotate through"
+                help={`The card fades to the next study every few seconds (paused on hover; never automatic for visitors who turn off motion). The study above always comes first. Up to ${ROTATE_MAX}.`}
+              >
+                <select className="sa-input" value={hero.rotate} onChange={(e) => set('home.hero', { rotate: e.target.value })}>
+                  <option value="featured">Studies ticked Featured (or the newest, if fewer than 2 are ticked)</option>
+                  <option value="all">All published studies, newest first</option>
+                  <option value="off">Don't rotate: show one study</option>
+                </select>
+              </Field>
+              <Field label="Seconds per study" help={`${ROTATE_SECONDS.min}–${ROTATE_SECONDS.max}. Empty: ${ROTATE_SECONDS.def}.`}>
+                <input
+                  className="sa-input"
+                  type="number"
+                  min={ROTATE_SECONDS.min}
+                  max={ROTATE_SECONDS.max}
+                  value={hero.rotate_seconds}
+                  placeholder={String(ROTATE_SECONDS.def)}
+                  onChange={(e) => set('home.hero', { rotate_seconds: e.target.value })}
+                />
+              </Field>
+            </div>
+            {rotation.length > 0 && <p className="sa-help">Now showing: {rotation.join(' → ')}</p>}
             <div className="sa-grid2">
               <Field label="Eyebrow" help="Small label above the headline.">
                 <input className="sa-input" value={hero.eyebrow} onChange={(e) => set('home.hero', { eyebrow: e.target.value })} />

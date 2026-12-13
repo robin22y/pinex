@@ -504,6 +504,23 @@ try {
   writeFileSync(resolve(OUT_DIR, 'study-preview-homepage-noimages.html'), page('homepage, no images — preview', noImg, css + homeCss), 'utf8')
   checkMarkup('homepage-noimg', noImg)
   hpx('no images: no <img>, rows still render', !/<img\b/.test(noImg) && (noImg.match(/class="hp-row"/g) || []).length === 3)
+  // Featured rotation (FeatureRotator + featuredStudies): every slide in
+  // the HTML, only the first visible without JS, overrides on slide 1 only.
+  const rot = sect(hp, /<section class="hp-frot"[\s\S]*?<\/section>/)
+  const nSlides = (html) => (html.match(/class="hp-fslide/g) || []).length
+  hpx('rotation: all 3 studies as slides', nSlides(rot) === 3 && (rot.match(/class="hp-frot-dot"/g) || []).length === 3)
+  hpx('rotation: first slide visible, rest hidden, controls hidden', (rot.match(/<div class="hp-fslide is-on"[^>]*>/g) || []).length === 1 && (rot.match(/class="hp-fslide"[^>]*hidden/g) || []).length === 2 && /class="hp-frot-nav" hidden/.test(rot))
+  hpx('rotation: data-rotate defaults to 7', /data-rotate="7"/.test(rot))
+  const rotSite = (h) => ({ ...homeSite, 'home.hero': { ...H.hero, ...h } })
+  const off = renderToStaticMarkup(createElement(home.HomePage, homeProps(allStudies, rotSite({ rotate: 'off' }))))
+  hpx('rotation off: one feature card, no carousel', !off.includes('hp-frot') && (off.match(/class="hp-feature"/g) || []).length === 1)
+  const ov = renderToStaticMarkup(createElement(home.HomePage, homeProps(allStudies, rotSite({ headline_override: 'Pinned headline XYZ', rotate_seconds: 99 }))))
+  hpx('rotation: headline override on the first slide only', (ov.match(/Pinned headline XYZ/g) || []).length === 1 && /data-rotate="30"/.test(ov))
+  const ticked = allStudies.map((st, i) => ({ ...st, company: { ...st.company, featured: i > 0 } }))
+  const tk = home.featuredStudies(ticked, { study_company_id: allStudies[0].company.id })
+  hpx('rotation: pinned first, then only ticked studies', tk.length === 3 && tk[0].company.slug === allStudies[0].company.slug)
+  const tk2 = home.featuredStudies([...ticked, { ...allStudies[0], company: { ...allStudies[0].company, slug: 'extra', id: 'x', featured: false } }], {})
+  hpx('rotation: unticked studies left out once 2+ are ticked', tk2.length === 2 && tk2.every((st) => st.company.featured))
 
   console.log('\nStudy render test')
   for (const s of sizes) {

@@ -287,6 +287,30 @@
   .study-surface .hp-card:hover, .study-surface .hp-feature-link:hover, .study-surface .hp-latest .hp-row:hover { transform: none; }
 }
 
+/* Featured study rotation (FeatureRotator in HomePage.jsx, PAGE_JS in
+   scripts/prerender_studies.mjs). Desktop only, like the card. Slides
+   share one grid cell so the box keeps the tallest slide's height. */
+.study-surface .hp-frot { display: none; }
+@media (min-width: 1024px) { .study-surface .hp-frot { display: block; } }
+.study-surface .hp-frot-track { display: grid; }
+.study-surface .hp-fslide { grid-area: 1 / 1; min-width: 0; }
+.study-surface .hp-fslide[hidden] { display: none; }
+.study-surface .hp-frot.is-js .hp-fslide { opacity: 0; visibility: hidden; transition: opacity 450ms var(--st-ease, ease), visibility 0s linear 450ms; }
+.study-surface .hp-frot.is-js .hp-fslide.is-on { opacity: 1; visibility: visible; transition: opacity 450ms var(--st-ease, ease); }
+.study-surface .hp-frot-nav { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 10px; }
+.study-surface .hp-frot-nav[hidden] { display: none; }
+.study-surface .hp-frot-nav button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--mute); cursor: pointer; }
+.study-surface .hp-frot-nav button:hover { color: var(--ink); }
+.study-surface .hp-frot-nav button:focus-visible { outline: 2px solid var(--amb); outline-offset: 1px; }
+.study-surface .hp-frot-dot::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: currentColor; opacity: .45; transition: width 200ms, opacity 200ms; }
+.study-surface .hp-frot-dot[aria-current='true']::before { width: 18px; opacity: 1; background: var(--amb); }
+/* Pause: two bars. Paused: a play triangle. */
+.study-surface .hp-frot-play span { width: 10px; height: 10px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; box-sizing: border-box; }
+.study-surface .hp-frot-play.is-paused span { width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent currentColor; }
+@media (prefers-reduced-motion: reduce) {
+  .study-surface .hp-frot.is-js .hp-fslide, .study-surface .hp-frot.is-js .hp-fslide.is-on, .study-surface .hp-frot-dot::before { transition: none; }
+}
+
 /* /company sectors index (StudyDirectory.jsx): every study grouped by
    sector, which is also the no-JS view of ?sector=. */
 .study-surface .dsx { margin-top: 32px; scroll-margin-top: 72px; }

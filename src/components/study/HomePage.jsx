@@ -25,7 +25,7 @@ import { arr, hasText } from './data.js'
 import { formatDate, formatNumber, isoDate, safeHref, toNum } from './format.js'
 import { hasCardMedia, studyHref } from './media.js'
 import { Markdown } from './markdown.jsx'
-import { byNewest, featuredStudy, homeTapeItems } from './home.js'
+import { byNewest, featuredStudies, homeTapeItems, rotateSeconds } from './home.js'
 import {
   UPDATE_KIND_DEFAULTS,
   brandLine,
@@ -148,7 +148,40 @@ function FeatureCard({ hero, study }) {
   )
 }
 
-function Hero({ hero, featured, popular, showPopular, popularTitle }) {
+// The feature card rotates through several studies (home.hero.rotate,
+// featuredStudies() in home.js). Every slide is in the HTML; without JS
+// only the first shows. PAGE_JS (scripts/prerender_studies.mjs) unhides
+// the rest, cross-fades every data-rotate seconds and wires the dots and
+// pause button. It pauses on hover/focus and never auto-plays under
+// prefers-reduced-motion. The admin's headline/image overrides apply to
+// the first slide only.
+function FeatureRotator({ hero, studies, seconds }) {
+  if (!studies.length) return null
+  if (studies.length === 1) return <FeatureCard hero={hero} study={studies[0].company} />
+  const plain = { ...hero, headline_override: null, image: null }
+  const label = hasText(hero.eyebrow) ? `${hero.eyebrow}s` : 'Featured studies'
+  return (
+    <section className="hp-frot" data-rotate={seconds} aria-roledescription="carousel" aria-label={label}>
+      <div className="hp-frot-track" aria-live="off">
+        {studies.map((st, i) => (
+          <div key={st.company.slug} className={i === 0 ? 'hp-fslide is-on' : 'hp-fslide'} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${studies.length}`} hidden={i > 0 || undefined}>
+            <FeatureCard hero={i === 0 ? hero : plain} study={st.company} />
+          </div>
+        ))}
+      </div>
+      <div className="hp-frot-nav" hidden>
+        <button type="button" className="hp-frot-play" aria-label="Pause rotation">
+          <span aria-hidden="true" />
+        </button>
+        {studies.map((st, i) => (
+          <button key={st.company.slug} type="button" className="hp-frot-dot" aria-label={`Show ${st.company.name}`} aria-current={i === 0 ? 'true' : 'false'} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Hero({ hero, featured, seconds, popular, showPopular, popularTitle }) {
   return (
     <section className="hp-hero" aria-labelledby="hp-h">
       <div className="hp-hero-main">
@@ -158,7 +191,7 @@ function Hero({ hero, featured, popular, showPopular, popularTitle }) {
         <Search placeholder={hero.search_placeholder} />
         {showPopular && <Popular title={popularTitle} companies={popular} />}
       </div>
-      {featured && <FeatureCard hero={hero} study={featured.company} />}
+      <FeatureRotator hero={hero} studies={featured} seconds={seconds} />
     </section>
   )
 }
@@ -584,7 +617,7 @@ export default function HomePage({ site, studies, series, whatsNew, labels, disc
   const { order, sec } = homeSections(S['home.sections'])
   const hero = heroCopy(S['home.hero'])
   const list = arr(studies).filter((s) => s?.company?.slug && hasText(s.company.name)).slice().sort(byNewest)
-  const featured = featuredStudy(list, S['home.hero'] || {})
+  const featured = featuredStudies(list, S['home.hero'] || {})
   const limit = Math.min(12, Math.max(3, Number(sec.latest_studies.limit) || 6))
   const latest = list.slice(0, limit).map((s) => s.company)
   const popular = popularStudies(list, S['home.popular'])
@@ -613,7 +646,7 @@ export default function HomePage({ site, studies, series, whatsNew, labels, disc
   return (
     <StudyLayout lang="en" width="wide">
       <div className="wrap hp">
-        <Hero hero={hero} featured={featured} popular={popular} showPopular={order.includes('popular')} popularTitle={sec.popular.title} />
+        <Hero hero={hero} featured={featured} seconds={rotateSeconds(S['home.hero'])} popular={popular} showPopular={order.includes('popular')} popularTitle={sec.popular.title} />
         <div className="hp-body">
           {order
             .filter((k) => k !== 'popular' && render[k])
