@@ -304,8 +304,3 @@
 .study-surface .dsx-note[hidden] { display: none; }
 .study-surface .dsx-note a { color: var(--amb); }
 .study-surface .dir-sec { scroll-margin-top: 64px; }
-/* Image credits: one quiet line per section (Credits in HomePage.jsx). */
-.study-surface .hp-credits { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--mute); }
-.study-surface .hp-credits .st-credit { display: inline; margin: 0; padding: 0; color: inherit; font-size: inherit; }
-.study-surface .hp-lib .hp-credits { grid-column: 1 / -1; padding: 0 20px 12px; margin: 0; }
-.study-surface .hp-feature .hp-credits { padding: 0 2px; }
