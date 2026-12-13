@@ -57,6 +57,11 @@ export const BRAND = {
 
   themeColor: '#863bff', // PWA manifest theme_color
 
+  // IndexNow (Bing, Yandex, Seznam…): public key, served as /<key>.txt by
+  // the study prerender. Not a secret. Keep it on a rename: Bing ties the
+  // key to the host it is served from, so a new domain just serves it too.
+  indexNowKey: '8b964dba0dc772d7f79fb227c1d535c5',
+
   // The one brand accent. brandCss() below turns it into CSS variables
   // (--brand-accent*), which src/theme.css and src/styles/study.css map
   // onto --accent / --st-accent, so a rename changes it here only.
