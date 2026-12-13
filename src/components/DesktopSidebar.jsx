@@ -7,7 +7,6 @@ import { navFor } from '../config/nav.js'
 import { isBottomNavActive } from '../lib/siteNav'
 import ThemeToggle from './ThemeToggle'
 import { BRAND } from '../brand.js'
-import ProAccessProgress from './points/ProAccessProgress'
 import Icon from './ui/Icon'
 
 /**
@@ -190,9 +189,6 @@ export default function DesktopSidebar() {
               <div className="app-menu-head">
                 <strong>{displayName}</strong>
                 <span>{user.email}</span>
-              </div>
-              <div style={{ padding: '4px 8px 8px' }}>
-                <ProAccessProgress variant="sidebar" />
               </div>
               <a href="/account" onClick={go('/account')} className="app-menu-item">
                 <Icon name="user" style={{ fontSize: 16 }} /> Account

@@ -143,40 +143,8 @@ export default function Account() {
   const [deletingAccount, setDeletingAccount] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
 
-  // ── Rewards points banner ───────────────────────────────────────
-  // Read the caller's user_points.total_points so the Profile page
-  // can show a one-tap entry into /rewards with the live balance.
-  //
-  // First call update_user_streak() so the streak number reflects
-  // TODAY's login — not whatever the nightly calc_streaks.py last
-  // wrote at noon UTC. Without this, anyone who logs in after the
-  // pipeline runs sees a stale (or stuck-at-1) streak. The RPC is
-  // a same-day no-op if it already ran for this user today.
-  //
-  // Pre-migration grace: if the RPC doesn't exist yet on the project,
-  // the call rejects silently and we just read whatever's in
-  // user_points. So a deploy that ships this UI before the SQL lands
-  // doesn't break the page.
-  const [rewardsPoints, setRewardsPoints] = useState(null)
-  const [streakDays, setStreakDays] = useState(0)
-  useEffect(() => {
-    if (!user?.id) return
-    let cancelled = false
-    ;(async () => {
-      try { await supabase.rpc('update_user_streak') }
-      catch { /* RPC missing — fall through to plain read */ }
-      if (cancelled) return
-      const { data } = await supabase
-        .from('user_points')
-        .select('total_points, current_streak')
-        .eq('user_id', user.id)
-        .maybeSingle()
-      if (cancelled) return
-      setRewardsPoints(data?.total_points ?? 0)
-      setStreakDays(Number(data?.current_streak || 0))
-    })()
-    return () => { cancelled = true }
-  }, [user?.id])
+  // Invite link copy state (the referral link itself is /join/<code>).
+  const [inviteCopied, setInviteCopied] = useState(false)
 
   // ── Your PineX progress card data ──────────────────────────────
   // academyDone = count of user_module_progress rows where the user
@@ -399,50 +367,18 @@ export default function Account() {
           </div>
         </Card>
 
-        {/* Rewards entry — prominent banner with the live points
-            balance. Same visual weight as Invite friends below so
-            both surfaces feel like first-class destinations. */}
-        {rewardsPoints !== null && (
-          <button
-            type="button"
-            onClick={() => navigate('/rewards')}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 14,
-              padding: '14px 16px', borderRadius: 12,
-              // Flat surface, plain border — no amber gradient/glow.
-              // The amber accent is preserved on the points number +
-              // the icon dot only.
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border)',
-              cursor: 'pointer', textAlign: 'left',
-              transition: 'border-color .15s',
-              marginBottom: 12,
-            }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--border-hover)' }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)' }}
-          >
-            <span style={{ width: 40, height: 40, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Icon name="coins" size={18} style={{ color: C.amber }} />
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ fontSize: 14, fontWeight: 700, color: C.amber, margin: 0, fontFamily: 'Inter, system-ui, sans-serif' }}>
-                {Number(rewardsPoints).toLocaleString('en-IN')} points
-              </p>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0' }}>
-                View rewards
-              </p>
-            </div>
-            <Icon name="chevron-right" style={{ fontSize: 18, color: 'var(--text-hint)', flexShrink: 0 }} />
-          </button>
-        )}
-
-        {/* Invite friends — now routes to /rewards which owns the
-            referral link surface (pinex.in/join/<code>). The old
-            /dashboard#invite-section target was removed in this commit
-            along with the legacy invite-credits system. */}
+        {/* Invite friends — copies the user's /join/<code> link. */}
         <button
           type="button"
-          onClick={() => navigate('/rewards')}
+          onClick={async () => {
+            const code = profile?.referral_code
+            if (!code) return
+            try {
+              await navigator.clipboard.writeText(`https://${BRAND.domain}/join/${code}`)
+              setInviteCopied(true)
+              window.setTimeout(() => setInviteCopied(false), 2000)
+            } catch { /* clipboard blocked */ }
+          }}
           style={{
             display: 'flex', alignItems: 'center', gap: 14,
             padding: '14px 16px', borderRadius: 12,
@@ -460,7 +396,7 @@ export default function Account() {
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>Invite friends</p>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0' }}>Share your referral link · earn points together</p>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0' }}>{inviteCopied ? 'Link copied' : 'Copy your invite link'}</p>
           </div>
           <Icon name="chevron-right" style={{ fontSize: 18, color: 'var(--text-hint)', flexShrink: 0 }} />
         </button>
@@ -717,59 +653,12 @@ export default function Account() {
           <Icon name="chevron-right" style={{ fontSize: 18, color: 'var(--text-hint)', flexShrink: 0 }} />
         </button>
 
-        {/* Your PineX progress — points, streak, progress bar to Pro,
-            Academy modules count, Research Assistant status. Three
-            rows, each tappable to its canonical destination. Lives
+        {/* Your PineX progress — Academy modules count and Research
+            Assistant status. Each row tappable to its canonical destination. Lives
             above the Profile details card so it's the first thing
             below the avatar + invite + quick-links section. */}
         <Card>
           <SectionLabel>Your {BRAND.name}</SectionLabel>
-
-          {/* Row 1 — points + streak + progress bar to Pro */}
-          <button
-            type="button"
-            onClick={() => navigate('/rewards')}
-            style={{
-              display: 'block',
-              width: '100%',
-              padding: '12px 14px',
-              background: 'transparent',
-              border: `1px solid ${C.border}`,
-              borderRadius: 10,
-              color: 'inherit',
-              cursor: 'pointer',
-              textAlign: 'left',
-              marginBottom: 10,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
-              <span style={{ fontSize: 13, color: C.text, fontWeight: 600 }}>
-                ⭐ {(rewardsPoints ?? 0).toLocaleString('en-IN')} pts
-              </span>
-              {streakDays > 0 && (
-                <span style={{ fontSize: 13, color: C.text }}>
-                  🔥 {streakDays} day{streakDays === 1 ? '' : 's'} streak
-                </span>
-              )}
-              <span style={{ marginLeft: 'auto', fontSize: 11, color: C.amber }}>View Rewards →</span>
-            </div>
-            {/* Points-to-Pro bar only while monetisation is on. */}
-            {CONFIG.features.monetisation && (() => {
-              const goal = 1000
-              const total = Number(rewardsPoints || 0)
-              const pct = Math.max(0, Math.min(100, (total / goal) * 100))
-              return (
-                <>
-                  <div style={{ height: 6, background: C.surface2, borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', background: C.amber, borderRadius: 3 }} />
-                  </div>
-                  <div style={{ fontSize: 10, color: C.textMuted, marginTop: 4 }}>
-                    {total.toLocaleString('en-IN')}/{goal.toLocaleString('en-IN')} to Pro
-                  </div>
-                </>
-              )
-            })()}
-          </button>
 
           {/* Row 2 — Academy progress */}
           <button

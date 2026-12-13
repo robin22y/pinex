@@ -10,7 +10,7 @@
  *   5. research + links  two plain ResearchTools lines, then a link row
  *
  * WHAT CAME OFF, AND WHERE IT WENT
- *   points/rewards, "Private Research Engine", "Today's Movement",
+ *   "Private Research Engine", "Today's Movement",
  *   "What This Means", the market-health card, the "Research Tools" card
  *   chrome and the chip row are no longer mounted here. Nothing was
  *   deleted — every component still exists and every route still

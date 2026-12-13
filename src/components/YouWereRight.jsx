@@ -15,17 +15,11 @@
 // swing_conditions for the user's watchlist company_ids) isn't reused
 // elsewhere on the page, so centralising it in Home.jsx wouldn't pay
 // for the cost of threading state through ~4 k lines.
-//
-// Points side-effect (config-driven, capped 1/day): once at least one
-// improvement has rendered, awardPoints fires 'validation_earned'.
-// Cap enforcement happens upstream (points_config.daily_cap) — we
-// just fire-and-forget. The visible card itself IS the reward.
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
-import { awardPoints } from '../lib/pointsAwarder'
 import { C } from '../styles/tokens'
 import { BRAND } from '../brand.js'
 
@@ -170,16 +164,6 @@ export default function YouWereRight({ userId }) {
         setRows(top)
         setTradingDate(todayDate)
         setLoading(false)
-
-        // Once-per-day validation earn — points_config.daily_cap=1
-        // enforces the once-per-day rule server-side.
-        if (top.length > 0) {
-          awardPoints(userId, 'validation_earned', {
-            fallbackPoints: 5,
-            notes: `Watchlist improvements: ${top.map((x) => x.symbol).join(', ')}`,
-            referenceId: null,
-          }).catch(() => {})
-        }
       } catch {
         if (!cancelled) { setRows([]); setLoading(false) }
       }

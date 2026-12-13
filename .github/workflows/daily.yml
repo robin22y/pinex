@@ -540,9 +540,6 @@ jobs:
   # ── Phase 5: Per-user Morning Brief + Telegram DMs + engagement ─────
   # Order matters: brief generator must run BEFORE the DM sender so
   # today's morning_briefs rows exist when the DM script reads them.
-  # calc_streaks runs LAST — depends on last_active_at being written by
-  # user activity during the day, so every interactive read above
-  # (morning briefs, Telegram DMs, screener refresh) needs to fire first.
   engagement:
     needs: broadcast
     runs-on: ubuntu-latest
@@ -585,9 +582,9 @@ jobs:
             echo "::warning::send_telegram_watchlist_alerts.py failed or exceeded 5-minute timeout."
           fi
 
-      # Self-heal is_latest + refresh mv_home_stocks. Runs before
-      # streaks so any half-finished writes from earlier steps get
-      # cleaned up before the next pipeline run. Idempotent — when
+      # Self-heal is_latest + refresh mv_home_stocks so any
+      # half-finished writes from earlier steps get cleaned up before
+      # the next pipeline run. Idempotent — when
       # nothing's broken this is a ~2 second no-op via the SQL
       # function.
       - name: "repair_is_latest_and_refresh_view.py — self-heal screener"
@@ -595,13 +592,6 @@ jobs:
         run: |
           if ! timeout -k 30 300 python scripts/repair_is_latest_and_refresh_view.py; then
             echo "::warning::repair_is_latest_and_refresh_view.py failed or exceeded 5-minute timeout."
-          fi
-
-      - name: "calc_streaks.py — daily-login points + streak tracking"
-        continue-on-error: true
-        run: |
-          if ! timeout -k 30 600 python scripts/calc_streaks.py; then
-            echo "::warning::calc_streaks.py failed or exceeded 10-minute timeout."
           fi
 
       # (Removed: send_reengagement_email.py — absent-user nudge

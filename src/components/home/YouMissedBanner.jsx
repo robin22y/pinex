@@ -13,7 +13,7 @@
  *      MORE stage2 stocks than the snapshot did, render the banner:
  *
  *        "You missed N new Stage 2 stocks since your last visit."
- *        "Come back daily → +20 pts → stay ahead."
+ *        "Come back daily to stay ahead."
  *
  *   3. Banner auto-dismisses after 5 s. No close button (per spec).
  *      After dismiss we delete the snapshot so the banner can't
@@ -180,7 +180,7 @@ export default function YouMissedBanner() {
         lineHeight: 1.55,
         color: 'var(--text-muted, #94A3B8)',
       }}>
-        Come back daily → <strong style={{ color: '#E2E8F0' }}>+20 pts</strong> → stay ahead.
+        Come back daily to stay ahead.
       </p>
       <style>{`
         @keyframes pxYouMissedIn {

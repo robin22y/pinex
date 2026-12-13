@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../lib/supabase'
-import { awardPoints } from '../lib/pointsAwarder'
 import {
   askGemini,
   ensureKeyRegistered,
@@ -896,13 +895,6 @@ Never give buy/sell advice.`
         usage, finishReason, responseTimeMs,
         tradingConsent: false,
       })
-      if (userId) {
-        awardPoints(userId, 'research_question', {
-          fallbackPoints: 2,
-          notes: `Research (compare) ${symbol} vs ${target}`,
-          referenceId: null,
-        }).catch(() => {})
-      }
     } catch (e) {
       // eslint-disable-next-line no-console
       console.warn('[Research] Compare error:', e)
@@ -1103,13 +1095,6 @@ Never give buy/sell advice.`
         usage, finishReason, responseTimeMs,
         tradingConsent: catKey === 'trading',
       })
-      if (userId) {
-        awardPoints(userId, 'research_question', {
-          fallbackPoints: 2,
-          notes: `Research (${catKey}) on ${symbol}`,
-          referenceId: null,
-        }).catch(() => {})
-      }
     } catch (e) {
       // eslint-disable-next-line no-console
       console.warn('[Research] Error:', e)

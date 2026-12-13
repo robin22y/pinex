@@ -19,15 +19,11 @@
 // Self-fetching by design — same rationale as YouWereRight: the
 // queries below aren't reused elsewhere on Home, so threading them
 // in from Home.jsx would add complexity for no win.
-//
-// Points side-effect (config-driven, cap 3/day): each row tap fires
-// awardPoints('discovery_tap', 1pt). The cap is enforced upstream.
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { supabase } from '../lib/supabase'
-import { awardPoints } from '../lib/pointsAwarder'
 import { C } from '../styles/tokens'
 
 const MAX_RESULTS = 3
@@ -166,15 +162,6 @@ export default function WhatToLookAt({ userId }) {
 
   const isHistorical = tradingDate && tradingDate !== todayIso()
 
-  function handleTap(symbol) {
-    if (!userId) return
-    awardPoints(userId, 'discovery_tap', {
-      fallbackPoints: 1,
-      notes: `Discovery: ${symbol}`,
-      referenceId: null,
-    }).catch(() => {})
-  }
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -275,7 +262,6 @@ export default function WhatToLookAt({ userId }) {
         >
           <Link
             to={`/stock/${r.symbol}`}
-            onClick={() => handleTap(r.symbol)}
             style={{
               display: 'flex',
               justifyContent: 'space-between',

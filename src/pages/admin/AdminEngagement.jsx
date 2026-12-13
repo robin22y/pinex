@@ -6,30 +6,20 @@ import {
 import { supabase } from '../../lib/supabase'
 import { C } from '../../styles/tokens'
 import { calculateCostInr } from '../../lib/researchAssistant'
-// Re-engagement email control surface — independent of the four
+// Re-engagement email control surface — independent of the
 // analytics tabs above; lives at page-foot so admins always have a
 // one-click path to send out the WYWA blast.
 import WYWAEmailAdmin from '../../components/admin/WYWAEmailAdmin'
 import { BRAND } from '../../brand.js'
 
 // ── /admin/engagement ────────────────────────────────────────────────────
-// Four tabs:
-//   1. Streak Overview   — bar chart of users per streak bucket + quick stats
-//   2. Referrals         — table of referrals.* with status colour coding
-//   3. Questions         — daily-question responses, last 7 days, expandable
-//   4. 🔬 Research AI    — BYOK Gemini usage (counts only; never content)
+// Three tabs:
+//   1. Referrals         — table of referrals.* with status colour coding
+//   2. Questions         — daily-question responses, last 7 days, expandable
+//   3. 🔬 Research AI    — BYOK Gemini usage (counts only; never content)
 //
-// All four pull their own data on first render and cache in state. Switching
+// All three pull their own data on first render and cache in state. Switching
 // tabs does not refetch.
-
-const STREAK_BUCKETS = [
-  { label: '0 days',  test: d => d === 0 },
-  { label: '1-3',     test: d => d >= 1 && d <= 3 },
-  { label: '4-7',     test: d => d >= 4 && d <= 7 },
-  { label: '8-14',    test: d => d >= 8 && d <= 14 },
-  { label: '15-30',   test: d => d >= 15 && d <= 30 },
-  { label: '30+',     test: d => d > 30 },
-]
 
 const STATUS_COLOURS = {
   pending:        C.amber,
@@ -140,54 +130,6 @@ function TabBar({ value, onChange, tabs }) {
         )
       })}
     </div>
-  )
-}
-
-// ── Tab 1: Streak overview ──────────────────────────────────────────────
-function StreakOverview({ streaks }) {
-  const chartData = useMemo(() => STREAK_BUCKETS.map(b => ({
-    name: b.label,
-    users: streaks.filter(s => b.test(s)).length,
-  })), [streaks])
-
-  const activeStreaks = streaks.filter(s => s > 0)
-  const avg = activeStreaks.length
-    ? Math.round(activeStreaks.reduce((a, b) => a + b, 0) / activeStreaks.length)
-    : 0
-  const longest = streaks.length ? Math.max(...streaks) : 0
-  const sevenPlus = streaks.filter(s => s >= 7).length
-  const zero = streaks.filter(s => s === 0).length
-
-  return (
-    <section>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
-        <Stat label="Average streak"        value={`${avg}d`} />
-        <Stat label="Longest active streak" value={`${longest}d`} color={C.amber} />
-        <Stat label="Users 7+ day streak"   value={sevenPlus} color={C.green} />
-        <Stat label="Users with 0 streak"   value={zero} color={C.textMuted} />
-      </div>
-
-      <div style={{
-        background: C.surface, border: `1px solid ${C.border}`,
-        borderRadius: 10, padding: 16, height: 280,
-      }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
-            <CartesianGrid stroke={C.border} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="name" tick={{ fill: C.textMuted, fontSize: 11 }} axisLine={{ stroke: C.border }} tickLine={false} />
-            <YAxis tick={{ fill: C.textMuted, fontSize: 11 }} axisLine={{ stroke: C.border }} tickLine={false} />
-            <Tooltip
-              contentStyle={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, color: C.text }}
-              labelStyle={{ color: C.textMuted }}
-              cursor={{ fill: `${C.amber}22` }}
-            />
-            <Bar dataKey="users" radius={[4, 4, 0, 0]}>
-              {chartData.map((d, i) => <Cell key={i} fill={d.users > 0 ? C.amber : C.border} />)}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </section>
   )
 }
 
@@ -932,15 +874,13 @@ function ResearchAI({ events, profilesById, tradingConsentCount, keySaveEvents }
 
 // ── Top level ───────────────────────────────────────────────────────────
 const TABS = [
-  { key: 'streaks',   label: 'Streak Overview' },
   { key: 'referrals', label: 'Referrals' },
   { key: 'questions', label: 'Questions' },
   { key: 'research',  label: '🔬 Research AI' },
 ]
 
 export default function AdminEngagement() {
-  const [tab, setTab] = useState('streaks')
-  const [streaks, setStreaks] = useState(null)
+  const [tab, setTab] = useState('referrals')
   const [referrals, setReferrals] = useState(null)
   const [questions, setQuestions] = useState(null)
   const [responses, setResponses] = useState(null)
@@ -955,11 +895,9 @@ export default function AdminEngagement() {
       const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString()
       const sevenDayDate = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)
 
-      // All four datasets pulled in parallel. Each individual query catches
+      // All datasets pulled in parallel. Each individual query catches
       // its own error so one missing table doesn't blank the whole page.
-      const [pts, refs, qs, resp, researchData, consentData, keySaveData] = await Promise.all([
-        supabase.from('user_points').select('current_streak').limit(5000)
-          .then(r => r).catch(() => ({ data: [] })),
+      const [refs, qs, resp, researchData, consentData, keySaveData] = await Promise.all([
         supabase.from('referrals').select('*').order('created_at', { ascending: false }).limit(200)
           .then(r => r).catch(() => ({ data: [] })),
         supabase.from('daily_questions').select('*').gte('date', sevenDayDate).order('date', { ascending: false }).limit(20)
@@ -997,7 +935,6 @@ export default function AdminEngagement() {
       ])
 
       if (cancelled) return
-      setStreaks((pts.data || []).map(r => Number(r.current_streak) || 0))
       setReferrals(refs.data || [])
       setQuestions(qs.data || [])
       setResponses(resp.data || [])
@@ -1028,7 +965,6 @@ export default function AdminEngagement() {
   }, [])
 
   const stillLoading =
-    streaks === null ||
     referrals === null ||
     questions === null ||
     responses === null ||
@@ -1043,13 +979,12 @@ export default function AdminEngagement() {
     <div style={{ maxWidth: 1200 }}>
       <H1>Engagement</H1>
       <p style={{ fontSize: 13, color: C.textMuted, margin: '0 0 18px' }}>
-        Streak distribution, referral funnel, daily-question responses, and
+        Referral funnel, daily-question responses, and
         Research Assistant usage (counts only — question content is never logged).
       </p>
 
       <TabBar value={tab} onChange={setTab} tabs={TABS} />
 
-      {tab === 'streaks'   && <StreakOverview streaks={streaks} />}
       {tab === 'referrals' && <ReferralTracking rows={referrals} />}
       {tab === 'questions' && <DailyQuestions questions={questions} responses={responses} />}
       {tab === 'research'  && <ResearchAI events={researchEvents} profilesById={profilesById} tradingConsentCount={tradingConsentCount} keySaveEvents={keySaveEvents} />}
