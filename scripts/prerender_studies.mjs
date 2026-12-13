@@ -13,6 +13,9 @@
 //                                    texts without one show in English
 //   dist/<lang>/company/index.html   directory of the translated studies
 //   dist/sitemap.xml                 study URLs appended; existing entries kept
+//   dist/og/company/<slug>.jpg       1200×630 JPEG share image (scripts/share-cards.mjs)
+//   dist/<indexNowKey>.txt           IndexNow key; private_build/indexnow.json lists
+//                                    the changed URLs for netlify/functions/deploy-succeeded.js
 //
 // Translations never break or change English output: a translated page
 // that throws is a WARNING and is skipped. English pages change only when
@@ -45,6 +48,8 @@ import { minifyCss } from './css-min.mjs'
 import { BOTTOM_NAV, navIconSvg } from '../src/lib/siteNav.js'
 import { NAV } from '../src/config/nav.js'
 import { BREADTH_QUERY, latestBreadth } from '../src/components/study/breadth.js'
+import { makeShareCard } from './share-cards.mjs'
+import { writeIndexNow } from './indexnow.mjs'
 
 // Capitalised wordmark lead, e.g. 'pine' -> 'Pine'.
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -285,10 +290,13 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
       description ? `<meta property="og:description" content="${esc(description)}">` : '',
       canonical ? `<meta property="og:url" content="${esc(canonical)}">` : '',
       `<meta property="og:locale" content="${lang === 'en' ? 'en_IN' : `${lang}_IN`}">`,
-      `<meta name="twitter:card" content="${og.image ? 'summary_large_image' : 'summary'}">`,
+      '<meta name="twitter:card" content="summary_large_image">',
       `<meta name="twitter:title" content="${esc(og.title || title)}">`,
       description ? `<meta name="twitter:description" content="${esc(description)}">` : '',
     )
+    // No study image: the site's 1200×630 brand card, so a shared link still
+    // gets a large preview on Facebook, LinkedIn, WhatsApp and X.
+    if (!og.image) og = { ...og, image: { url: absUrl(BRAND.logo.ogImage), width: 1200, height: 630, type: 'image/png', alt: BRAND.name } }
     if (og.image) {
       meta.push(
         `<meta property="og:image" content="${esc(og.image.url)}">`,
@@ -745,6 +753,24 @@ try {
   const sizes = []
   const sitemap = []
 
+  // ── share images (og:image) ──
+  // One 1200×630 JPEG per study from its hero (else card) image: Facebook,
+  // LinkedIn and WhatsApp do not reliably preview WebP. Missing → WebP.
+  const shareCards = new Map()
+  if (!FIXTURES || process.env.SHARE_CARDS === '1') {
+    await Promise.all(
+      studies.map(async (s) => {
+        const c = s.company
+        if (!c?.slug) return
+        const media = c.hero_image?.variants?.length ? c.hero_image : c.card_image
+        const card = await makeShareCard({ file: `og/company/${c.slug}.jpg`, media, outDir: OUT, absUrl, log: warn })
+        if (card) shareCards.set(c.slug, card)
+      }),
+    )
+    log(`${shareCards.size} share image(s) written to og/company/`)
+  }
+  const studyShare = (c) => shareCards.get(c?.slug) || shareImage(c?.hero_image) || shareImage(c?.card_image)
+
   // ── translated pages (/ml/company/…) ──
   // Built FIRST, so the English pages link (hreflang, switcher) only to
   // translated pages that were actually written. Nothing here is fatal: a
@@ -795,7 +821,7 @@ try {
         const canonical = `${SITE}${prefix}/company/${encodeURIComponent(slug)}`
         const enUrl = `${SITE}/company/${encodeURIComponent(slug)}`
         const description = clip(has(tc.summary) ? tc.summary : tc.story_hook || tc.headline || c.name)
-        const image = shareImage(c.hero_image) || shareImage(c.card_image)
+        const image = studyShare(c)
         const pageTitle = C.withUi({ lang: code, labels: labelsL }, () => C.t('study_page_title', { name: c.name }))
         const page = documentHtml({
           title: `${pageTitle} | ${BRAND.name}`,
@@ -883,7 +909,8 @@ try {
     }
     const canonical = `${SITE}/company/${encodeURIComponent(slug)}`
     const description = clip(has(c.summary) ? c.summary : c.story_hook || c.headline || `${c.name}: a ${BRAND.name} company study.`)
-    const image = shareImage(c.hero_image) || shareImage(c.card_image)
+    const image = studyShare(c)
+    const original = shareImage(c.hero_image) || shareImage(c.card_image)
     const headline = clip(has(c.headline) ? c.headline : c.name, 110)
     const alternates = enAlternates(`/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
     const defaultHref = builtLang.get(DEFAULT_LANG)?.has(slug) ? `/${DEFAULT_LANG}/company/${encodeURIComponent(slug)}` : null
@@ -906,7 +933,8 @@ try {
         '@type': 'Article',
         headline,
         description,
-        ...(image ? { image: [image.url] } : {}),
+        // Large original first (Google Discover wants ≥1200 px wide), then the 1.91:1 card.
+        ...(image ? { image: [...new Set([original?.url, image.url].filter(Boolean))] } : {}),
         ...(c.published_at ? { datePublished: c.published_at } : {}),
         ...(c.updated_at ? { dateModified: c.updated_at } : {}),
         author: { '@type': 'Organization', name: `${BRAND.research}`, url: SITE },
@@ -963,7 +991,7 @@ try {
     fontsHead: fonts.head,
     css: css + homeCss + (dirAlternates ? i18nCss : ''),
     barOpts: { current: true },
-    og: { type: 'website', title: dirTitle, image: shareImage(cards[0]?.card_image) || shareImage(cards[0]?.hero_image) },
+    og: { type: 'website', title: dirTitle, image: studyShare(cards[0]) },
     jsonld: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
@@ -1005,7 +1033,8 @@ try {
       fatal.push(`homepage: rendered without exactly one <h1> (${homeBody?.length ?? 0} bytes)`)
     } else {
       const featured = C.featuredStudy(dirStudies, heroSc)?.company
-      const homeImage = shareImage(heroSc.image) || shareImage(featured?.hero_image) || shareImage(featured?.card_image)
+      const heroCard = heroSc.image && !FIXTURES ? await makeShareCard({ file: 'og/home.jpg', media: heroSc.image, outDir: OUT, absUrl, log: warn }) : null
+      const homeImage = heroCard || shareImage(heroSc.image) || (featured ? studyShare(featured) : null)
       const homeTitle = `${brand.name} — ${brand.tagline}`
       const homeDesc = clip(brand.tagline)
       const homePage = documentHtml({
@@ -1088,7 +1117,7 @@ try {
         extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin><script>${LANG_PREF_JS}</script>`,
         css: css + homeCss + i18nCss,
         barOpts: { current: true, nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
-        og: { type: 'website', title, image: shareImage(sorted[0]?.company.card_image) || shareImage(sorted[0]?.company.hero_image) },
+        og: { type: 'website', title, image: studyShare(sorted[0]?.company) },
         jsonld: {
           '@context': 'https://schema.org',
           '@type': 'CollectionPage',
@@ -1126,6 +1155,18 @@ try {
   sizes.push(['company/404.html', Buffer.byteLength(nfPage)])
 
   const added = updateSitemap(sitemap)
+
+  // ── IndexNow (Bing): queue the new/changed URLs for after the deploy ──
+  await writeIndexNow({
+    key: BRAND.indexNowKey,
+    site: SITE,
+    sitemapXml: readFileSync(resolve(OUT, 'sitemap.xml'), 'utf8'),
+    outDir: OUT,
+    privateDir: PRIVATE,
+    live: !FIXTURES,
+    all: process.env.INDEXNOW_ALL === '1',
+    log,
+  })
 
   // ── report ──
   for (const [file, bytes] of sizes) {

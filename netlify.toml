@@ -18,6 +18,11 @@
 [functions."member-content"]
   included_files = ["private_build/**", "netlify/data/**"]
 
+# IndexNow (Bing): after a production deploy, submits the new and changed
+# URLs the studies prerender listed (scripts/indexnow.mjs).
+[functions."deploy-succeeded"]
+  included_files = ["private_build/indexnow.json"]
+
 # One site build for any number of study publishes: starts a build ~5 min
 # after the last queued publish (netlify/lib/site-rebuild.cjs).
 [functions."studies-rebuild-scheduled"]
