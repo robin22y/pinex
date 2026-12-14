@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context'
 import { LoadingSpinner } from './LoadingSpinner'
 import { isAdmin } from '../lib/isAdmin'
@@ -48,8 +48,24 @@ function LocalAdminGate({ children }) {
   )
 }
 
+function NotAdmin({ email }) {
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-primary)', padding: 24 }}>
+      <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-strong)', borderRadius: 12, padding: '2rem', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2 style={{ color: 'var(--text-primary)', fontSize: 18, fontWeight: 700, margin: 0 }}>Admin only</h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: 14, margin: 0 }}>
+          You're signed in as <strong>{email || 'an account with no email'}</strong>, which isn't an admin account.
+          Sign out and sign in with the admin account to open this page.
+        </p>
+        <Link to="/" style={{ color: 'var(--info)', fontSize: 14 }}>Back to the site</Link>
+      </div>
+    </div>
+  )
+}
+
 export function AdminRoute({ children }) {
   const { loading, user } = useAuth()
+  const location = useLocation()
 
   if (loading) return <LoadingSpinner />
 
@@ -60,5 +76,14 @@ export function AdminRoute({ children }) {
     return <LocalAdminGate>{children}</LocalAdminGate>
   }
 
-  return <Navigate to="/" replace />
+  // Signed out: send to the login page and come back here afterwards.
+  // Sessions are per domain, so a login on one domain doesn't carry
+  // over to another; this used to bounce silently to the homepage.
+  if (!user) {
+    const next = location.pathname + location.search
+    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
+  }
+
+  // Signed in with a non-admin account: say so instead of bouncing.
+  return <NotAdmin email={user.email} />
 }
