@@ -280,6 +280,49 @@ try {
   expect('key metrics unit by the name, INR symbol', km.includes('(₹ crore)') && km.includes('(tonnes)'))
   expect('key metrics indian grouping', km.includes('1,25,400'))
   expect('key metrics missing value is a dash', /<td>—<\/td>/.test(km))
+  // Key numbers panel (KeyNumbers.jsx): three fixtures shaped like live studies.
+  {
+    const kfx = await server.ssrLoadModule('/src/components/study/__fixtures__/key-numbers.js')
+    const knm = await server.ssrLoadModule('/src/components/study/keyNumbers.js')
+    const { default: KeyNumbers, KEY_NUMBERS_FOOTER } = await server.ssrLoadModule('/src/components/study/KeyNumbers.jsx')
+    const kn = (label, cond) => {
+      if (!cond) fail('key-numbers', label)
+    }
+    const cellsOf = (study) => Object.fromEntries((knm.keyNumbers(study)?.cells || []).map((c) => [c.label, c.value]))
+    const banned = new RegExp(`\\b(${knm.KEY_NUMBERS_BANNED.map((w) => w.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|')})\\b`, 'i')
+    const report = []
+    for (const [slug, study] of [['honasa-consumer', kfx.honasaConsumer], ['rossell-techsys', kfx.rossellTechsys], ['paisalo-digital', kfx.paisaloDigital]]) {
+      const html = renderToStaticMarkup(createElement(KeyNumbers, { study }))
+      const text = html.replace(/<[^>]+>/g, ' ')
+      const m = banned.exec(text)
+      kn(`${slug}: banned word "${m?.[0]}"`, !m)
+      kn(`${slug}: footer`, html.includes(KEY_NUMBERS_FOOTER))
+      kn(`${slug}: no brand name`, !html.includes(BRAND.name))
+      kn(`${slug}: no dash or empty cell`, !/<dd[^>]*>(—|\s*)<\/dd>/.test(html))
+      kn(`${slug}: no rounded corners, gradients or glow`, !/border-radius|gradient|box-shadow|text-shadow/.test(html))
+      for (const c of knm.keyNumbers(study).cells) kn(`${slug}: label "${c.label}" is 5 words or more`, c.label.split(/\s+/).length < 5)
+      report.push(`  ${slug.padEnd(16)} ${knm.keyNumbers(study).fiscal_label} · ${knm.keyNumbers(study).cells.map((c) => `${c.label}: ${c.value}`).join(' · ')}`)
+    }
+    const h = cellsOf(kfx.honasaConsumer)
+    kn('honasa: latest revision of FY26, consolidated', h.Cash === '₹1,713 cr' && h['Op. cash flow'] === '₹141 cr')
+    kn('honasa: debt 0 shows as ₹0 cr, net cash', h.Debt === '₹0 cr' && h['Net cash'] === '₹1,713 cr' && !('Net debt' in h))
+    kn('honasa: ROCE/ROE calculated from equity', h['ROCE (our calculation)'] === '15.6%' && h['ROE (our calculation)'] === '10.9%')
+    const r = cellsOf(kfx.rossellTechsys)
+    kn('rossell: standalone, net debt', r['Net debt'] === '₹129 cr' && !('Net cash' in r) && r.Cash === '₹12.4 cr')
+    kn('rossell: negative cash flow keeps its sign', r['Op. cash flow'] === '−₹22.5 cr')
+    const p = cellsOf(kfx.paisaloDigital)
+    kn('paisalo: lender layout', knm.keyNumbers(kfx.paisaloDigital).lender && Object.keys(p).join('|') === 'Cash|Debt|ROE|Debt/equity (our calculation)')
+    kn('paisalo: ROE from the company KPI, D/E calculated', p.ROE === '13.2%' && p['Debt/equity (our calculation)'] === '2.46x')
+    kn('lender by sector text', knm.isLender({ sector: 'Financial Services' }) && knm.isLender({ industry: 'Private Bank' }) && knm.isLender({ slug: 'klarna-group-plc' }) && !knm.isLender({ sector: 'Consumer Goods' }))
+    // Missing values are left out, never shown as 0.
+    const gaps = cellsOf({ company: kfx.rossellTechsys.company, financial_periods: [{ period_end: '2026-03-31', period_type: 'FY', basis: 'standalone', revenue: 10, cash: 5 }] })
+    kn('missing cells are hidden', Object.keys(gaps).join('|') === 'Cash')
+    kn('no FY row → no panel', renderToStaticMarkup(createElement(KeyNumbers, { study: fx.sampleStudyEmpty })) === '')
+    kn('currency kept, never converted', knm.shortAmount(48.25, 'USD', 'million') === 'US$48.3m' && knm.shortAmount(312, 'GBP', 'million') === '£312m')
+    kn('panel sits under the dials, above the story', inr.indexOf('id="key-numbers"') > inr.indexOf('id="glance"') && inr.indexOf('id="key-numbers"') < inr.indexOf('id="cards"'))
+    console.log('\nKey numbers panel (fixtures)\n' + report.join('\n'))
+  }
+
   // Charts (Phase 7)
   const chartsIn = (html) => [...html.matchAll(/data-chart="([a-z_0-9]+)"/g)].map((m) => m[1])
   const inrCharts = chartsIn(inr)
