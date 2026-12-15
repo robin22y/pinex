@@ -311,8 +311,8 @@ try {
     kn('rossell: standalone, net debt', r['Net debt'] === '₹129 cr' && !('Net cash' in r) && r.Cash === '₹12.4 cr')
     kn('rossell: negative cash flow keeps its sign', r['Op. cash flow'] === '−₹22.5 cr')
     const p = cellsOf(kfx.paisaloDigital)
-    kn('paisalo: lender layout', knm.keyNumbers(kfx.paisaloDigital).lender && Object.keys(p).join('|') === 'Cash|Debt|ROE|Debt/equity (our calculation)')
-    kn('paisalo: ROE from the company KPI, D/E calculated', p.ROE === '13.2%' && p['Debt/equity (our calculation)'] === '2.46x')
+    kn('paisalo: lender layout', knm.keyNumbers(kfx.paisaloDigital).lender && Object.keys(p).join('|') === 'Cash|Debt|ROE (our calculation)|Debt/equity (our calculation)')
+    kn('paisalo: ROE from the KPI row, still marked ours; D/E calculated', p['ROE (our calculation)'] === '13.2%' && p['Debt/equity (our calculation)'] === '2.46x')
     kn('lender by sector text', knm.isLender({ sector: 'Financial Services' }) && knm.isLender({ industry: 'Private Bank' }) && knm.isLender({ slug: 'klarna-group-plc' }) && !knm.isLender({ sector: 'Consumer Goods' }))
     // Missing values are left out, never shown as 0.
     const gaps = cellsOf({ company: kfx.rossellTechsys.company, financial_periods: [{ period_end: '2026-03-31', period_type: 'FY', basis: 'standalone', revenue: 10, cash: 5 }] })

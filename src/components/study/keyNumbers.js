@@ -10,9 +10,10 @@
  * Rules
  *   - A cell whose value is missing is left out (never 0, never a dash).
  *   - Amounts stay in the filing's currency and unit; nothing is converted.
- *   - ROCE / ROE come from the company's own key metric for that year
- *     (metric_key 'roce' / 'roe'); when it is missing they are calculated
- *     and the label says "(our calculation)".
+ *   - ROCE / ROE come from the study's key metric for that year
+ *     (metric_key 'roce' / 'roe'), else the formula below. Every ratio on
+ *     the site uses the house formula, so the label always says
+ *     "(our calculation)".
  *   - Lenders (banks, NBFCs, insurers, financial services) get Cash, Debt,
  *     ROE and Debt/equity instead: ROCE, net cash and operating cash flow
  *     do not describe a lender.
@@ -112,20 +113,12 @@ export function keyNumbers(study) {
       const net = cash - debt
       add('net', net >= 0 ? 'Net cash' : 'Net debt', amt(Math.abs(net)))
     }
-    const roce = kpiFor(study, row, 'roce')
-    if (roce !== null) add('roce', 'ROCE', pct(roce))
-    else {
-      const v = calcRoce(row)
-      if (v !== null) add('roce', `ROCE ${CALC}`, pct(v))
-    }
+    const roce = kpiFor(study, row, 'roce') ?? calcRoce(row)
+    if (roce !== null) add('roce', `ROCE ${CALC}`, pct(roce))
   }
 
-  const roe = kpiFor(study, row, 'roe')
-  if (roe !== null) add('roe', 'ROE', pct(roe))
-  else {
-    const v = calcRoe(row)
-    if (v !== null) add('roe', `ROE ${CALC}`, pct(v))
-  }
+  const roe = kpiFor(study, row, 'roe') ?? calcRoe(row)
+  if (roe !== null) add('roe', `ROE ${CALC}`, pct(roe))
 
   if (lender) {
     const de = calcDebtEquity(row)
