@@ -7,7 +7,8 @@
  *    as /file-card-glossary.json on the first tap (the admin preview sets
  *    window.pxFcG instead).
  *  · the long view: built from its JSON block when it comes near the
- *    screen, scrolled so the newest year shows.
+ *    screen (or 4 s after load at the latest), scrolled so the newest
+ *    year shows.
  *  · the reader's checklist: its 8 boxes are built when it comes near;
  *    ticks stay in localStorage "cf_checklist_<slug>", never sent anywhere.
  *
@@ -20,7 +21,7 @@ function q(s,r){return Array.prototype.slice.call((r||d).querySelectorAll(s))}
 function e(t,c,x,col){var n=d.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;if(col)n.style.color=col;return n}
 function G(cb){if(W.pxFcG)return cb(W.pxFcG);if(!W.pxFcP)W.pxFcP=fetch('${FILE_CARD_GLOSSARY_URL}').then(function(r){if(!r.ok)throw 0;return r.json()});W.pxFcP.then(function(j){W.pxFcG=j;cb(j)}).catch(function(){W.pxFcP=null})}
 function fill(b,keys,src){G(function(j){b.textContent='';keys.split(',').forEach(function(k){var g=j.g[k];if(!g)return;var l=e('dl','fc-g');['what','how','check'].forEach(function(p){l.appendChild(e('dt',0,j.d[p],M));l.appendChild(e('dd',0,g[p],I))});b.appendChild(l)});var p=e('p','fc-src',j.d.source+': ',M);p.appendChild(e('span',0,src||j.d.no_source,I));b.appendChild(p);b.hidden=false})}
-function near(n,f){if(!n||n.pxN)return;n.pxN=1;if(!W.IntersectionObserver)return f();var o=new IntersectionObserver(function(es){if(es.some(function(x){return x.isIntersecting})){o.disconnect();f()}},{rootMargin:'600px 0px'});o.observe(n)}
+function near(n,f){if(!n||n.pxN)return;n.pxN=1;var done=0,o;function go(){if(done)return;done=1;if(o)o.disconnect();f()}if(!W.IntersectionObserver)return go();o=new IntersectionObserver(function(es){if(es.some(function(x){return x.isIntersecting}))go()},{rootMargin:'600px 0px'});o.observe(n);setTimeout(go,4000)}
 function lv(w){var J;try{J=JSON.parse(w.querySelector('.fc-lv-data').textContent)}catch(_){return}var B=w.querySelector('.fc-lv'),t=e('table','fc-t num'),h=t.createTHead().insertRow(),b=t.createTBody();
 function th(x,sc){var c=e('th',0,x,M);c.scope=sc;c.style.background=P;return c}
 var f=th('','col');f.appendChild(e('span','sr-only','Figure'));h.appendChild(f);J.y.forEach(function(y){h.appendChild(th(y,'col'))});
