@@ -9,6 +9,10 @@
  *   check — What to check next (one question)
  * plus the source title of the row the figure came from (from the data).
  *
+ * The page does not carry this text: the prerender writes it once as
+ * /file-card-glossary.json (fileCardGlossaryJson) and the page script
+ * fetches it on the first tap. The admin preview imports it on demand.
+ *
  * Keep the wording factual: no verdicts, no advice.
  */
 export const FILE_CARD_GLOSSARY = {
@@ -121,4 +125,22 @@ export const FILE_CARD_DRAWER = {
   source: 'Source',
   check: 'What to check next',
   no_source: 'Company filings',
+}
+
+/** The reader's checklist at the end of a study (built in the browser). */
+export const CHECKLIST = [
+  'I understand how it makes money',
+  'I understand its main products',
+  'I understand the revenue and profit trend',
+  'I understand whether profit turns into cash',
+  'I understand its debt',
+  'I understand who owns it',
+  'I understand the risks listed',
+  'I know what would change my mind',
+]
+
+
+/** What /file-card-glossary.json holds (written by the prerender). */
+export function fileCardGlossaryJson() {
+  return { g: FILE_CARD_GLOSSARY, d: FILE_CARD_DRAWER, c: CHECKLIST }
 }

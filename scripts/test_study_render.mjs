@@ -215,7 +215,7 @@ try {
     checkMarkup(name, html, opts)
     out[name] = html
 
-    const doc = page(`${name} — study preview`, html, css, home.TERMINAL_JS)
+    const doc = page(`${name} — study preview`, html, css, `${home.TERMINAL_JS};${home.FILE_CARD_JS}`)
     if (Buffer.byteLength(doc) > 150 * 1024) fail(name, `page is ${(Buffer.byteLength(doc) / 1024).toFixed(1)} KB (limit 150 KB)`)
     // No empty panels.
     if (/<div class="bd">\s*<\/div>/.test(html)) fail(name, 'an empty DATA panel')
@@ -286,7 +286,7 @@ try {
     const fcm = await server.ssrLoadModule('/src/components/study/fileCard.js')
     const { FILE_CARD_GLOSSARY, FILE_CARD_DRAWER } = await server.ssrLoadModule('/src/lib/fileCardGlossary.js')
     const { default: FileCard, ReaderChecklist, DepthBar } = await server.ssrLoadModule('/src/components/study/FileCard.jsx')
-    const { CHECKLIST } = fcm
+    const { CHECKLIST } = await server.ssrLoadModule('/src/lib/fileCardGlossary.js')
     const fc = (label, cond) => {
       if (!cond) fail('file-card', label)
     }
@@ -332,7 +332,18 @@ try {
     const r = view(ffx.rossellTechsys)
     fc('rossell: standalone, net debt', r.debt.label === 'Net debt' && r.debt.line === 'It owes lenders ₹129 cr more than it holds in cash.')
     fc('rossell: pledge sentence', r.owners.line === 'Promoters own 74.80%. They have pledged 3.10% of their shares as loan security.')
-    fc('rossell: not enough years → N/A', facts(ffx.rossellTechsys).revenue === 'N/A (not enough data)' && !r.cash)
+    fc('rossell: not enough years → line hidden', !('revenue' in facts(ffx.rossellTechsys)) && !r.cash)
+    const hl = Object.fromEntries(fcm.fileCard(ffx.honasaConsumer).facts.map((f) => [f.key, f.text]))
+    fc('honasa: real counts in the lines', hl.revenue === 'Revenue rose in at least 4 of the last 5 years' && hl.equity === 'Equity grew every year for the last 3 years' && hl.cash === 'Operating cash over 5 years was at least 80% of profit over 5 years')
+    const ibmL = Object.fromEntries(fcm.fileCard(ffx.ibm).facts.map((f) => [f.key, `${f.text} ${f.answer}`]))
+    fc('ibm: 3 years → "rose in 2 of the last 2 years"', ibmL.revenue === 'Revenue rose in 2 of the last 2 years YES' && ibmL.cash === 'Operating cash over 3 years was at least 80% of profit over 3 years YES')
+    fc('no data → no N/A lines (only the India-only lines elsewhere)', fcm.fileCard(ffx.ibm).facts.filter((f) => f.answer === 'N/A').every((f) => f.note === '(not used in this market)'))
+    fc('share count hidden without 3 years of shares_outstanding', !('dilution' in facts(ffx.ibm)))
+    const oo = { ...ffx.currys, financial_periods: ffx.currys.financial_periods.map((x) => (x.fiscal_label === 'FY25' ? { ...x, exceptional_items: -138 } : x.fiscal_label === 'FY23' ? { ...x, pat: null, exceptional_items: -500 } : x)) }
+    fc('one-off note under Profit', view(oo).profit.note === 'Includes one-off items of −£138m — see story')
+    const ooL = fcm.fileCard(oo).long.rows.find((x) => x.key === 'profit').cells
+    fc('one-off note in the long-view cells', ooL[0].note === 'Includes one-off items of −£500m — see story' && ooL[2].note && !ooL[1].note)
+    fc('small one-off (≤ 20% of PAT) is not noted', !fcm.oneOffNote({ pat: 312, exceptional_items: 50 }, 'GBP', 'million'))
     const p = view(ffx.paisaloDigital)
     fc('paisalo: lender rows', Object.keys(p).join('|') === 'size|profit|gnpa|debt|returns|owners')
     fc('paisalo: GNPA latest date', p.gnpa.figure === '0.66%' && p.gnpa.line === 'Out of every ₹100 lent, ₹0.66 is in loans where payments have stopped.')
@@ -348,7 +359,7 @@ try {
     fc('ibm: US$ billions', i.size.figure === 'US$67.5bn' && fcm.money(4.2, 'USD', 'billion') === 'US$4.2bn' && fcm.money(48.25, 'USD', 'million') === 'US$48.3m')
     fc('lender by sector text', fcm.companyType({ company: { sector: 'Financial Services' } }).lender && fcm.companyType({ company: { industry: 'Private Bank' } }).lender && fcm.companyType({ company: { slug: 'klarna-group-plc' } }).lender && !fcm.companyType({ company: { sector: 'Consumer Goods' } }).lender)
     fc('no data → no card', renderToStaticMarkup(createElement(FileCard, { study: fx.sampleStudyEmpty })) === '')
-    fc('checklist: 8 boxes, no score', (renderToStaticMarkup(createElement(ReaderChecklist, { slug: 'x' })).match(/type="checkbox"/g) || []).length === 8)
+    fc('checklist: 8 labels, built in the browser, no score', CHECKLIST.length === 8 && renderToStaticMarkup(createElement(ReaderChecklist, { slug: 'x' })).includes('data-slug="x"'))
     fc('depth bar: three buttons', (renderToStaticMarkup(createElement(DepthBar)).match(/data-depth=/g) || []).length === 3)
     fc('file card sits under the title, above the dials', inr.indexOf('id="file-card"') > inr.indexOf('<h1') && inr.indexOf('id="file-card"') < inr.indexOf('id="glance"'))
     fc('checklist at the end of the study', inr.indexOf('id="your-checklist"') > inr.indexOf('id="sources"'))

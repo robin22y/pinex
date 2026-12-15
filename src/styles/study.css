@@ -1108,11 +1108,13 @@
 .study-surface .fc-list { list-style: none; margin: 0; padding: 0; }
 .study-surface .fc-tap > summary, .study-surface .fc-note > summary { list-style: none; cursor: pointer; padding: 10px 0; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 2px 12px; align-items: baseline; }
 .study-surface .fc-tap > summary::-webkit-details-marker, .study-surface .fc-note > summary::-webkit-details-marker { display: none; }
-.study-surface .fc-l { font: 600 13px/1.4 var(--st-sans); grid-row: span 4; }
+.study-surface .fc-l { font: 600 13px/1.4 var(--st-sans); grid-row: span 5; }
 .study-surface .fc-v { font-size: 19px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .study-surface .fc-dir, .study-surface .fc-sub { font-size: 12.5px; line-height: 1.4; }
 .study-surface .fc-sub { font-family: var(--st-sans); }
 .study-surface .fc-line { font-size: 15px; line-height: 1.5; margin-top: 2px; }
+.study-surface .fc-drawer[hidden] { display: none; }
+.study-surface .fc-oo { display: block; font: 12px/1.4 var(--st-sans); white-space: normal; max-width: 16em; margin-top: 2px; }
 .study-surface .fc-drawer { margin: 0 0 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; }
 .study-surface .fc-g { margin: 0 0 8px; }
 .study-surface .fc-g dt { font: 600 11px/1.4 var(--st-sans); letter-spacing: .06em; text-transform: uppercase; margin: 6px 0 0; }

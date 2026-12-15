@@ -25,12 +25,13 @@ export function isLender(company) {
 
 /** (EBITDA + other income − depreciation) ÷ (equity + debt) × 100. */
 export function calcRoce(row) {
-  const ebitda = n(row.ebitda)
-  const equity = n(row.equity)
-  if (ebitda === null || equity === null) return null
-  const den = equity + (n(row.total_debt) ?? 0)
+  // Every input must be filed: a missing depreciation read as 0 overstates ROCE.
+  const v = ['ebitda', 'other_income', 'depreciation', 'equity', 'total_debt'].map((k) => n(row[k]))
+  if (v.some((x) => x === null)) return null
+  const [ebitda, other, dep, equity, debt] = v
+  const den = equity + debt
   if (den <= 0) return null
-  return ((ebitda + (n(row.other_income) ?? 0) - (n(row.depreciation) ?? 0)) / den) * 100
+  return ((ebitda + other - dep) / den) * 100
 }
 
 /** PAT ÷ equity × 100. */

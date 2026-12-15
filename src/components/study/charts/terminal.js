@@ -13,11 +13,10 @@
  *  · full study: "Open all / Close all"; on desktop (≥ 900px) the first
  *    chapter starts open.
  *  · tooltips: any [data-t] element (pointer or keyboard focus).
- *  · File Card (FileCard.jsx): reading depth (html[data-cf-depth] = 2 / 10
- *    / full, saved as localStorage "cf_depth"; default 2 on phones, 10 on
- *    desktop) closes or opens chapters and section cards; a long-view
- *    figure opens its drawer; the reader's checklist keeps its ticks in
- *    localStorage "cf_checklist_<slug>" (never sent anywhere).
+ *  · reading depth (FileCard.jsx; html[data-cf-depth] = 2 / 10 / full,
+ *    saved as localStorage "cf_depth"; default 2 on phones, 10 on desktop)
+ *    closes or opens chapters and section cards. The rest of the File Card
+ *    (drawers, long view, checklist) is charts/fileCardScript.js.
  *
  * Safe to run again on a re-rendered page (the admin preview does): the
  * document listeners are added once (document.pxT); the per-page part runs
@@ -34,12 +33,10 @@ var R=d.documentElement,DK='cf_depth';
 function ok(v){return v==='2'||v==='10'||v==='full'}
 function dep(){return R.getAttribute('data-cf-depth')}
 function setD(v,save){R.setAttribute('data-cf-depth',v);if(save)try{localStorage.setItem(DK,v)}catch(e){}q('.cf-d').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.depth===v?'true':'false')});var F=v==='full';chs().forEach(function(c){c.open=F});q('#sections details.scard').forEach(function(c){c.open=F||v==='10'&&c.id==='risks'});lab()}
-function fc(z){if(z.classList.contains('cf-d')){setD(z.dataset.depth,1);return}var w=z.closest('.fc-long'),D=w&&w.querySelector('.fc-lvd');if(!D)return;if(z.classList.contains('fc-x')){D.hidden=true;return}
-var tp=w.querySelector('template[data-fc-g="'+z.dataset.g+'"]'),B=D.querySelector('.fc-lvd-b');D.querySelector('.fc-at').textContent=z.dataset.at;B.innerHTML='';if(tp)B.appendChild(tp.content.cloneNode(true));var s=B.querySelector('.fc-src span');if(s&&z.dataset.src)s.textContent=z.dataset.src;D.hidden=false}
 function step(L){var c=L.children;return c.length>1?c[1].offsetLeft-c[0].offsetLeft:L.clientWidth}
 if(!d.pxT){d.pxT=1;d.addEventListener('click',function(e){var t=e.target,a=t.closest&&t.closest('a[href^="#"]');
 if(a){var x=el(a.getAttribute('href').slice(1));if(x&&shut(x)){e.preventDefault();show(x,1);history.replaceState(null,'','#'+x.id)}return}
-var z=t.closest&&t.closest('.cf-d,.fc-cell,.fc-x');if(z){fc(z);return}
+var z=t.closest&&t.closest('.cf-d');if(z){setD(z.dataset.depth,1);return}
 var b=t.closest&&t.closest('.fs-all,.cs-btn');if(!b)return;
 if(b.classList.contains('fs-all')){var o=chs().some(function(c){return!c.open});chs().forEach(function(c){c.open=o});lab()}
 else{var L=b.closest('.cards').querySelector('.cs');L.scrollBy({left:+b.dataset.dir*step(L),behavior:B})}});
@@ -51,8 +48,6 @@ function up(){k=0;N.hidden=L.scrollWidth<=L.clientWidth+4;var end=L.scrollLeft+L
 L.addEventListener('scroll',function(){if(!k){k=1;requestAnimationFrame(up)}},{passive:true});addEventListener('resize',up);up()});
 q('.fs-all').forEach(function(b){b.hidden=false});
 var bar=d.getElementById('cf-depth');if(bar){var v=dep();if(!ok(v)){try{v=localStorage.getItem(DK)}catch(e){}if(!ok(v))v=W.matchMedia&&matchMedia('(min-width: 768px)').matches?'10':'2'}bar.hidden=false;setD(v)}
-q('.fc-lv').forEach(function(l){l.scrollLeft=l.scrollWidth});
-q('.cf-check').forEach(function(k){if(k.pxK)return;k.pxK=1;var K='cf_checklist_'+k.dataset.slug,v='',I=q('input[data-i]',k);try{v=localStorage.getItem(K)||''}catch(e){}I.forEach(function(i){i.checked=v.charAt(+i.dataset.i)==='1';i.addEventListener('change',function(){try{localStorage.setItem(K,I.map(function(x){return x.checked?'1':'0'}).join(''))}catch(e){}})})});
 var x=el(location.hash.slice(1));if(x&&shut(x))show(x);
 else if(!bar&&!location.hash&&W.matchMedia&&matchMedia('(min-width: 900px)').matches){var f=chs()[0];if(f)f.open=true}
 lab();

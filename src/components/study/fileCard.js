@@ -204,6 +204,19 @@ export function firstSentence(md) {
   return m ? m[1] : plain
 }
 
+/**
+ * "Includes one-off items of £138m — see story" when exceptional_items is
+ * non-zero and larger than 20% of that year's PAT (absolute). When PAT is
+ * not filed the share cannot be tested, so a non-zero amount shows.
+ */
+export function oneOffNote(row, currency, unit) {
+  const ex = n(row?.exceptional_items)
+  if (ex === null || ex === 0) return null
+  const pat = n(row.pat)
+  if (pat !== null && Math.abs(ex) <= 0.2 * Math.abs(pat)) return null
+  return `Includes one-off items of ${money(ex, currency, unit)} — see story`
+}
+
 // ── 1. What it does ─────────────────────────────────────────────────────
 
 function whatItDoes(c) {
@@ -258,7 +271,7 @@ function thirtySecondView(study, type, rows) {
       key: 'profit', label: 'Profit', figure: amt(pat),
       sub: m === null ? null : `Margin ${pct(m)} ${CALC}`,
       dir: prev ? direction(pat, prev.pat, P, amt) : null,
-      line, learn: ['profit', 'profit_margin'], source_id: last.source_id,
+      line, note: oneOffNote(last, currency, unit), learn: ['profit', 'profit_margin'], source_id: last.source_id,
     })
   }
 
@@ -392,7 +405,9 @@ function longView(study, type, rows) {
   const line = (key, label, learn, get) => {
     const cells = rows.map((r) => {
       const got = get(r)
-      return got ? { value: got.text, source_id: got.source_id } : null
+      const note = key === 'profit' ? oneOffNote(r, currency, unit) : null
+      if (!got && !note) return null
+      return { value: got ? got.text : '', source_id: got ? got.source_id : r.source_id, note }
     })
     return cells.some(Boolean) ? { key, label, learn, cells } : null
   }
@@ -432,30 +447,41 @@ function longView(study, type, rows) {
 const YES = 'YES'
 const NO = 'NO'
 const NA = 'N/A'
-const NOT_ENOUGH = '(not enough data)'
 const NOT_HERE = '(not used in this market)'
 
-/** Of the last `k` year-on-year changes of `get`, how many rose; null when any is missing. */
-function rises(rows, get, k) {
-  if (rows.length < k + 1) return null
-  const w = rows.slice(-(k + 1))
-  const v = w.map(get)
-  if (v.some((x) => x === null)) return null
+/**
+ * The last values of `get` over FY rows, NULL years skipped, at most
+ * `max` changes. → { values, n } or null when fewer than `min` values.
+ */
+function lastValues(rows, get, max, min = 3) {
+  const v = rows.map(get).filter((x) => x !== null)
+  const w = v.slice(-(max + 1))
+  return w.length >= min ? { values: w, n: w.length - 1 } : null
+}
+
+/** "rose in 3 of the last 3 years" / "rose in at least 4 of the last 5 years". */
+function risesLine(what, rows, get) {
+  const s = lastValues(rows, get, 5)
+  if (!s) return null
+  const need = s.n <= 3 ? s.n : s.n - 1
   let up = 0
-  for (let i = 1; i < v.length; i++) if (v[i] > v[i - 1]) up++
-  return up
+  for (let i = 1; i < s.values.length; i++) if (s.values[i] > s.values[i - 1]) up++
+  const text = need === s.n ? `${what} rose in ${need} of the last ${s.n} years` : `${what} rose in at least ${need} of the last ${s.n} years`
+  return { text, answer: up >= need ? YES : NO }
 }
 
-/** Share count for an FY row: kpi shares, else PAT ÷ EPS. */
+/** FY share counts (shares_outstanding on the row, else the kpi), NULL years skipped. */
 function sharesAt(study, row) {
-  const k = kpiAt(study, row, ['shares_outstanding', 'shares'])
-  if (k && k.value !== null && k.value > 0) return k.value
-  const pat = n(row.pat)
-  const eps = n(row.eps)
-  if (pat === null || eps === null || eps === 0 || pat === 0 || Math.sign(pat) !== Math.sign(eps)) return null
-  return pat / eps
+  const own = n(row.shares_outstanding)
+  if (own !== null && own > 0) return own
+  const k = kpiAt(study, row, 'shares_outstanding')
+  return k && k.value !== null && k.value > 0 ? k.value : null
 }
 
+/**
+ * Lines without enough data are left out. The India-only lines (promoter
+ * holding, pledges) say "(not used in this market)" elsewhere.
+ */
 function factCheck(study, type, rows) {
   const last = rows[rows.length - 1]
   const lines = []
@@ -463,77 +489,76 @@ function factCheck(study, type, rows) {
   const yn = (ok) => (ok ? YES : NO)
   const at = (r, k) => (r ? n(r[k]) : null)
 
-  const revUp = rises(rows, (r) => at(r, 'revenue'), 5)
-  add('revenue', 'Revenue rose in at least 4 of the last 5 years', revUp === null ? NA : yn(revUp >= 4), revUp === null ? NOT_ENOUGH : null)
-  const patUp = rises(rows, (r) => at(r, 'pat'), 5)
-  add('profit', 'Profit rose in at least 4 of the last 5 years', patUp === null ? NA : yn(patUp >= 4), patUp === null ? NOT_ENOUGH : null)
+  const rev = risesLine('Revenue', rows, (r) => at(r, 'revenue'))
+  if (rev) add('revenue', rev.text, rev.answer)
+  const pat = risesLine('Profit', rows, (r) => at(r, 'pat'))
+  if (pat) add('profit', pat.text, pat.answer)
 
   if (type.lender) {
     const g = kpiSeries(study, 'gnpa')
     const gl = g[g.length - 1]
-    add('gnpa', 'Gross NPA below 2% at the latest date', gl ? yn(n(gl.value) < 2) : NA, gl ? null : NOT_ENOUGH)
+    if (gl) add('gnpa', 'Gross NPA below 2% at the latest date', yn(n(gl.value) < 2))
     const cr = kpiSeries(study, ['crar', 'car'])
     const cl = cr[cr.length - 1]
-    add('crar', 'Capital adequacy above 15% at the latest date', cl ? yn(n(cl.value) > 15) : NA, cl ? null : NOT_ENOUGH)
+    if (cl) add('crar', 'Capital adequacy above 15% at the latest date', yn(n(cl.value) > 15))
     const de = last ? deAt(study, last) : null
-    add('de4', 'Debt to equity below 4x at the latest year-end', de ? yn(de.value < 4) : NA, de ? null : NOT_ENOUGH)
+    if (de) add('de4', 'Debt to equity below 4x at the latest year-end', yn(de.value < 4))
   } else {
-    const w5 = rows.length >= 5 ? rows.slice(-5) : null
-    const ok5 = w5 && w5.every((r) => at(r, 'cfo') !== null && at(r, 'pat') !== null)
-    if (ok5) {
-      const cfo = w5.reduce((s, r) => s + at(r, 'cfo'), 0)
-      const pat = w5.reduce((s, r) => s + at(r, 'pat'), 0)
-      add('cash', 'Operating cash over 5 years was at least 80% of profit over 5 years', yn(cfo >= 0.8 * pat), null)
-    } else add('cash', 'Operating cash over 5 years was at least 80% of profit over 5 years', NA, NOT_ENOUGH)
+    const both = rows.filter((r) => at(r, 'cfo') !== null && at(r, 'pat') !== null).slice(-5)
+    if (both.length >= 3) {
+      const k = both.length
+      const cfo = both.reduce((s, r) => s + at(r, 'cfo'), 0)
+      const sum = both.reduce((s, r) => s + at(r, 'pat'), 0)
+      add('cash', `Operating cash over ${k} years was at least 80% of profit over ${k} years`, yn(cfo >= 0.8 * sum))
+    }
     const cash = at(last, 'cash')
     const debt = at(last, 'total_debt')
     const eq = at(last, 'equity')
-    add('netcash', 'Cash exceeded debt at the latest year-end', cash !== null && debt !== null ? yn(cash > debt) : NA, cash !== null && debt !== null ? null : NOT_ENOUGH)
-    add('debt_eq', 'Debt was less than equity at the latest year-end', debt !== null && eq !== null ? yn(debt < eq) : NA, debt !== null && eq !== null ? null : NOT_ENOUGH)
+    if (cash !== null && debt !== null) add('netcash', 'Cash exceeded debt at the latest year-end', yn(cash > debt))
+    if (debt !== null && eq !== null) add('debt_eq', 'Debt was less than equity at the latest year-end', yn(debt < eq))
   }
 
   const roe = last ? roeAt(study, last) : null
-  add('roe', 'Return on equity was above 15% in the latest year (a common rule of thumb)', roe ? yn(roe.value > 15) : NA, roe ? null : NOT_ENOUGH)
+  if (roe) add('roe', 'Return on equity was above 15% in the latest year (a common rule of thumb)', yn(roe.value > 15))
 
-  const eqUp = rises(rows, (r) => at(r, 'equity'), 3)
-  add('equity', 'Equity grew every year for the last 3 years', eqUp === null ? NA : yn(eqUp === 3), eqUp === null ? NOT_ENOUGH : null)
+  const eq = lastValues(rows, (r) => at(r, 'equity'), 3)
+  if (eq) {
+    let grew = true
+    for (let i = 1; i < eq.values.length; i++) if (!(eq.values[i] > eq.values[i - 1])) grew = false
+    add('equity', `Equity grew every year for the last ${eq.n} years`, yn(grew))
+  }
 
-  const s0 = rows.length >= 4 ? sharesAt(study, rows[rows.length - 4]) : null
-  const s1 = last ? sharesAt(study, last) : null
-  const dil = s0 !== null && s1 !== null ? (s1 / s0 - 1) * 100 : null
-  add('dilution', 'Share count grew less than 5% in 3 years (little dilution)', dil === null ? NA : yn(dil < 5), dil === null ? NOT_ENOUGH : null)
+  // Hidden until a share count is filed for 3 or more years.
+  const sh = lastValues(rows, (r) => sharesAt(study, r), 3)
+  if (sh) {
+    const g = (sh.values[sh.values.length - 1] / sh.values[0] - 1) * 100
+    add('dilution', `Share count grew less than 5% in ${sh.n} years (little dilution)`, yn(g < 5))
+  }
 
   if (type.promoters) {
     const h = holdingSeries(study, 'promoter_insider').filter((r) => n(r.pct) !== null).slice(-4)
-    let held = null
     if (h.length === 4) {
-      held = true
+      let held = true
       for (let i = 1; i < 4; i++) if (Math.round(n(h[i].pct) * 100) < Math.round(n(h[i - 1].pct) * 100)) held = false
+      add('promoter', 'Promoter holding did not fall over the last 4 shareholding dates', yn(held))
     }
-    add('promoter', 'Promoter holding did not fall over the last 4 shareholding dates', held === null ? NA : yn(held), held === null ? NOT_ENOUGH : null)
-    const hl = holdingSeries(study, 'promoter_insider').filter((r) => n(r.pct) !== null || n(r.pledged_pct) !== null)
-    const latest = hl[hl.length - 1]
-    const q = latest ? n(latest.pledged_pct) : null
-    add('pledge', 'No promoter shares pledged at the latest date', q === null ? NA : yn(q === 0), q === null ? NOT_ENOUGH : null)
+    const hl = holdingSeries(study, 'promoter_insider')
+    const q = hl.length ? n(hl[hl.length - 1].pledged_pct) : null
+    if (q !== null) add('pledge', 'No promoter shares pledged at the latest date', yn(q === 0))
   } else {
     add('promoter', 'Promoter holding did not fall over the last 4 shareholding dates', NA, NOT_HERE)
     add('pledge', 'No promoter shares pledged at the latest date', NA, NOT_HERE)
   }
 
   if (!type.lender) {
-    let rec = null
     if (rows.length >= 3) {
       const a = rows[rows.length - 3]
-      const b = last
-      const r0 = at(a, 'receivables'), r1 = at(b, 'receivables'), v0 = at(a, 'revenue'), v1 = at(b, 'revenue')
-      if (r0 !== null && r1 !== null && v0 > 0 && r0 > 0 && v1 !== null) rec = r1 / r0 <= v1 / v0
+      const r0 = at(a, 'receivables'), r1 = at(last, 'receivables'), v0 = at(a, 'revenue'), v1 = at(last, 'revenue')
+      if (r0 !== null && r1 !== null && v0 > 0 && r0 > 0 && v1 !== null) add('receivables', 'Receivables grew no faster than revenue over the last 2 years', yn(r1 / r0 <= v1 / v0))
     }
-    add('receivables', 'Receivables grew no faster than revenue over the last 2 years', rec === null ? NA : yn(rec), rec === null ? NOT_ENOUGH : null)
     const e = at(last, 'ebitda')
     const f = at(last, 'finance_cost')
-    let cover = null
-    if (e !== null && f !== null) cover = f === 0 ? e > 0 : e / f > 3
-    add('interest', `Interest cover above 3x in the latest year: EBITDA ÷ finance cost ${CALC}`, cover === null ? NA : yn(cover), cover === null ? NOT_ENOUGH : null)
+    if (e !== null && f !== null) add('interest', `Interest cover above 3x in the latest year: EBITDA ÷ finance cost ${CALC}`, yn(f === 0 ? e > 0 : e / f > 3))
   }
   return lines
 }
@@ -570,7 +595,7 @@ export const FILE_CARD_BANNED = [
   'healthy', 'comfortable', 'positive', 'negative',
 ]
 
-// ── Depth selector and reader checklist (FileCard.jsx) ───────────────────
+// ── Depth selector (FileCard.jsx) ─────────────────────────────────────────
 
 export const DEPTHS = [
   ['2', '2 min'],
@@ -585,15 +610,3 @@ export const DEPTH_KEY = 'cf_depth'
  * script (terminal.js) does the rest.
  */
 export const DEPTH_EARLY_JS = `(function(){var v;try{v=localStorage.getItem('${DEPTH_KEY}')}catch(e){}if(v!=='2'&&v!=='10'&&v!=='full')v=window.matchMedia&&matchMedia('(min-width: 768px)').matches?'10':'2';document.documentElement.setAttribute('data-cf-depth',v)})()`
-
-export const CHECKLIST = [
-  'I understand how it makes money',
-  'I understand its main products',
-  'I understand the revenue and profit trend',
-  'I understand whether profit turns into cash',
-  'I understand its debt',
-  'I understand who owns it',
-  'I understand the risks listed',
-  'I know what would change my mind',
-]
-

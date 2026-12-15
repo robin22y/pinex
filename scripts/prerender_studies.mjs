@@ -648,9 +648,9 @@ function guest(){if(!free()){var k=d.querySelector('.st-lock');if(k)k.hidden=fal
 var f=d.querySelector('.st-free');if(f)f.hidden=false;wait(true);fetch('/.netlify/functions/member-content?'+q,{credentials:'omit'}).then(fill).catch(fail)}
 if(window.pxMember&&window.pxSignedIn&&pxSignedIn()){wait(true);pxMember(q).then(function(r){if(!r){wait(false);guest();return}return fill(r)}).catch(fail)}else guest()})()`
 
-/** The inline script of a study page: terminal.js as pxTerm(), then the members loader. */
-function studyScript(terminalJs) {
-  return `window.pxTerm=function(){${terminalJs}};pxTerm();${MEMBER_SESSION_JS};${MEMBER_STUDY_JS}`
+/** The inline script of a study page: terminal.js as pxTerm(), the File Card part, then the members loader. */
+function studyScript(terminalJs, fileCardJs = '') {
+  return `window.pxTerm=function(){${terminalJs}};pxTerm();${fileCardJs};${MEMBER_SESSION_JS};${MEMBER_STUDY_JS}`
 }
 
 /** Write a members-only fragment where member-content.js reads it. */
@@ -823,7 +823,7 @@ try {
           extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin><script>${LANG_PREF_JS};${C.DEPTH_EARLY_JS}</script>`,
           css: css + i18nCss,
           barOpts: { nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
-          script: studyScript(C.TERMINAL_JS),
+          script: studyScript(C.TERMINAL_JS, C.FILE_CARD_JS),
           progress: true,
           og: { type: 'article', title: pageTitle, image, published: c.published_at, modified: c.updated_at },
           jsonld: {
@@ -910,7 +910,7 @@ try {
       css: alternates ? css + i18nCss : css,
       // Dials, drawers, chips and tooltips (charts/terminal.js), plus the
       // loader that fills the members-only part for a signed-in user.
-      script: studyScript(C.TERMINAL_JS),
+      script: studyScript(C.TERMINAL_JS, C.FILE_CARD_JS),
       progress: true,
       barOpts: { current: true },
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
@@ -1012,6 +1012,8 @@ try {
   }
   // Search index for the homepage's study search (fetched on first focus).
   writeFileSync(resolve(OUT, 'studies-index.json'), JSON.stringify(C.searchIndex(dirStudies)), 'utf8')
+  // File Card tap-to-learn text and checklist labels (fetched on first tap).
+  writeFileSync(resolve(OUT, C.FILE_CARD_GLOSSARY_URL.slice(1)), JSON.stringify(C.fileCardGlossaryJson()), 'utf8')
   try {
     const homeBody = renderToStaticMarkup(createElement(C.HomePage, { site: homeSite, studies: dirStudies, series, whatsNew, labels, disclaimer, market, breadth }))
     if (!homeBody || (homeBody.match(/<h1[ >]/g) || []).length !== 1) {

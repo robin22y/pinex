@@ -3,7 +3,12 @@
  * Card (what it does, the 30-second view, what changed, the long view, the
  * fact check) and, at the end of the study, the reader's checklist.
  *
- * Data and rules: fileCard.js. Tap-to-learn text: src/lib/fileCardGlossary.js.
+ * Data and rules: fileCard.js. Tap-to-learn text and checklist labels:
+ * src/lib/fileCardGlossary.js, which the page does NOT carry: the page script
+ * (charts/fileCardScript.js) fetches it as /file-card-glossary.json on the
+ * first tap or when the checklist comes near. The long view ships as a
+ * small JSON block and is built when it comes near the screen. So the
+ * first view carries only the card's facts.
  * Layout is in study.css under .fc / .cf-depth / .cf-check; colours are
  * inline styles from the study tokens (neutral only: no good/bad colours).
  * Behaviour (depth choice, long-view drawer, checklist ticks) is in the page
@@ -12,8 +17,7 @@
  * Guests see all of this: only chapter body text follows the free-study rule.
  */
 import { Markdown } from './markdown.jsx'
-import { CHECKLIST, DEPTHS, FILE_CARD_FOOTER, fileCard } from './fileCard.js'
-import { FILE_CARD_DRAWER, FILE_CARD_GLOSSARY } from '../../lib/fileCardGlossary.js'
+import { DEPTHS, FILE_CARD_FOOTER, fileCard } from './fileCard.js'
 
 const INK = { color: 'var(--ink)' }
 const MUTE = { color: 'var(--mute)' }
@@ -29,33 +33,6 @@ export function DepthBar() {
           {label}
         </button>
       ))}
-    </div>
-  )
-}
-
-// ── Tap to learn ────────────────────────────────────────────────────────
-
-function Learn({ keys, source }) {
-  const D = FILE_CARD_DRAWER
-  return (
-    <div className="fc-drawer" style={{ borderTop: RULE, background: 'var(--pn2)' }}>
-      {keys.map((k) => {
-        const g = FILE_CARD_GLOSSARY[k]
-        if (!g) return null
-        return (
-          <dl key={k} className="fc-g">
-            <dt style={MUTE}>{D.what}</dt>
-            <dd style={INK}>{g.what}</dd>
-            <dt style={MUTE}>{D.how}</dt>
-            <dd style={INK}>{g.how}</dd>
-            <dt style={MUTE}>{D.check}</dt>
-            <dd style={INK}>{g.check}</dd>
-          </dl>
-        )
-      })}
-      <p className="fc-src" style={MUTE}>
-        {D.source}: <span style={INK}>{source || D.no_source}</span>
-      </p>
     </div>
   )
 }
@@ -77,8 +54,10 @@ function ViewRow({ r, titles }) {
           ) : null}
           {r.sub ? <span className="fc-sub" style={MUTE}>{r.sub}</span> : null}
           {r.line ? <span className="fc-line" style={INK}>{r.line}</span> : null}
+          {r.note ? <span className="fc-oo" style={MUTE}>{r.note}</span> : null}
         </summary>
-        <Learn keys={r.learn} source={titles.get(r.source_id)} />
+        {/* Tap to learn: filled by the page script from the glossary. */}
+        <div className="fc-drawer" data-g={r.learn.join(',')} data-src={titles.get(r.source_id) || ''} hidden style={{ borderTop: RULE, background: 'var(--pn2)' }} />
       </details>
     </li>
   )
@@ -109,53 +88,46 @@ function Changed({ notes }) {
   )
 }
 
+/** Escaped for a <script type="application/json"> block. */
+const jsonBlock = (v) => JSON.stringify(v).replace(/</g, '\\u003c')
+
+/**
+ * The long view ships as JSON: { y: years, u: unit, s: source titles,
+ * r: [{ k, l, g, c: [value | null], i: [source index], o: [one-off note] }] }.
+ * The page script builds the table (and its tap-to-learn drawer) when it
+ * comes near the screen.
+ */
 function LongView({ long, titles }) {
   if (!long || !long.rows.length) return null
-  const learnKeys = [...new Set(long.rows.map((r) => r.learn))]
+  const src = []
+  const idx = (id) => {
+    const t = titles.get(id)
+    if (!t) return -1
+    if (!src.includes(t)) src.push(t)
+    return src.indexOf(t)
+  }
+  const data = {
+    y: long.years,
+    r: long.rows.map((r) => ({
+      k: r.key, l: r.label, g: r.learn,
+      c: r.cells.map((c) => (c ? c.value : null)),
+      i: r.cells.map((c) => (c ? idx(c.source_id) : -1)),
+      o: r.cells.map((c) => (c?.note ? c.note : null)),
+    })),
+  }
+  data.s = src
   return (
     <div className="fc-long" id="long-view">
       <h3 className="fc-h3" style={MUTE}>
         The long view {long.unitLabel ? <span className="num" style={MUTE}>· {long.unitLabel}</span> : null}
       </h3>
-      <div className="fc-lv" tabIndex={0} role="region" aria-label="The long view">
-        <table className="fc-t num">
-          <thead>
-            <tr>
-              <th scope="col" style={{ ...MUTE, background: 'var(--pn)' }}><span className="sr-only">Figure</span></th>
-              {long.years.map((y) => (
-                <th key={y} scope="col" style={{ ...MUTE, background: 'var(--pn)' }}>{y}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {long.rows.map((r) => (
-              <tr key={r.key} style={{ borderTop: RULE }}>
-                <th scope="row" style={{ ...MUTE, background: 'var(--pn)' }}>{r.label}</th>
-                {r.cells.map((c, i) => (
-                  <td key={long.years[i]} style={{ ...INK, background: 'var(--pn)' }}>
-                    {c ? (
-                      <button type="button" className="fc-cell" data-g={r.learn} data-src={titles.get(c.source_id) || ''} data-at={`${r.label} · ${long.years[i]}`} style={INK}>
-                        {c.value}
-                      </button>
-                    ) : null}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {/* Filled by the page script from the templates below when a figure is tapped. */}
+      <div className="fc-lv" tabIndex={0} role="region" aria-label="The long view" />
+      <script type="application/json" className="fc-lv-data" dangerouslySetInnerHTML={{ __html: jsonBlock(data) }} />
       <div className="fc-lvd" hidden aria-live="polite" style={{ border: RULE, background: 'var(--pn2)' }}>
         <p className="fc-at num" style={INK} />
         <div className="fc-lvd-b" />
         <button type="button" className="fc-x" style={{ color: 'var(--amb)' }}>Close</button>
       </div>
-      {learnKeys.map((k) => (
-        <template key={k} data-fc-g={k}>
-          <Learn keys={[k]} source="" />
-        </template>
-      ))}
     </div>
   )
 }
@@ -217,22 +189,17 @@ export default function FileCard({ study, titles }) {
 
 // ── Your checklist (end of the study) ───────────────────────────────────
 
-/** Ticks are saved in this browser only (localStorage "cf_checklist_<slug>"); never sent anywhere. */
+/**
+ * Ticks are saved in this browser only (localStorage "cf_checklist_<slug>");
+ * never sent anywhere. The 8 boxes are built by the page script from the
+ * glossary file (CHECKLIST) when the section comes near.
+ */
 export function ReaderChecklist({ slug }) {
   if (!slug) return null
   return (
     <section className="cf-check" id="your-checklist" data-slug={slug} aria-labelledby="cf-check-h" style={{ borderTop: RULE, borderBottom: RULE, background: 'var(--pn)' }}>
       <h2 id="cf-check-h" className="fc-h" style={MUTE}>Your checklist — private to you</h2>
-      <ul className="fc-list" role="list">
-        {CHECKLIST.map((label, i) => (
-          <li key={i} style={{ borderTop: RULE }}>
-            <label className="cf-ci" style={INK}>
-              <input type="checkbox" data-i={i} />
-              <span>{label}</span>
-            </label>
-          </li>
-        ))}
-      </ul>
+      <ul className="fc-list" role="list" />
     </section>
   )
 }
