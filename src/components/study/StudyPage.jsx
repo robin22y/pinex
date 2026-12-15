@@ -6,12 +6,14 @@
  * fetching, no Date.now() — dates come from the data, so output is stable.
  *
  * Order (visual first): header bar · headline, summary, key-figures tape ·
+ * depth selector (2 min · 10 min · Full study) · the File Card (what it
+ * does, 30-second view, what changed, long view, fact check: FileCard.jsx) ·
  * "In 30 seconds" (story hook + dial tiles that jump to their charts) ·
- * Key numbers (latest FY: cash, debt, returns; sticky on desktop) ·
  * "The story in N cards" (scroll-snap strip) · DATA grid of charts ·
  * "Read the full study" (each chapter a <details>) · Then/Now/Next, people,
  * products, market, developments, risks, watching, central question as
- * collapsed cards · sources (collapsed card) · disclaimer.
+ * collapsed cards · sources (collapsed card) · the reader's checklist ·
+ * disclaimer.
  *
  * Props
  *   study   { company, sources, founders, timeline, products, tam,
@@ -49,7 +51,8 @@ import { DEFAULT_SECTION_TITLES, numberSources, readingMinutes, sourceRows } fro
 import StudyLayout from './StudyLayout.jsx'
 import { DataGrid, LangNotice, LangSwitch, TermBar, TermHead } from './Terminal.jsx'
 import { FullStory, Glance, StoryCards } from './Visual.jsx'
-import KeyNumbers from './KeyNumbers.jsx'
+import FileCard, { DepthBar, ReaderChecklist } from './FileCard.jsx'
+import { fileCard } from './fileCard.js'
 import { terminalModel } from './charts/page.js'
 import FoundersSection from './Founders.jsx'
 import ProductsList from './Products.jsx'
@@ -75,6 +78,8 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
   const ctx = { sourceNumbers: refs, sourceTitles: new Map(sourceRows(s).map((x) => [x.id, x.title])) }
   const m = terminalModel(s)
   const p = { s, T, refs, ctx, currency: c.reporting_currency, unit: c.reporting_unit }
+  // The reader's checklist only on a study with something to check.
+  const checklist = fileCard(s) || m.story?.chapters?.length ? <ReaderChecklist slug={c.slug} /> : null
 
   // Public on the static page (and in the admin preview): cards and charts.
   const visuals = (
@@ -97,6 +102,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
         <WatchList card title={T['watching']} watch_items={s.watch_items} />
         <CentralQuestion card title={T['central-question']} central_question={c.central_question} />
         <SourcesList card title={T['sources']} numbered={numbered} />
+        {part === 'all' ? checklist : null}
         {part === 'all' ? <StudyDisclaimer text={disclaimer} /> : null}
       </div>
     </>
@@ -110,8 +116,9 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
       <TermBar company={c} study={s} switcher={<LangSwitch links={languages} />} />
       <LangNotice text={notice} />
       <TermHead company={c} tape={m.tape} />
+      <DepthBar />
+      <FileCard study={s} titles={ctx.sourceTitles} />
       <Glance company={c} dials={m.dials} ctx={ctx} />
-      <KeyNumbers study={s} />
       {part === 'preview' ? (
         <>
           {visuals}
@@ -119,6 +126,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
           <MemberSlot slug={c.slug} lang={lang} lock={m.story?.chapters?.length ? null : lock} />
           <div className="wrap secs">
             <FreeStudyLine path={path} slug={c.slug} />
+            {checklist}
             <StudyDisclaimer text={disclaimer} />
           </div>
         </>

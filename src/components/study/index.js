@@ -53,3 +53,4 @@ export { storyChapters, extractDataLinks, resolveDataLinks } from './charts/stor
 export { CHART_DEFS, CHART_KEYS, buildChart, studyCharts } from './charts/model.js'
 export { defaultChartText } from './charts/text.js'
 export { TERMINAL_JS } from './charts/terminal.js'
+export { DEPTH_EARLY_JS } from './fileCard.js'

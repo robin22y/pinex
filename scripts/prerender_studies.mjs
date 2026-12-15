@@ -820,7 +820,7 @@ try {
             { hreflang: 'x-default', href: enUrl },
           ],
           fontsHead: fonts.head,
-          extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin><script>${LANG_PREF_JS}</script>`,
+          extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin><script>${LANG_PREF_JS};${C.DEPTH_EARLY_JS}</script>`,
           css: css + i18nCss,
           barOpts: { nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
           script: studyScript(C.TERMINAL_JS),
@@ -900,7 +900,8 @@ try {
     const alternates = enAlternates(`/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
     const defaultHref = builtLang.get(DEFAULT_LANG)?.has(slug) ? `/${DEFAULT_LANG}/company/${encodeURIComponent(slug)}` : null
     const page = documentHtml({
-      extraHead: defaultHref ? `<script>${langRedirectJs(defaultHref)}</script>` : alternates ? `<script>${LANG_PREF_JS}</script>` : '',
+      // Reading depth (File Card) is set before paint, so hidden parts never flash.
+      extraHead: `${defaultHref ? `<script>${langRedirectJs(defaultHref)}</script>` : alternates ? `<script>${LANG_PREF_JS}</script>` : ''}<script>${C.DEPTH_EARLY_JS}</script>`,
       title: `${c.name} — Company Study | ${BRAND.name}`,
       description,
       canonical,
