@@ -1090,6 +1090,27 @@
 .study-surface .tl-n { margin: 0; font: 12px/1.45 var(--st-sans); color: var(--mute); }
 .study-surface .tl-n a { color: inherit; }
 
+/* Key numbers (KeyNumbers.jsx): under the dials, above the story. Layout
+   only; colours are inline styles. Square, flat: no radius, no shadow.
+   Phones: 2-column grid, scrolls away. Desktop: one row, sticky under
+   the 56px header bar. */
+.study-surface .kn { margin-top: 24px; border-radius: 0; }
+.study-surface .kn-in { padding-top: 12px; padding-bottom: 10px; }
+.study-surface .kn-h { font: 600 12px/1.4 var(--st-sans); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
+.study-surface .kn-h .num { letter-spacing: 0; text-transform: none; margin-left: 6px; }
+.study-surface .kn .num { font-family: 'JetBrains Mono', var(--st-mono); font-variant-numeric: tabular-nums; }
+.study-surface .kn-grid { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 0; }
+.study-surface .kn-c { margin: 0; padding: 0 12px; min-width: 0; }
+.study-surface .kn-l { font: 500 12px/1.35 var(--st-sans); margin: 0 0 2px; }
+.study-surface .kn-v { font-size: 17px; font-weight: 500; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.study-surface .kn-f { font: 11px/1.4 var(--st-sans); margin: 8px 0 0; }
+@media (min-width: 768px) {
+  .study-surface .kn { position: sticky; top: 57px; z-index: 30; }
+  .study-surface .kn-grid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  html:has(.study-surface .kn) { scroll-padding-top: 136px; }
+}
+@media print { .study-surface .kn { position: static; } }
+
 /* The story in N cards: scroll-snap strip, the next card's edge in view */
 .study-surface .cards { padding-top: 40px; }
 .study-surface .cs { list-style: none; margin: 0 -14px; padding: 4px 14px 16px; display: grid; grid-auto-flow: column; grid-auto-columns: 84%; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 14px; overscroll-behavior-x: contain; scrollbar-width: thin; }
