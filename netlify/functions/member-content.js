@@ -1,14 +1,17 @@
 /**
- * member-content — content only registered, signed-in users get.
+ * member-content — content kept off the public pages.
  *
  *   GET  ?what=screener                    → the screener rows (JSON)
- *   GET  ?what=study&lang=en&slug=<slug>   → the members-only part of a
- *                                            study page (HTML fragment)
+ *   GET  ?what=study&lang=en&slug=<slug>   → the full text of a study page
+ *                                            (HTML fragment)
  *   POST ?what=refresh  { refresh_token }  → a renewed Supabase session
  *
- * GETs need `Authorization: Bearer <Supabase access token>`
- * (netlify/lib/require-member.cjs). The static pages send it with
- * scripts/static/member-session.js.
+ * The screener needs `Authorization: Bearer <Supabase access token>`
+ * (netlify/lib/require-member.cjs); the static pages send it with
+ * scripts/static/member-session.js. Study text needs no token: guests get
+ * one study in full, metered in the browser (FREE_STUDY_LIMIT in
+ * scripts/prerender_studies.mjs), so the page script fetches it for them
+ * too. It is still never a public page (noindex, not in the sitemap).
  *
  * Files are bundled with the function, never published as pages
  * (netlify.toml included_files):
@@ -55,14 +58,6 @@ exports.handler = async (event) => {
   }
 
   if (event.httpMethod !== 'GET') return json(405, { ok: false, error: 'GET only.' })
-  const who = await requireMember(event)
-  if (!who.ok) return json(who.statusCode, { ok: false, error: who.error })
-
-  if (what === 'screener') {
-    const body = readBundled('netlify/data/screener.json')
-    if (body == null) return json(404, { ok: false, error: 'Screener data not found.' })
-    return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', ...PRIVATE }, body }
-  }
 
   if (what === 'study') {
     const lang = String(q.lang || 'en')
@@ -70,7 +65,16 @@ exports.handler = async (event) => {
     if (!/^[a-z]{2}$/.test(lang) || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,150}$/.test(slug)) return json(400, { ok: false, error: 'Bad study.' })
     const body = readBundled(`private_build/studies/${lang}/${slug}.html`)
     if (body == null) return json(404, { ok: false, error: 'Study not found.' })
-    return { statusCode: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', ...PRIVATE }, body }
+    return { statusCode: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', ...PRIVATE }, body }
+  }
+
+  const who = await requireMember(event)
+  if (!who.ok) return json(who.statusCode, { ok: false, error: who.error })
+
+  if (what === 'screener') {
+    const body = readBundled('netlify/data/screener.json')
+    if (body == null) return json(404, { ok: false, error: 'Screener data not found.' })
+    return { statusCode: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', ...PRIVATE }, body }
   }
 
   return json(400, { ok: false, error: 'Unknown request.' })
