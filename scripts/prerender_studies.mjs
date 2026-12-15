@@ -625,20 +625,32 @@ const MEMBER_SESSION_JS = readFileSync(resolve(ROOT, 'scripts/static/member-sess
   .replace(/\n\s*/g, '\n')
   .trim()
 
-// Fills .st-gated (StudyPage part="preview") with the members fragment when
-// a Supabase session is cached; otherwise the log-in prompt stays. pxTerm()
-// re-runs the terminal script so the new cards, panels and chapters work.
-const MEMBER_STUDY_JS = `(function(){var g=document.querySelector('.st-gated');if(!g||!window.pxMember||!pxSignedIn())return;
-var w=g.querySelector('.st-gate-wait'),E=g.querySelector('.st-gate-err');g.classList.add('is-loading');if(w)w.hidden=false;
-function done(){g.classList.remove('is-loading');if(w)w.hidden=true}
-pxMember('what=study&lang='+encodeURIComponent(g.getAttribute('data-lang')||'en')+'&slug='+encodeURIComponent(g.getAttribute('data-slug')||'')).then(function(r){
-if(!r){done();return}if(!r.ok)throw new Error(r.status);
-return r.text().then(function(h){g.innerHTML=h;done();g.classList.add('is-open');if(window.pxTerm)pxTerm()})
-}).catch(function(){done();if(E)E.hidden=false})})()`
+// Guests read FREE_STUDY_LIMIT studies in full; the first ones they open are
+// remembered in localStorage[FREE_STUDY_KEY] (comma-separated slugs, so with
+// a limit of 1 it is just that slug). Storage that can't be read counts as
+// not used. Signed-in users always get the full study.
+const FREE_STUDY_LIMIT = 1
+const FREE_STUDY_KEY = 'cf_free_study'
 
-/** The inline script of a study page: terminal.js as pxTerm(), then the members loader. */
-function studyScript(terminalJs) {
-  return `window.pxTerm=function(){${terminalJs}};pxTerm();${MEMBER_SESSION_JS};${MEMBER_STUDY_JS}`
+// The full study (StudyPage part="members", from member-content.js) replaces
+// the outline #story and fills .st-gated with the section cards, for a
+// signed-in user or a guest's free study. Any other study for a guest: the
+// register panel (.st-lock) under the first chapter. pxTerm() re-runs the
+// terminal script so the new chapters and panels work.
+const MEMBER_STUDY_JS = `(function(){var LIMIT=${FREE_STUDY_LIMIT},KEY='${FREE_STUDY_KEY}',d=document,g=d.querySelector('.st-gated');if(!g)return;
+var slug=g.getAttribute('data-slug')||'',q='what=study&lang='+encodeURIComponent(g.getAttribute('data-lang')||'en')+'&slug='+encodeURIComponent(slug),w=g.querySelector('.st-gate-wait'),E=g.querySelector('.st-gate-err');
+function wait(on){g.classList[on?'add':'remove']('is-loading');if(w)w.hidden=!on}
+function fail(){wait(false);if(E)E.hidden=false}
+function fill(r){if(!r.ok)throw new Error(r.status);return r.text().then(function(h){var t=d.createElement('div'),o=d.getElementById('story'),n;t.innerHTML=h;n=t.querySelector('#story');if(n&&o)o.parentNode.replaceChild(n,o);g.innerHTML='';while(t.firstChild)g.appendChild(t.firstChild);wait(false);g.classList.add('is-open');if(window.pxTerm)pxTerm()})}
+function free(){var L;try{L=String(localStorage.getItem(KEY)||'').split(',').filter(Boolean)}catch(e){return true}
+if(L.indexOf(slug)>=0)return true;if(L.length>=LIMIT)return false;L.push(slug);try{localStorage.setItem(KEY,L.join(','))}catch(e){}return true}
+function guest(){if(!free()){var k=d.querySelector('.st-lock');if(k)k.hidden=false;return}
+var f=d.querySelector('.st-free');if(f)f.hidden=false;wait(true);fetch('/.netlify/functions/member-content?'+q,{credentials:'omit'}).then(fill).catch(fail)}
+if(window.pxMember&&window.pxSignedIn&&pxSignedIn()){wait(true);pxMember(q).then(function(r){if(!r){wait(false);guest();return}return fill(r)}).catch(fail)}else guest()})()`
+
+/** The inline script of a study page: terminal.js as pxTerm(), the File Card part, then the members loader. */
+function studyScript(terminalJs, fileCardJs = '') {
+  return `window.pxTerm=function(){${terminalJs}};pxTerm();${fileCardJs};${MEMBER_SESSION_JS};${MEMBER_STUDY_JS}`
 }
 
 /** Write a members-only fragment where member-content.js reads it. */
@@ -808,10 +820,10 @@ try {
             { hreflang: 'x-default', href: enUrl },
           ],
           fontsHead: fonts.head,
-          extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin><script>${LANG_PREF_JS}</script>`,
+          extraHead: `<link rel="preload" as="font" type="font/woff2" href="${I18N_FONT}" crossorigin><script>${LANG_PREF_JS};${C.DEPTH_EARLY_JS}</script>`,
           css: css + i18nCss,
           barOpts: { nav: [{ label: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, href: `${prefix}/company` }], company: `${prefix}/company`, companyLabel: labelsL.nav_company_studies || C.UI_DEFAULTS.nav_company_studies, skip: labelsL.skip_to_content || C.UI_DEFAULTS.skip_to_content },
-          script: studyScript(C.TERMINAL_JS),
+          script: studyScript(C.TERMINAL_JS, C.FILE_CARD_JS),
           progress: true,
           og: { type: 'article', title: pageTitle, image, published: c.published_at, modified: c.updated_at },
           jsonld: {
@@ -888,7 +900,8 @@ try {
     const alternates = enAlternates(`/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
     const defaultHref = builtLang.get(DEFAULT_LANG)?.has(slug) ? `/${DEFAULT_LANG}/company/${encodeURIComponent(slug)}` : null
     const page = documentHtml({
-      extraHead: defaultHref ? `<script>${langRedirectJs(defaultHref)}</script>` : alternates ? `<script>${LANG_PREF_JS}</script>` : '',
+      // Reading depth (File Card) is set before paint, so hidden parts never flash.
+      extraHead: `${defaultHref ? `<script>${langRedirectJs(defaultHref)}</script>` : alternates ? `<script>${LANG_PREF_JS}</script>` : ''}<script>${C.DEPTH_EARLY_JS}</script>`,
       title: `${c.name} — Company Study | ${BRAND.name}`,
       description,
       canonical,
@@ -897,7 +910,7 @@ try {
       css: alternates ? css + i18nCss : css,
       // Dials, drawers, chips and tooltips (charts/terminal.js), plus the
       // loader that fills the members-only part for a signed-in user.
-      script: studyScript(C.TERMINAL_JS),
+      script: studyScript(C.TERMINAL_JS, C.FILE_CARD_JS),
       progress: true,
       barOpts: { current: true },
       og: { type: 'article', title: `${c.name} — Company Study`, image, published: c.published_at, modified: c.updated_at },
@@ -999,6 +1012,8 @@ try {
   }
   // Search index for the homepage's study search (fetched on first focus).
   writeFileSync(resolve(OUT, 'studies-index.json'), JSON.stringify(C.searchIndex(dirStudies)), 'utf8')
+  // File Card tap-to-learn text and checklist labels (fetched on first tap).
+  writeFileSync(resolve(OUT, C.FILE_CARD_GLOSSARY_URL.slice(1)), JSON.stringify(C.fileCardGlossaryJson()), 'utf8')
   try {
     const homeBody = renderToStaticMarkup(createElement(C.HomePage, { site: homeSite, studies: dirStudies, series, whatsNew, labels, disclaimer, market, breadth }))
     if (!homeBody || (homeBody.match(/<h1[ >]/g) || []).length !== 1) {

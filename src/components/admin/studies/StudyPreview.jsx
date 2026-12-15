@@ -15,6 +15,7 @@ import { Helmet } from 'react-helmet-async'
 import StudyPage from '../../study/StudyPage.jsx'
 import { unknownStoryLinks } from '../../study/charts/page.js'
 import { TERMINAL_JS } from '../../study/charts/terminal.js'
+import { FILE_CARD_JS } from '../../study/charts/fileCardScript.js'
 import '../../../styles/study.css'
 import { applyTranslations } from '../../study/i18n.js'
 import { loadI18nLanguages, loadStudy, loadTranslations, previewSiteContent, resolveStudyMedia } from './api.js'
@@ -76,7 +77,13 @@ export default function StudyPreview({ id }) {
   const shownLocal = lang !== 'en' && local?.lang === lang ? local : null
   const shown = shownLocal ? shownLocal.study : state?.study
   useEffect(() => {
-    if (shown) new Function(TERMINAL_JS)()
+    if (!shown) return
+    new Function(TERMINAL_JS)()
+    // The File Card's glossary is loaded on demand, as on the live page.
+    import('../../../lib/fileCardGlossary.js').then((m) => {
+      window.pxFcG = m.fileCardGlossaryJson()
+      new Function(FILE_CARD_JS)()
+    })
   }, [shown])
   const unknown = useMemo(() => (state ? unknownStoryLinks(state.study) : []), [state])
 

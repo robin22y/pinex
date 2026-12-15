@@ -216,8 +216,34 @@ function Chips({ chips }) {
   )
 }
 
-/** Each chapter a <details>: summary row = number, heading, ">>" line. */
-export function FullStory({ story, company, readingMinutes, labels }) {
+/** The chapter's number, heading and ">>" line. */
+function ChapterHead({ ch }) {
+  return (
+    <>
+      <span className="cn m" aria-hidden="true">
+        {pad2(ch.n)}
+      </span>
+      <span className="chap-t">
+        <h3>{ch.title}</h3>
+        {hasText(ch.summary) && (
+          <span className="chap-s">
+            <Inline text={ch.summary} keyPrefix={`s${ch.n}`} />
+          </span>
+        )}
+      </span>
+    </>
+  )
+}
+
+/**
+ * Each chapter a <details>: summary row = number, heading, ">>" line.
+ *
+ * outline: the static page's version — every chapter's heading and ">>"
+ * line, no chapter text and no lead (those come with the full study, which
+ * the page script swaps in for this whole section). `lock` renders under
+ * the first chapter (the guest panel, hidden until the script shows it).
+ */
+export function FullStory({ story, company, readingMinutes, labels, outline = false, lock = null }) {
   if (!story) return null
   const c = company || {}
   const L = labels || {}
@@ -229,40 +255,39 @@ export function FullStory({ story, company, readingMinutes, labels }) {
     <section className="wrap fs" id="story" aria-labelledby="story-h">
       <div className="sh2">
         <h2 id="story-h">{minutes ? t('full_study', { n: minutes }) : t('full_study_plain')}</h2>
-        {many && (
+        {many && !outline && (
           <button type="button" className="fs-all" hidden data-open={t('open_all')} data-close={t('close_all')} aria-controls={story.chapters.map((ch) => ch.slug).join(' ')}>
             {t('open_all')}
           </button>
         )}
       </div>
       <p className="fs-meta">{meta.join(' · ')}</p>
-      {story.lead && (story.lead.body || story.lead.chips?.length) && (
+      {!outline && story.lead && (story.lead.body || story.lead.chips?.length) && (
         <div className="fs-lead">
           <Markdown source={story.lead.body} keyPrefix="lead" />
           <Chips chips={story.lead.chips} />
         </div>
       )}
-      {story.chapters.map((ch) => (
-        <details className="chap" id={ch.slug} key={ch.n} data-n={ch.n}>
-          <summary>
-            <span className="cn m" aria-hidden="true">
-              {pad2(ch.n)}
-            </span>
-            <span className="chap-t">
-              <h3>{ch.title}</h3>
-              {hasText(ch.summary) && (
-                <span className="chap-s">
-                  <Inline text={ch.summary} keyPrefix={`s${ch.n}`} />
-                </span>
-              )}
-            </span>
-          </summary>
-          <div className="chap-b">
-            {ch.body && <Markdown source={ch.body} keyPrefix={`ch${ch.n}`} />}
-            <Chips chips={ch.chips} />
-          </div>
-        </details>
-      ))}
+      {outline
+        ? story.chapters.map((ch, i) => (
+            <div className="chap chap-x" id={ch.slug} key={ch.n} data-n={ch.n}>
+              <div className="chap-row">
+                <ChapterHead ch={ch} />
+              </div>
+              {i === 0 ? lock : null}
+            </div>
+          ))
+        : story.chapters.map((ch) => (
+            <details className="chap" id={ch.slug} key={ch.n} data-n={ch.n}>
+              <summary>
+                <ChapterHead ch={ch} />
+              </summary>
+              <div className="chap-b">
+                {ch.body && <Markdown source={ch.body} keyPrefix={`ch${ch.n}`} />}
+                <Chips chips={ch.chips} />
+              </div>
+            </details>
+          ))}
     </section>
   )
 }
