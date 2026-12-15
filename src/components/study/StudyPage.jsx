@@ -28,12 +28,16 @@
  *   notice         text under the header bar on a translated page
  *
  *   part           'all' (default: the whole page, as the admin preview shows
- *                  it), 'preview' (what a guest gets: header, tape, the
- *                  30-second glance, then an empty .st-gated section with a
- *                  log-in prompt, then the disclaimer) or 'members' (only the
- *                  rest, as a fragment, served to signed-in users by
- *                  netlify/functions/member-content.js and dropped into
- *                  .st-gated by the page script)
+ *                  it), 'preview' (the static page: header, tape, the
+ *                  30-second glance, story cards, charts, and the full study
+ *                  as an outline of chapter headings with their ">>" lines,
+ *                  no chapter text; then an empty .st-gated slot and the
+ *                  disclaimer) or 'members' (the full study with chapter
+ *                  text plus the section cards, as a fragment served by
+ *                  netlify/functions/member-content.js; the page script
+ *                  swaps it in for signed-in users and for a guest's one
+ *                  free study, see FREE_STUDY_LIMIT in
+ *                  scripts/prerender_studies.mjs)
  *   path           the page's own URL path (log-in links return to it)
  *
  * The inline script (progressive enhancement: card counter and arrows,
@@ -70,10 +74,16 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
   const m = terminalModel(s)
   const p = { s, T, refs, ctx, currency: c.reporting_currency, unit: c.reporting_unit }
 
-  const members = (
+  // Public on the static page (and in the admin preview): cards and charts.
+  const visuals = (
     <>
       <StoryCards story={m.story} dials={m.dials} />
       <DataGrid items={m.items} p={p} />
+    </>
+  )
+  // The full text: guests' one free study, signed-in users, admin preview.
+  const members = (
+    <>
       <FullStory story={m.story} company={c} readingMinutes={readingMinutes(s)} labels={labels} />
       <div className="wrap secs" id="sections">
         <ThenNowNext card title={T['then-now-next']} then_text={c.then_text} now_text={c.now_text} next_text={c.next_text} />
@@ -90,6 +100,8 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
     </>
   )
   if (part === 'members') return members
+  // Under the first chapter; in the slot when a study has no chapters.
+  const lock = <FreeStudyLock path={path} slug={c.slug} />
 
   return (
     <StudyLayout lang={lang}>
@@ -99,35 +111,70 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
       <Glance company={c} dials={m.dials} ctx={ctx} />
       {part === 'preview' ? (
         <>
-          <MemberGate slug={c.slug} lang={lang} path={path} />
+          {visuals}
+          <FullStory story={m.story} company={c} readingMinutes={readingMinutes(s)} labels={labels} outline lock={lock} />
+          <MemberSlot slug={c.slug} lang={lang} lock={m.story?.chapters?.length ? null : lock} />
           <div className="wrap secs">
+            <FreeStudyLine path={path} slug={c.slug} />
             <StudyDisclaimer text={disclaimer} />
           </div>
         </>
-      ) : members}
+      ) : (
+        <>
+          {visuals}
+          {members}
+        </>
+      )}
     </StudyLayout>
   )
 }
 
+/** Log-in links return here: the page's own path. */
+const nextOf = (path, slug) => encodeURIComponent(path || `/company/${slug || ''}`)
+
 /**
- * The members-only slot. Static HTML holds only the prompt; the page
- * script (MEMBER_STUDY_JS in scripts/prerender_studies.mjs) replaces the
- * contents with the fetched fragment when a Supabase session is cached.
+ * Where the full text lands. Static HTML holds only the loading and error
+ * lines (hidden); the page script (MEMBER_STUDY_JS in
+ * scripts/prerender_studies.mjs) swaps the outline for the full study and
+ * puts the section cards here. The SEO JSON-LD marks .st-gated as the part
+ * that is not free.
  */
-function MemberGate({ slug, lang, path }) {
-  const next = encodeURIComponent(path || `/company/${slug || ''}`)
+function MemberSlot({ slug, lang, lock }) {
   return (
     <section className="st-gated" id="members" data-slug={slug} data-lang={lang || 'en'} aria-live="polite">
-      <div className="wrap st-gate">
-        <h2>{t('gate_title')}</h2>
-        <p className="st-gate-text">{t('gate_text')}</p>
-        <p className="st-gate-wait" hidden>{t('gate_loading')}</p>
-        <p className="st-gate-err" hidden>{t('gate_error')}</p>
-        <p className="st-gate-cta">
-          <a className="st-gate-btn" href={`/register?next=${next}`}>{t('gate_register')}</a>
-          <a className="st-gate-link" href={`/login?next=${next}`}>{t('gate_login')}</a>
-        </p>
-      </div>
+      {lock ? <div className="wrap">{lock}</div> : null}
+      <p className="wrap st-gate-wait" hidden style={{ color: 'var(--mute)' }}>{t('gate_loading')}</p>
+      <p className="wrap st-gate-err" hidden style={{ color: 'var(--mute)' }}>{t('gate_error')}</p>
     </section>
+  )
+}
+
+/** Under the first chapter, shown by the page script once a guest's free study is used. */
+function FreeStudyLock({ path, slug }) {
+  const next = nextOf(path, slug)
+  return (
+    <div className="st-lock" hidden style={{ margin: '0 0 20px', padding: '18px 20px', border: '1px solid var(--rule)', borderRadius: 0, background: 'var(--pn)', color: 'var(--ink)' }}>
+      <p style={{ margin: '0 0 14px', fontSize: 17, lineHeight: 1.5, color: 'var(--ink)' }}>{t('free_used')}</p>
+      <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: '10px 18px', alignItems: 'center' }}>
+        <a href={`/register?next=${next}`} style={{ display: 'inline-block', padding: '10px 18px', borderRadius: 0, background: 'var(--amb)', color: 'var(--on-acc)', fontWeight: 700, textDecoration: 'none' }}>
+          {t('gate_register')}
+        </a>
+        <a href={`/login?next=${next}`} style={{ color: 'var(--ink)', fontWeight: 600 }}>
+          {t('gate_login')}
+        </a>
+      </p>
+    </div>
+  )
+}
+
+/** Bottom of a guest's free study, shown by the page script. */
+function FreeStudyLine({ path, slug }) {
+  return (
+    <p className="st-free" hidden style={{ margin: '24px 0 0', fontSize: 14, color: 'var(--mute)' }}>
+      {t('free_line')} ·{' '}
+      <a href={`/register?next=${nextOf(path, slug)}`} style={{ color: 'var(--amb)' }}>
+        {t('free_line_cta')}
+      </a>
+    </p>
   )
 }
