@@ -150,14 +150,14 @@ body{min-height:100vh}
 const THEME_KEY = storageKey('theme', '-')
 
 // Reader's language choice ('ml' | 'en'), set by clicking the switcher.
-// Malayalam is the default: an English study page that has a Malayalam
-// version sends the reader there unless they picked English. Crawlers are
-// left alone so both versions stay indexed (hreflang links).
+// English is the default (robin, 17 Dec 2026): an English study page sends
+// the reader to its Malayalam version only when they picked Malayalam
+// before. Crawlers are left alone so both versions stay indexed (hreflang).
 const LANG_KEY = storageKey('lang', '-')
 const DEFAULT_LANG = 'ml'
 const LANG_PREF_JS = `document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-lang-pref]');if(a)try{localStorage.setItem('${LANG_KEY}',a.getAttribute('data-lang-pref'))}catch(x){}})`
 const langRedirectJs = (href) =>
-  `(function(){try{if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var p=localStorage.getItem('${LANG_KEY}');if(p==='en'||/[?&]lang=en\\b/.test(location.search))return;location.replace(${JSON.stringify(href)}+location.hash)}catch(e){}})();${LANG_PREF_JS}`
+  `(function(){try{if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var p=localStorage.getItem('${LANG_KEY}');if(p!=='ml'||/[?&]lang=en\\b/.test(location.search))return;location.replace(${JSON.stringify(href)}+location.hash)}catch(e){}})();${LANG_PREF_JS}`
 // Visit beacon ids — the same keys as src/lib/trackVisit.js (the app).
 const VISITOR_KEY = storageKey('vid')
 const SESSION_KEY = storageKey('sid')
