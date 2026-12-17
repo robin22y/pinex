@@ -625,16 +625,28 @@ const MEMBER_SESSION_JS = readFileSync(resolve(ROOT, 'scripts/static/member-sess
   .replace(/\n\s*/g, '\n')
   .trim()
 
-// Fills .st-gated (StudyPage part="preview") with the members fragment when
-// a Supabase session is cached; otherwise the log-in prompt stays. pxTerm()
-// re-runs the terminal script so the new cards, panels and chapters work.
-const MEMBER_STUDY_JS = `(function(){var g=document.querySelector('.st-gated');if(!g||!window.pxMember||!pxSignedIn())return;
-var w=g.querySelector('.st-gate-wait'),E=g.querySelector('.st-gate-err');g.classList.add('is-loading');if(w)w.hidden=false;
-function done(){g.classList.remove('is-loading');if(w)w.hidden=true}
-pxMember('what=study&lang='+encodeURIComponent(g.getAttribute('data-lang')||'en')+'&slug='+encodeURIComponent(g.getAttribute('data-slug')||'')).then(function(r){
-if(!r){done();return}if(!r.ok)throw new Error(r.status);
-return r.text().then(function(h){g.innerHTML=h;done();g.classList.add('is-open');if(window.pxTerm)pxTerm()})
-}).catch(function(){done();if(E)E.hidden=false})})()`
+// Guests read FREE_STUDY_LIMIT studies in full; the first ones they open are
+// remembered in localStorage[FREE_STUDY_KEY] (comma-separated slugs, so with
+// a limit of 1 it is just that slug). Storage that can't be read counts as
+// not used. Signed-in users always get the full study.
+const FREE_STUDY_LIMIT = 1
+const FREE_STUDY_KEY = 'cf_free_study'
+
+// The full study (StudyPage part="members", from member-content.js) replaces
+// the outline #story and fills .st-gated with the section cards, for a
+// signed-in user or a guest's free study. Any other study for a guest: the
+// register panel (.st-lock) under the first chapter. pxTerm() re-runs the
+// terminal script so the new chapters and panels work.
+const MEMBER_STUDY_JS = `(function(){var LIMIT=${FREE_STUDY_LIMIT},KEY='${FREE_STUDY_KEY}',d=document,g=d.querySelector('.st-gated');if(!g)return;
+var slug=g.getAttribute('data-slug')||'',q='what=study&lang='+encodeURIComponent(g.getAttribute('data-lang')||'en')+'&slug='+encodeURIComponent(slug),w=g.querySelector('.st-gate-wait'),E=g.querySelector('.st-gate-err');
+function wait(on){g.classList[on?'add':'remove']('is-loading');if(w)w.hidden=!on}
+function fail(){wait(false);if(E)E.hidden=false}
+function fill(r){if(!r.ok)throw new Error(r.status);return r.text().then(function(h){var t=d.createElement('div'),o=d.getElementById('story'),n;t.innerHTML=h;n=t.querySelector('#story');if(n&&o)o.parentNode.replaceChild(n,o);g.innerHTML='';while(t.firstChild)g.appendChild(t.firstChild);wait(false);g.classList.add('is-open');if(window.pxTerm)pxTerm()})}
+function free(){var L;try{L=String(localStorage.getItem(KEY)||'').split(',').filter(Boolean)}catch(e){return true}
+if(L.indexOf(slug)>=0)return true;if(L.length>=LIMIT)return false;L.push(slug);try{localStorage.setItem(KEY,L.join(','))}catch(e){}return true}
+function guest(){if(!free()){var k=d.querySelector('.st-lock');if(k)k.hidden=false;return}
+var f=d.querySelector('.st-free');if(f)f.hidden=false;wait(true);fetch('/.netlify/functions/member-content?'+q,{credentials:'omit'}).then(fill).catch(fail)}
+if(window.pxMember&&window.pxSignedIn&&pxSignedIn()){wait(true);pxMember(q).then(function(r){if(!r){wait(false);guest();return}return fill(r)}).catch(fail)}else guest()})()`
 
 /** The inline script of a study page: terminal.js as pxTerm(), then the members loader. */
 function studyScript(terminalJs) {

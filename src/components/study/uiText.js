@@ -44,11 +44,12 @@ export const UI_DEFAULTS = {
   read_part: 'Read this part',
   full_study: 'Read the full study ({n} min)',
   full_study_plain: 'Read the full study',
-  // members-only part of a study (guests see the preview + this prompt)
-  gate_title: 'Read the full study',
-  gate_text: 'The story cards, every data panel, the full study and the detailed sections are for registered members. Signing up is free.',
+  // full study text: a guest's one free study, then the register panel
+  free_used: 'Your free study is used. Register free to read every study in full.',
+  free_line: 'This is your free study',
+  free_line_cta: 'Register to read all',
   gate_login: 'Log in',
-  gate_register: 'Create a free account',
+  gate_register: 'Register',
   gate_loading: 'Loading the full study…',
   gate_error: 'The full study could not be loaded. Reload the page to try again.',
   open_all: 'Open all',
