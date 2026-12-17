@@ -7,12 +7,22 @@
 // own dynamically-imported chunk. Calls fired before init resolves are
 // chained onto the ensure-loaded promise and replayed once it lands.
 
+import { BRAND } from '../brand.js'
+
 const KEY = import.meta.env.VITE_POSTHOG_KEY
+
+// Cookie choice from CookieBanner: '1' (accept all), 'necessary' (reject
+// analytics), or unset (not answered yet).
+export const COOKIE_KEY = `${BRAND.storagePrefix}_cookies_accepted`
+
+export function analyticsRejected() {
+  try { return localStorage.getItem(COOKIE_KEY) === 'necessary' } catch { return false }
+}
 
 let ready = null
 
 function ensure() {
-  if (!KEY) return Promise.resolve(null)
+  if (!KEY || analyticsRejected()) return Promise.resolve(null)
   if (!ready) {
     ready = import('posthog-js')
       .then(({ default: posthog }) => {
@@ -46,4 +56,17 @@ export function reset() {
 
 export function capture(event, props) {
   ensure().then((p) => p && p.capture(event, props))
+}
+
+/**
+ * The visitor chose "Necessary only": stop capturing now if the SDK is
+ * already running. ensure() never loads it again while the choice stands.
+ */
+export function optOut() {
+  if (!ready) return
+  ready.then((p) => {
+    if (!p) return
+    try { p.opt_out_capturing(); p.reset() } catch { /* ignore */ }
+  })
+  ready = Promise.resolve(null)
 }

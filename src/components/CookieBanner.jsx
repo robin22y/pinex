@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 
-import Icon from './ui/Icon'
-import { BRAND } from '../brand.js'
-const COOKIE_KEY = `${BRAND.storagePrefix}_cookies_accepted`
+import { COOKIE_KEY, optOut } from '../lib/posthog'
 
+// Two equal choices: "Accept all" (analytics on) or "Necessary only"
+// (analytics off: lib/posthog.js won't load and stops if running). Sign-in
+// and settings storage are necessary and work either way.
 export default function CookieBanner() {
-  const navigate = useNavigate()
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -15,18 +15,28 @@ export default function CookieBanner() {
     // (~5s after load). Even though the banner is position:fixed,
     // its sudden appearance was contributing ~0.06 to CLS because
     // Chrome counts it as a visual shift in the user's viewport.
-    // Delaying it costs nothing UX-wise — the user is reading the
-    // page content for the first few seconds anyway.
     const t = setTimeout(() => setVisible(true), 4000)
     return () => clearTimeout(t)
   }, [])
 
-  const accept = () => {
-    localStorage.setItem(COOKIE_KEY, '1')
+  const choose = (value) => {
+    try { localStorage.setItem(COOKIE_KEY, value) } catch { /* private mode */ }
+    if (value === 'necessary') optOut()
     setVisible(false)
   }
 
   if (!visible) return null
+
+  const btn = {
+    flexShrink: 0,
+    minHeight: 44,
+    padding: '0 16px',
+    borderRadius: 10,
+    fontSize: 14,
+    fontWeight: 600,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  }
 
   return (
     <div style={{
@@ -35,46 +45,40 @@ export default function CookieBanner() {
       padding: '0 12px',
       pointerEvents: 'none',
     }}>
-      <div style={{
-        background: 'var(--bg-surface)',
-        border: '1px solid var(--border)',
-        borderRadius: 12,
-        padding: '14px 16px',
-        display: 'flex', alignItems: 'center', gap: 12,
-        maxWidth: 580, width: '100%',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-        pointerEvents: 'all',
-      }}>
-        <Icon name="cookie" style={{ fontSize: 20, color: 'var(--text-muted)', flexShrink: 0 }} />
-
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, flex: 1 }}>
-          We use cookies for analytics and to improve your experience.{' '}
+      <div
+        role="region"
+        aria-label="Cookie choices"
+        style={{
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-strong)',
+          borderRadius: 12,
+          padding: '14px 16px',
+          display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
+          maxWidth: 640, width: '100%',
+          boxShadow: 'var(--shadow-raised, 0 8px 32px rgba(0,0,0,0.3))',
+          pointerEvents: 'all',
+        }}
+      >
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5, flex: '1 1 260px' }}>
+          We use analytics cookies to see which pages help readers. Sign-in works either way.{' '}
+          <Link to="/privacy" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>Privacy Policy</Link>
+        </p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
-            onClick={() => navigate('/privacy')}
-            style={{ background: 'none', border: 'none', color: 'var(--info)', fontSize: 13, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}
+            onClick={() => choose('necessary')}
+            style={{ ...btn, background: 'transparent', color: 'var(--text-primary)', border: '1px solid var(--border-strong)' }}
           >
-            Privacy Policy
+            Necessary only
           </button>
-        </p>
-
-        <button
-          type="button"
-          onClick={accept}
-          style={{
-            flexShrink: 0,
-            padding: '7px 18px',
-            borderRadius: 8,
-            border: 'none',
-            background: 'linear-gradient(135deg, #38BDF8, #0ea5e9)',
-            color: '#051020',
-            fontSize: 13, fontWeight: 700,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Accept
-        </button>
+          <button
+            type="button"
+            onClick={() => choose('1')}
+            style={{ ...btn, background: 'var(--accent)', color: 'var(--accent-on)', border: '1px solid var(--accent)' }}
+          >
+            Accept all
+          </button>
+        </div>
       </div>
     </div>
   )

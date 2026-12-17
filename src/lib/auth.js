@@ -1,5 +1,6 @@
 import { CONFIG } from '../config'
 import { supabase } from './supabase'
+import { BRAND } from '../brand.js'
 
 export function signInWithGoogle() {
   // Redirect lands on /auth/callback, NOT a feature page. The callback
@@ -121,4 +122,58 @@ export function sendPasswordReset(email) {
 
 export function updatePassword(newPassword) {
   return supabase.auth.updateUser({ password: newPassword })
+}
+
+// ── Email sign-in links (no password) ──────────────────────────────────
+// Register sends one with createUser: true (it makes the account on first
+// use); Login with createUser: false, so a typo can't create a stray
+// account. The link lands on /auth/callback like Google and email confirm.
+export function sendMagicLink(email, { createUser = false } = {}) {
+  return supabase.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: createUser,
+      emailRedirectTo: `${window.location.origin}/auth/callback`,
+    },
+  })
+}
+
+// ── Consent given on the Register page, before a redirect ───────────────
+// Google and email-link sign-ups leave the site before an account exists,
+// so the Terms/Privacy tick can't be written to the profile yet. Register
+// stores the time it was ticked; AuthCallback writes it once there is a
+// session. Without it TosGate would ask the same question a second time.
+const CONSENT_KEY = `${BRAND.storagePrefix}_pending_consent`
+const CONSENT_MAX_AGE_MS = 60 * 60 * 1000
+
+export function rememberConsent() {
+  try { localStorage.setItem(CONSENT_KEY, new Date().toISOString()) } catch { /* private mode */ }
+}
+
+export function forgetConsent() {
+  try { localStorage.removeItem(CONSENT_KEY) } catch { /* private mode */ }
+}
+
+/**
+ * Write a consent ticked within the last hour to this user's profile.
+ * Resolves true when it wrote one (the caller should then reload, so the
+ * profile the app already holds is read again).
+ */
+export async function applyPendingConsent(user) {
+  let at
+  try { at = localStorage.getItem(CONSENT_KEY) } catch { return false }
+  if (!at || !user?.id) return false
+  forgetConsent()
+  const t = Date.parse(at)
+  if (!Number.isFinite(t) || Date.now() - t > CONSENT_MAX_AGE_MS) return false
+  try {
+    const { error } = await supabase
+      .from('profiles')
+      .update({ tos_accepted: true, tos_accepted_at: new Date(t).toISOString() })
+      .eq('id', user.id)
+      .or('tos_accepted.is.null,tos_accepted.eq.false')
+    return !error
+  } catch {
+    return false // Non-fatal: TosGate asks again.
+  }
 }
