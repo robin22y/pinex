@@ -197,6 +197,15 @@ if(g){var rd=d.getElementById('dsec-'+sp),nt=d.querySelector('.dsx-note');if(rd)
 d.querySelectorAll('.dlead,.dgrid>li').forEach(function(el){if(el.getAttribute('data-sec')!==sp)el.hidden=true});
 g.classList.add('is-on');if(nt){var nm=g.querySelector('h3 a');nt.querySelector('b').textContent=nm?nm.textContent:sp;nt.hidden=false}
 var top=d.querySelector('.dir-sec');if(top)top.scrollIntoView()}
+var dt=d.querySelector('.dtools');if(dt){var ds=d.querySelector('.dir-sec'),dg=ds&&ds.querySelector('.dgrid'),dq=d.getElementById('dq'),so=d.getElementById('dsort'),dc=ds.querySelector('.dcount'),dn=ds.querySelector('.dnone');
+if(dg&&dq&&so&&dc){var lis=[].slice.call(dg.children),tot=+dc.getAttribute('data-n'),allTxt=dc.textContent,ofT=dc.getAttribute('data-of')||'{n} of {total}',ga=function(el,k){return el.getAttribute(k)||''};
+var cmp={new:function(a,b){return ga(b,'data-up').localeCompare(ga(a,'data-up'))},short:function(a,b){var x=+ga(a,'data-min')||1e9,y=+ga(b,'data-min')||1e9;return x-y||ga(a,'data-name').localeCompare(ga(b,'data-name'))},az:function(a,b){return ga(a,'data-name').localeCompare(ga(b,'data-name'))}};
+var run=function(){var v=dq.value.trim().toLowerCase(),s=so.value,ck=ds.querySelector('.dsec:checked'),k=ck&&ck.id!=='dsec-all'?ck.id.slice(5):'',on=!!(v||k||s!=='lead'),n=0;
+ds.classList.toggle('is-filtering',on);(cmp[s]?lis.slice().sort(cmp[s]):lis).forEach(function(li){dg.appendChild(li)});
+lis.forEach(function(li){var dup=li.classList.contains('dlead-dup'),ok=(!dup||on)&&(!v||ga(li,'data-q').indexOf(v)>=0)&&(!k||ga(li,'data-sec')===k);li.hidden=!ok;if(ok)n++});
+var ld=ds.querySelector('.dlead');if(ld)ld.hidden=on;if(!on)n++;
+dc.textContent=on?ofT.replace('{n}',n).replace('{total}',tot):allTxt;if(dn)dn.hidden=n>0};
+dt.hidden=false;dq.addEventListener('input',run);so.addEventListener('change',run);ds.addEventListener('change',function(e){if(e.target.classList.contains('dsec'))run()});if(sp)run()}}
 try{var ls=localStorage,ss=sessionStorage,TV='/.netlify/functions/track-visit';if(!navigator.webdriver&&!/^(localhost|127\\.|\\[::1\\])/.test(location.hostname)){
 var rid=function(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return x.toString(36).padStart(2,'0')}).join('').slice(0,20)},
 vid=function(s,k){try{var v=s.getItem(k);if(!v){v=rid();s.setItem(k,v)}return v}catch(_){return null}},tk;

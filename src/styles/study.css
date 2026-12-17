@@ -1245,6 +1245,28 @@
 .study-surface #dsec-all:checked ~ .dchips label[for="dsec-all"] { color: var(--ink); border-color: var(--amb); background: var(--st-accent-dim); }
 @media (pointer: coarse) { .study-surface .dchips label { min-height: 44px; } }
 
+/* Directory: the lead panel steps aside while a sector, search or sort is
+   on, and its grid copy (.dlead-dup) takes part instead. Sector without JS
+   uses :has(); search and sort set .is-filtering (page script). */
+.study-surface .dgrid > li.dlead-dup { display: none; }
+.study-surface .dir-sec:has(.dsec:not(#dsec-all):checked) .dlead,
+.study-surface .dir-sec.is-filtering .dlead { display: none; }
+.study-surface .dir-sec:has(.dsec:not(#dsec-all):checked) .dgrid > li.dlead-dup,
+.study-surface .dir-sec.is-filtering .dgrid > li.dlead-dup { display: block; }
+.study-surface .dgrid > li[hidden] { display: none !important; }
+.study-surface .dtools { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 0 0 20px; }
+.study-surface .dtools[hidden] { display: none; }
+.study-surface .dtools label { display: grid; gap: 6px; }
+.study-surface .dtools-q { flex: 1 1 280px; }
+.study-surface .dtools-s { flex: 0 1 220px; }
+.study-surface .dtools-l { font: 600 13px var(--st-sans); color: var(--st-text-2); }
+.study-surface .dtools input,
+.study-surface .dtools select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--st-border-strong); border-radius: 10px; background: var(--pn); color: var(--ink); font: 16px var(--st-sans); }
+.study-surface .dtools input:focus-visible,
+.study-surface .dtools select:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .dnone { margin: 8px 0 0; font: 15px var(--st-sans); color: var(--st-text-2); }
+.study-surface .dnone a { color: var(--amb); }
+
 /* DataTile (no image): quiet panel, the figure in the headline serif */
 .study-surface .st-datatile { background-color: var(--pn2); background-image: none; border-color: var(--rule); }
 .study-surface .dt-code { font: 600 13px var(--st-mono); color: var(--mute); }
