@@ -504,6 +504,14 @@ MEMBER_JS = "\n".join(
     .read_text(encoding="utf-8").splitlines()
     if ln.strip() and not ln.strip().startswith("//"))
 
+# scripts/static/signup-reminder.js, shared with the study pages: a guest
+# gets a "create a free account" card every 2 minutes.
+SIGNUP_JS = "\n".join(
+    ln.strip() for ln in (Path(__file__).resolve().parent / "static" / "signup-reminder.js")
+    .read_text(encoding="utf-8").splitlines()
+    if ln.strip() and not ln.strip().startswith("//")
+).replace("__PX_SIGNUP_KEY__", f"{brand.STORAGE_PREFIX}-signup-next")
+
 JS = """(function(){
 var $=function(i){return document.getElementById(i)};
 var list=$('list'),msg=$('msg'),bar=$('n'),chain=$('chain'),
@@ -714,7 +722,7 @@ def build_html(as_of, c):
         "</main>\n"
         f"<footer>{disclaimer}</footer>\n"
         f"{tab_bar()}"
-        f"<script>{MEMBER_JS}</script>\n<script>{script}</script>\n<script>{THEME_JS}</script>\n</body>\n</html>\n"
+        f"<script>{MEMBER_JS}</script>\n<script>{script}</script>\n<script>{THEME_JS}</script>\n<script>{SIGNUP_JS}</script>\n</body>\n</html>\n"
     )
 
 

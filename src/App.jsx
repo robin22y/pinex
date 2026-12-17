@@ -51,6 +51,7 @@ function AdvancedGate({ children }) {
   return children
 }
 import { shouldShowAppShellNav } from './lib/appNav'
+import SignupReminder from './components/SignupReminder'
 
 // Eager — Pulse is the public marketing landing; we want zero
 // chunk-fetch round-trips on first paint there. Home is signed-in
@@ -338,6 +339,10 @@ function RootLayout() {
             Hard-suppressed on /pulse, /iqjet, and /search for clean
             dedicated surfaces. */}
         {!isPulseRoute && !isIqjetRoute && !isSearchRoute && <TelegramSubscribePrompt />}
+        {/* "Create a free account" card for guests, every 2 minutes
+            (same timing as the static study pages). Renders null for
+            signed-in users and on log-in / register / admin pages. */}
+        <SignupReminder />
       </SignupPromptProvider>
     </AuthProvider>
   )
