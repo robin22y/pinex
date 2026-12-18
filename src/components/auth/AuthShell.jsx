@@ -42,7 +42,7 @@ function StudyThumb({ image, name }) {
 
 const PERKS = [
   ['Every company study stays free', ', with or without an account.'],
-  ['The screener and market tools', ', which are for members only.'],
+  ['Market Tools', ', including the stock screener, for members only.'],
   ['A watchlist', ' of the companies you follow.'],
 ]
 
@@ -67,7 +67,7 @@ export default function AuthShell({ mode, study, children }) {
       : 'Welcome back.'
     lede = isRegister
       ? `For investors who read the filings themselves. ${BRAND.name} turns annual reports and quarterly filings into clear, sourced studies, with no tips and no recommendations.`
-      : 'Log in to use the screener and your watchlist.'
+      : 'Log in to use Market Tools and your watchlist.'
   }
 
   return (

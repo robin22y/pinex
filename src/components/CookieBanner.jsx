@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
-import { COOKIE_KEY, optOut } from '../lib/posthog'
+import { COOKIE_KEY, optOut, startPosthog } from '../lib/posthog'
 
-// Two equal choices: "Accept all" (analytics on) or "Necessary only"
-// (analytics off: lib/posthog.js won't load and stops if running). Sign-in
-// and settings storage are necessary and work either way.
+// Two equal choices: "Accept all" (analytics on) or "Necessary only".
+// Analytics (lib/posthog.js) never load before "Accept all"; with
+// "Necessary only" they stay off. Sign-in and settings storage are
+// necessary and work either way.
 export default function CookieBanner() {
   const [visible, setVisible] = useState(false)
 
@@ -22,6 +23,7 @@ export default function CookieBanner() {
   const choose = (value) => {
     try { localStorage.setItem(COOKIE_KEY, value) } catch { /* private mode */ }
     if (value === 'necessary') optOut()
+    else startPosthog()
     setVisible(false)
   }
 

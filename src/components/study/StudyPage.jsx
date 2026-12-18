@@ -55,6 +55,7 @@ import WatchList from './WatchList.jsx'
 import CentralQuestion from './CentralQuestion.jsx'
 import SourcesList from './SourcesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
+import WeeklyEmail from './WeeklyEmail.jsx'
 import { t } from './uiText.js'
 
 export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice, part = 'all', path }) {
@@ -84,6 +85,8 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
         <RisksList card title={T['risks']} risks={s.risks} sourceNumbers={refs} />
         <WatchList card title={T['watching']} watch_items={s.watch_items} />
         <CentralQuestion card title={T['central-question']} central_question={c.central_question} />
+        {/* Not on an empty study: nothing to follow up on. */}
+        {(m.items?.length || m.story?.length) ? <WeeklyEmail src={path || `/company/${c.slug || ''}`} /> : null}
         <SourcesList card title={T['sources']} numbered={numbered} />
         {part === 'all' ? <StudyDisclaimer text={disclaimer} /> : null}
       </div>

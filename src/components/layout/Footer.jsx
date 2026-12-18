@@ -73,6 +73,8 @@ export default function Footer() {
         >
           <Link to="/about" style={{ color: 'inherit', textDecoration: 'none' }}>About</Link>
           <span aria-hidden="true">·</span>
+          <Link to="/pricing" style={{ color: 'inherit', textDecoration: 'none' }}>Pricing</Link>
+          <span aria-hidden="true">·</span>
           <Link to="/privacy" style={{ color: 'inherit', textDecoration: 'none' }}>Privacy</Link>
           <span aria-hidden="true">·</span>
           <Link to="/terms" style={{ color: 'inherit', textDecoration: 'none' }}>Terms</Link>

@@ -206,6 +206,9 @@ lis.forEach(function(li){var dup=li.classList.contains('dlead-dup'),ok=(!dup||on
 var ld=ds.querySelector('.dlead');if(ld)ld.hidden=on;if(!on)n++;
 dc.textContent=on?ofT.replace('{n}',n).replace('{total}',tot):allTxt;if(dn)dn.hidden=n>0};
 dt.hidden=false;dq.addEventListener('input',run);so.addEventListener('change',run);ds.addEventListener('change',function(e){if(e.target.classList.contains('dsec'))run()});if(sp)run()}}
+var nf=d.querySelector('.px-nl-f');if(nf&&window.fetch){nf.addEventListener('submit',function(e){e.preventDefault();var sec=nf.parentNode,ok=sec.querySelector('.px-nl-ok'),er=sec.querySelector('.px-nl-err'),bt=nf.querySelector('button'),em=nf.elements.email;
+if(!em.value.trim()||!em.checkValidity()){er.hidden=false;em.focus();return}er.hidden=true;bt.disabled=true;
+fetch(nf.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em.value.trim(),src:nf.elements.src.value,website:nf.elements.website.value})}).then(function(r){if(!r.ok)throw 0;nf.hidden=true;ok.hidden=false}).catch(function(){er.hidden=false}).then(function(){bt.disabled=false})})}
 try{var ls=localStorage,ss=sessionStorage,TV='/.netlify/functions/track-visit';if(!navigator.webdriver&&!/^(localhost|127\\.|\\[::1\\])/.test(location.hostname)){
 var rid=function(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return x.toString(36).padStart(2,'0')}).join('').slice(0,20)},
 vid=function(s,k){try{var v=s.getItem(k);if(!v){v=rid();s.setItem(k,v)}return v}catch(_){return null}},tk;
@@ -258,7 +261,7 @@ function topBar(o = {}) {
 function tabBar(tab) {
   return (
     '<nav class="px-tabs" aria-label="Main">' +
-    BOTTOM_NAV.map((t) => `<a href="${t.path}"${authAttr(t)}${t.key === tab ? ' aria-current="page"' : ''}>${navIconSvg(t.key)}<span>${esc(t.label)}</span></a>`).join('') +
+    BOTTOM_NAV.map((t) => `<a href="${t.path}"${authAttr(t)}${t.key === tab ? ' aria-current="page"' : ''}>${navIconSvg(t.key)}<span>${esc(t.short || t.label)}</span></a>`).join('') +
     '</nav>'
   )
 }

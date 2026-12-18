@@ -150,6 +150,15 @@ export const UI_DEFAULTS = {
   dir_sort_az: 'A to Z',
   dir_count_of: '{n} of {total} studies',
   dir_no_match: 'No study matches that yet.',
+  // weekly email sign-up (WeeklyEmail.jsx)
+  nl_title: 'Get the weekly email',
+  nl_text: 'New and updated studies once a week, in plain English. No tips.',
+  nl_label: 'Your email',
+  nl_button: 'Sign up',
+  nl_ok: 'Thanks, you\u2019re signed up. Every email has a one-click unsubscribe link.',
+  nl_err: 'That didn\u2019t work. Check the address and try again.',
+  nl_fine: 'We use your email only for this. Unsubscribe anytime.',
+  nl_privacy: 'Privacy',
   sector_count_one: '{n} sector',
   sector_count_many: '{n} sectors',
   // language switcher, page chrome

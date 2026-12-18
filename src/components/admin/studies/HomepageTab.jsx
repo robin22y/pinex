@@ -598,7 +598,7 @@ export default function HomepageTab() {
             </div>
           </Panel>
 
-          <Panel title="Navigation" help="Not used on the site any more: the header links come from src/config/nav.js in the code (Companies, Sectors, Insights, About; Screener when signed in).">
+          <Panel title="Navigation" help="Not used on the site any more: the header links come from src/config/nav.js in the code (Companies, Sectors, Insights, About; Market Tools when signed in).">
             {err('nav') && <p className="sa-field-error">{err('nav')}</p>}
             <ol className="sa-hp-list">
               {nav.map((n, i) => (

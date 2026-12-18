@@ -15,14 +15,15 @@ const KEY = import.meta.env.VITE_POSTHOG_KEY
 // analytics), or unset (not answered yet).
 export const COOKIE_KEY = `${BRAND.storagePrefix}_cookies_accepted`
 
-export function analyticsRejected() {
-  try { return localStorage.getItem(COOKIE_KEY) === 'necessary' } catch { return false }
+/** Analytics load only after the visitor chose "Accept all" (robin, 18 Dec 2026). */
+export function analyticsAllowed() {
+  try { return localStorage.getItem(COOKIE_KEY) === '1' } catch { return false }
 }
 
 let ready = null
 
 function ensure() {
-  if (!KEY || analyticsRejected()) return Promise.resolve(null)
+  if (!KEY || !analyticsAllowed()) return Promise.resolve(null)
   if (!ready) {
     ready = import('posthog-js')
       .then(({ default: posthog }) => {
@@ -41,7 +42,8 @@ function ensure() {
   return ready
 }
 
-// Warm the import after first paint. Safe to call repeatedly — ensure() memoises.
+// Warm the import after first paint, or when the visitor accepts cookies.
+// Safe to call repeatedly — ensure() memoises; does nothing until consent.
 export function startPosthog() {
   ensure()
 }
