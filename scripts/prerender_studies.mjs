@@ -319,7 +319,7 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
     extraHead +
     `<style>${CHROME_CSS}${css}</style>` +
     `</head><body class="study-surface">${progress ? '<div class="px-progress" aria-hidden="true"><span></span></div>' : ''}${bar ? topBar(barOpts) : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>${bar ? tabBar(tab) : ''}` +
-    `<script>${script ? `${script};` : ''}${PAGE_JS};${SIGNUP_REMINDER_JS}</script></body></html>`
+    `<script>${script ? `${script};` : ''}${PAGE_JS};${SIGNUP_REMINDER_JS};${COOKIE_BANNER_JS}</script></body></html>`
   )
 }
 
@@ -633,6 +633,14 @@ const SIGNUP_REMINDER_JS = readFileSync(resolve(ROOT, 'scripts/static/signup-rem
   .replace(/^\s*\/\/.*$/gm, '')
   .replace(/\n\s*/g, '\n')
   .replace('__PX_SIGNUP_KEY__', storageKey('signup-next', '-'))
+  .trim()
+
+// scripts/static/cookie-banner.js, same treatment: "Accept all" /
+// "Necessary only", the same key as the app's CookieBanner.jsx.
+const COOKIE_BANNER_JS = readFileSync(resolve(ROOT, 'scripts/static/cookie-banner.js'), 'utf8')
+  .replace(/^\s*\/\/.*$/gm, '')
+  .replace(/\n\s*/g, '\n')
+  .replace('__PX_COOKIE_KEY__', storageKey('cookies_accepted', '_'))
   .trim()
 
 /** The inline script of a study page: terminal.js as pxTerm(). */

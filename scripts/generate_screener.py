@@ -513,6 +513,14 @@ SIGNUP_JS = "\n".join(
     if ln.strip() and not ln.strip().startswith("//")
 ).replace("__PX_SIGNUP_KEY__", f"{brand.STORAGE_PREFIX}-signup-next")
 
+# scripts/static/cookie-banner.js, shared with the study pages: the
+# "Accept all" / "Necessary only" choice (same key as the app's banner).
+COOKIE_JS = "\n".join(
+    ln.strip() for ln in (Path(__file__).resolve().parent / "static" / "cookie-banner.js")
+    .read_text(encoding="utf-8").splitlines()
+    if ln.strip() and not ln.strip().startswith("//")
+).replace("__PX_COOKIE_KEY__", f"{brand.STORAGE_PREFIX}_cookies_accepted")
+
 JS = """(function(){
 var $=function(i){return document.getElementById(i)};
 var list=$('list'),msg=$('msg'),bar=$('n'),chain=$('chain'),
@@ -723,7 +731,7 @@ def build_html(as_of, c):
         "</main>\n"
         f"<footer>{disclaimer}</footer>\n"
         f"{tab_bar()}"
-        f"<script>{MEMBER_JS}</script>\n<script>{script}</script>\n<script>{THEME_JS}</script>\n<script>{SIGNUP_JS}</script>\n</body>\n</html>\n"
+        f"<script>{MEMBER_JS}</script>\n<script>{script}</script>\n<script>{THEME_JS}</script>\n<script>{SIGNUP_JS}</script>\n<script>{COOKIE_JS}</script>\n</body>\n</html>\n"
     )
 
 

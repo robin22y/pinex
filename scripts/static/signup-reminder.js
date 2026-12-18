@@ -39,7 +39,7 @@
     setNext(next)
   }
   function show() {
-    if (card || signedIn()) return
+    if (card || signedIn() || d.querySelector('.px-ck')) return
     var n = encodeURIComponent(location.pathname + location.search)
     card = d.createElement('div')
     card.className = 'px-signup'
