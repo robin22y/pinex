@@ -28,8 +28,10 @@ import { Markdown } from './markdown.jsx'
 import { byNewest, featuredStudy, homeTapeItems } from './home.js'
 import {
   UPDATE_KIND_DEFAULTS,
-  brandLine,
   heroCopy,
+  heroHeadline,
+  studyMarkets,
+  typicalMinutes,
   homeSections,
   libraryCopy,
   navCards,
@@ -44,6 +46,7 @@ import WeeklyEmail from './WeeklyEmail.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
 import DataTile from './DataTile.jsx'
 import { CardImage } from './DirCard.jsx'
+import { countryName } from './labels.js'
 
 const pick = (...vals) => vals.find((v) => hasText(v)) ?? null
 
@@ -149,13 +152,35 @@ function FeatureCard({ hero, study }) {
   )
 }
 
-function Hero({ hero, featured, popular, showPopular, popularTitle }) {
+/** The two hero buttons and the reassurance line under them. */
+function HeroCtas({ primary, primaryHref, secondary, trust }) {
+  const p = hasText(primary) && primaryHref
+  const s = hasText(secondary)
+  if (!p && !s) return null
+  return (
+    <>
+      <p className="hp-ctas">
+        {p && <a className="hp-btn hp-btn-p" href={primaryHref}>{primary}</a>}
+        {s && <a className="hp-btn hp-btn-s" href="/register">{secondary}</a>}
+      </p>
+      {hasText(trust) && <p className="hp-trust">{trust}</p>}
+    </>
+  )
+}
+
+function Hero({ hero, headline, featured, popular, showPopular, popularTitle }) {
   return (
     <section className="hp-hero" aria-labelledby="hp-h">
       <div className="hp-hero-main">
-        <p className="hp-brandline">{brandLine()}</p>
-        <h1 id="hp-h">{hero.headline}</h1>
+        {hasText(hero.kicker) && <p className="hp-brandline">{hero.kicker}</p>}
+        <h1 id="hp-h">{headline}</h1>
         {hasText(hero.supporting) && <p className="hp-lede">{hero.supporting}</p>}
+        <HeroCtas
+          primary={hero.cta_primary}
+          primaryHref={featured ? studyHref(featured.company.slug) : '/company'}
+          secondary={hero.cta_secondary}
+          trust={hero.trust_line}
+        />
         <Search placeholder={hero.search_placeholder} />
         {showPopular && <Popular title={popularTitle} companies={popular} />}
       </div>
@@ -165,6 +190,85 @@ function Hero({ hero, featured, popular, showPopular, popularTitle }) {
 }
 
 // ── Sections ────────────────────────────────────────────────────────────
+
+const MARKET_SHORT = { IN: 'India', US: 'US', GB: 'UK' }
+
+/** Real counts only: studies, markets, newest update. Nothing estimated. */
+function Proof({ studies }) {
+  if (!studies.length) return null
+  const n = studies.length
+  const markets = studyMarkets(studies).map((c) => MARKET_SHORT[c] || countryName(c))
+  const newest = studies.map((s) => s.company.updated_at || s.company.published_at).filter(Boolean).sort().pop()
+  const items = [
+    `${n} ${n === 1 ? 'study' : 'studies'}`,
+    markets.length > 0 && `${markets.length === 1 ? 'Market' : `${markets.length} markets`}: ${markets.join(', ')}`,
+    newest && (
+      <>
+        {'Last updated '}
+        <time dateTime={isoDate(newest)}>{formatDate(newest)}</time>
+      </>
+    ),
+    'Sources listed in every study',
+  ].filter(Boolean)
+  return (
+    <section className="hp-sec hp-proof" aria-label="About the library">
+      <ul>
+        {items.map((it, i) => <li key={i}>{it}</li>)}
+      </ul>
+    </section>
+  )
+}
+
+function HowItWorks({ sec }) {
+  const steps = arr(sec.steps).filter((x) => hasText(x?.title))
+  if (!steps.length) return null
+  return (
+    <section className="hp-sec hp-how" aria-labelledby="hp-how-h">
+      <SectionHead id="hp-how-h" title={sec.title} more={{ label: sec.more_label, href: sec.more_href }} />
+      <ol>
+        {steps.map((st, i) => (
+          <li key={st.title}>
+            <span className="hp-how-n" aria-hidden="true">{i + 1}</span>
+            <span className="hp-how-t">{st.title}</span>
+            {hasText(st.text) && <span className="hp-how-d">{st.text}</span>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+function Faq({ sec }) {
+  const items = arr(sec.items).filter((x) => hasText(x?.q) && hasText(x?.a))
+  if (!items.length) return null
+  return (
+    <section className="hp-sec hp-faq" aria-labelledby="hp-faq-h">
+      <SectionHead id="hp-faq-h" title={sec.title} />
+      {items.map((it) => (
+        <details key={it.q}>
+          <summary>{it.q}</summary>
+          <p>{it.a}</p>
+        </details>
+      ))}
+    </section>
+  )
+}
+
+function FinalCta({ sec, hero, featured }) {
+  if (!hasText(sec.title)) return null
+  return (
+    <section className="hp-sec hp-final" aria-labelledby="hp-final-h">
+      <h2 id="hp-final-h">{sec.title}</h2>
+      {hasText(sec.text) && <p className="hp-final-t">{sec.text}</p>}
+      <HeroCtas
+        primary={hero.cta_primary}
+        primaryHref={featured ? studyHref(featured.company.slug) : '/company'}
+        secondary={hero.cta_secondary}
+        trust={sec.trust_line}
+      />
+    </section>
+  )
+}
 
 function NavCards({ cards }) {
   if (!cards.length) return null
@@ -593,6 +697,10 @@ export default function HomePage({ site, studies, series, whatsNew, labels, disc
   const lib = libraryCopy(S['home.library'])
 
   const render = {
+    proof: () => <Proof studies={list} />,
+    how: () => <HowItWorks sec={sec.how} />,
+    faq: () => <Faq sec={sec.faq} />,
+    cta: () => <FinalCta sec={sec.cta} hero={hero} featured={featured} />,
     nav_cards: () => <NavCards cards={navCards(S['home.nav_cards'])} />,
     latest_studies: () => <LatestStudies sec={sec.latest_studies} studies={latest} />,
     market: () => <MarketOverview sec={sec.market} market={market} breadth={breadth} />,
@@ -614,7 +722,7 @@ export default function HomePage({ site, studies, series, whatsNew, labels, disc
   return (
     <StudyLayout lang="en" width="wide">
       <div className="wrap hp">
-        <Hero hero={hero} featured={featured} popular={popular} showPopular={order.includes('popular')} popularTitle={sec.popular.title} />
+        <Hero hero={hero} headline={heroHeadline(hero.headline, typicalMinutes(list))} featured={featured} popular={popular} showPopular={order.includes('popular')} popularTitle={sec.popular.title} />
         <div className="hp-body">
           {order
             .filter((k) => k !== 'popular' && render[k])

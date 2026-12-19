@@ -13,10 +13,17 @@ import { byNewest } from './home.js'
 // home.hero — the intro copy (headline / supporting). The featured-study
 // fields (study_company_id, eyebrow, headline_override, …) live in the
 // same key and drive the desktop feature card.
+// Redesign (Dec 2026): the hero makes one promise and asks for one step.
+// {minutes} in the headline is the typical read time of the published
+// studies (median of read_time_minutes, heroHeadline() below); with no read
+// times the sentence is dropped rather than guessed.
 export const HERO_DEFAULTS = {
-  headline: 'Explore companies. Understand businesses. Follow the data.',
-  supporting:
-    'Company research, financial analysis, market cycles and business insights based on filings, financial data and structured analysis.',
+  kicker: 'Company studies from primary filings',
+  headline: 'Understand a company in {minutes} minutes. From its filings, not headlines.',
+  supporting: `${BRAND.name} reads annual reports, quarterly results and investor presentations, then writes the study, with every figure sourced. No tips.`,
+  cta_primary: 'Read a free study',
+  cta_secondary: 'Create free account',
+  trust_line: 'Free account · No card · Every figure sourced',
   search_placeholder: 'Search company…',
   eyebrow: 'Featured study',
   cta_label: 'Read the study',
@@ -48,9 +55,13 @@ export const LIBRARY_DEFAULTS = {
 // `order`, the sections below the hero in page order. A key not in
 // `order` is not shown. Older keys (ticker, value_props, popular_series,
 // method) still render if an admin adds them back to the order.
-export const SECTION_KEYS = ['popular', 'nav_cards', 'latest_studies', 'market', 'library', 'sectors', 'whats_new', 'popular_series', 'method', 'value_props', 'ticker']
+export const SECTION_KEYS = ['popular', 'proof', 'nav_cards', 'latest_studies', 'how', 'market', 'library', 'sectors', 'whats_new', 'faq', 'cta', 'popular_series', 'method', 'value_props', 'ticker']
 export const SECTION_NAMES = {
   popular: 'Popular',
+  proof: 'Proof strip',
+  how: 'How it works',
+  faq: 'Questions',
+  cta: 'Final call to action',
   nav_cards: 'Section cards',
   latest_studies: 'Latest company studies',
   market: 'Market overview',
@@ -62,9 +73,37 @@ export const SECTION_NAMES = {
   value_props: 'Value strip',
   ticker: 'Ticker',
 }
-export const DEFAULT_ORDER = ['popular', 'nav_cards', 'latest_studies', 'market', 'library', 'sectors', 'whats_new']
+// Redesign (Dec 2026): proof right under the hero, studies before market
+// data, then how it works, questions and one last invitation. Section
+// cards and the library banner repeat the header and "View all", so they
+// are out of the default order (an admin can add them back).
+export const DEFAULT_ORDER = ['popular', 'proof', 'latest_studies', 'how', 'sectors', 'market', 'whats_new', 'faq', 'cta']
 export const SECTION_DEFAULTS = {
   popular: { title: 'Popular' },
+  proof: {},
+  how: {
+    title: `How ${BRAND.name} works`,
+    steps: [
+      { title: 'We read the filings', text: 'Annual reports, quarterly results and investor presentations, from the company itself.' },
+      { title: 'We source every figure', text: 'Each number in a study links to the filing it came from, in the Sources list.' },
+      { title: 'We update after results', text: 'When new results land, the study is updated and the date at the top changes.' },
+    ],
+  },
+  faq: {
+    title: 'Questions',
+    items: [
+      { q: `Is ${BRAND.name} free?`, a: 'Yes. Every study is free to read, with or without an account. A free account adds Market Tools and a watchlist. There is no paid plan.' },
+      { q: 'Is this investment advice?', a: `No. ${BRAND.name} is research and education. It never tells you what to do with any share, and it is not registered with SEBI or the FCA.` },
+      { q: 'Where do the figures come from?', a: 'From the company\u2019s own filings: annual reports, quarterly results and investor presentations. Each study lists its sources.' },
+      { q: 'How current are the studies?', a: 'Each study shows the date it was last updated and the latest filing it covers.' },
+      { q: `Who runs ${BRAND.name}?`, a: 'Robin Abraham. The About page says more.' },
+    ],
+  },
+  cta: {
+    title: 'Start with a study.',
+    text: 'Pick a company and read it now. No account needed.',
+    trust_line: 'Free account · No card · Delete anytime',
+  },
   nav_cards: {},
   latest_studies: { title: 'Latest Company Studies', more_label: 'View all', limit: 6 },
   market: { title: 'Market Overview', more_label: 'More market data', more_href: '/home' },
@@ -97,6 +136,40 @@ const fill = (stored, defaults) => {
 
 /** home.hero with the intro defaults filled in. */
 export const heroCopy = (hero) => fill(hero, HERO_DEFAULTS)
+
+/** Median read time (whole minutes) of the published studies, or null. */
+export function typicalMinutes(studies) {
+  const m = published(studies)
+    .map((s) => Number(s.company.read_time_minutes))
+    .filter((n) => Number.isFinite(n) && n > 0)
+    .sort((a, b) => a - b)
+  if (!m.length) return null
+  const mid = Math.floor(m.length / 2)
+  return Math.round(m.length % 2 ? m[mid] : (m[mid - 1] + m[mid]) / 2)
+}
+
+/**
+ * The hero headline with {minutes} filled in. Without read times, the
+ * sentence holding {minutes} is dropped (never a made-up number); if that
+ * leaves nothing, the plain default promise is used.
+ */
+export function heroHeadline(headline, minutes) {
+  const h = String(headline || '')
+  if (!h.includes('{minutes}')) return h
+  if (minutes) return h.replace(/\{minutes\}/g, String(minutes))
+  const rest = h.split(/(?<=[.!?])\s+/).filter((x) => !x.includes('{minutes}')).join(' ').trim()
+  return rest || 'Understand a company from its filings, not headlines.'
+}
+
+/** Distinct markets of the published studies, by country code, most first. */
+export function studyMarkets(studies) {
+  const m = new Map()
+  for (const s of published(studies)) {
+    const c = String(s.company.country || '').trim().toUpperCase()
+    if (c) m.set(c, (m.get(c) || 0) + 1)
+  }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([code]) => code)
+}
 
 /** home.library with defaults filled in (image stays as resolved). */
 export const libraryCopy = (lib) => ({ ...fill(lib, LIBRARY_DEFAULTS), image: obj(lib).image || null })
