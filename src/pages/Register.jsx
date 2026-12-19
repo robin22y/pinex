@@ -17,6 +17,7 @@ import {
 } from '../lib/auth'
 import { BRAND } from '../brand.js'
 import { rememberReturnTo } from '../lib/returnTo'
+import { trackSiteEvent } from '../lib/trackVisit'
 import AuthShell from '../components/auth/AuthShell'
 import useStudyContext from '../hooks/useStudyContext'
 import { EmailField, GoogleButton, MailIcon, PasswordField } from '../components/auth/fields'
@@ -33,6 +34,7 @@ export default function Register() {
   const [searchParams] = useSearchParams()
   const nextParam = searchParams.get('next')
   useEffect(() => { rememberReturnTo(nextParam) }, [nextParam])
+  useEffect(() => { trackSiteEvent('register_view') }, [])
   const study = useStudyContext(nextParam)
   const nextQs = nextParam ? `?next=${encodeURIComponent(nextParam)}` : ''
 
@@ -54,6 +56,7 @@ export default function Register() {
     if (agreed) rememberConsent()
     else forgetConsent()
     setGoogleLoading(true)
+    trackSiteEvent('register_submit', 'google')
     const { error: err } = await signInWithGoogle()
     setGoogleLoading(false)
     if (err) setError(err.message)
@@ -80,6 +83,7 @@ export default function Register() {
     setSubmitting(true)
     if (method === 'link') {
       rememberConsent()
+      trackSiteEvent('register_submit', 'link')
       const { error: err } = await sendMagicLink(addr, { createUser: true })
       setSubmitting(false)
       if (err) { forgetConsent(); setError(err.message); return }
@@ -87,6 +91,7 @@ export default function Register() {
       return
     }
 
+    trackSiteEvent('register_submit', 'password')
     const { data, error: err } = await signUpWithEmail(addr, password, '', { tosAccepted: true })
     setSubmitting(false)
     if (err) {
@@ -97,7 +102,7 @@ export default function Register() {
       setError(err.message)
       return
     }
-    if (data?.session) { navigate('/start', { replace: true }); return }
+    if (data?.session) { trackSiteEvent('signup_complete', 'password'); navigate('/start', { replace: true }); return }
     setSent('confirm')
   }
 

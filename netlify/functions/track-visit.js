@@ -14,12 +14,33 @@
  *   visitor or session id.
  * Always answers 204 quickly: a failed write must never affect the page.
  *
+ * Events: a body with e (one of EVENTS) and optional x (short detail, e.g.
+ * 'google' or 'step2') goes to public.site_events instead
+ * (scripts/sql/site_events_v1.sql), with the same visitor / session / user
+ * rules. The funnel and return-visit views read both tables.
+ *
  * Env: SUPABASE_URL (or VITE_SUPABASE_URL), SUPABASE_SERVICE_KEY
  */
 
 const NO_CONTENT = { statusCode: 204, headers: { 'Cache-Control': 'no-store' }, body: '' }
 const BOT = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link|whatsapp|telegram|discord|lighthouse|pagespeed|headless|phantom|puppeteer|playwright|selenium|python|curl|wget|httpclient|axios|node-fetch|go-http|java\/|monitor|uptime|pingdom|preview/i
 const ID = /^[A-Za-z0-9_-]{8,64}$/
+// The only event names stored (a typo or a made-up name is dropped).
+const EVENTS = new Set([
+  'cta_click', // homepage / page buttons; x = which button
+  'signup_click', // a "create a free account" link; x = where
+  'register_view', // the Register page opened
+  'register_submit', // x = google | link | password
+  'signup_complete', // a new account's first sign-in
+  'welcome_step', // x = step2 | step3 | done | skip
+  'follow', // x = study slug
+  'save', // x = study slug
+  'newsletter_signup', // x = page path
+  'continue_click', // "Continue reading" / "Pick up where you left off"
+  'glossary_open', // x = term
+  'source_open', // a source pop-up
+])
+const DETAIL = /^[A-Za-z0-9 _./-]{1,80}$/
 
 // Warm-instance cache: access token → user id, for 5 minutes.
 const tokenCache = new Map()
@@ -134,11 +155,17 @@ exports.handler = async (event) => {
     browser: browser(ua),
     surface: b.a === 'app' ? 'app' : 'static',
   }
+  const ev = typeof b.e === 'string' && EVENTS.has(b.e) ? b.e : null
+  if (b.e !== undefined && !ev) return NO_CONTENT
+  const target = ev ? 'site_events' : 'page_visits'
+  const body = ev
+    ? { event: ev, detail: DETAIL.test(String(b.x || '')) ? String(b.x) : null, path, user_id: row.user_id, visitor_id: row.visitor_id, session_id: row.session_id, device: row.device, surface: row.surface }
+    : row
   try {
-    await fetch(`${supabaseUrl}/rest/v1/page_visits`, {
+    await fetch(`${supabaseUrl}/rest/v1/${target}`, {
       method: 'POST',
       headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify(row),
+      body: JSON.stringify(body),
     })
   } catch {
     /* never fail the page */
