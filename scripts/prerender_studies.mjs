@@ -161,7 +161,7 @@ const langRedirectJs = (href) =>
 // Visit beacon ids — the same keys as src/lib/trackVisit.js (the app).
 const VISITOR_KEY = storageKey('vid')
 const SESSION_KEY = storageKey('sid')
-const THEME_HEAD_JS = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');if(t==='dark'||(t!=='sepia'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.removeAttribute('data-theme')}catch(e){}})()`
+const THEME_HEAD_JS = `(function(){try{var t=localStorage.getItem('${THEME_KEY}');if(t==='dark'||(t!=='sepia'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.removeAttribute('data-theme')}catch(e){}try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(k)&&/refresh_token/.test(localStorage.getItem(k)||'')){document.documentElement.className+=' px-in';break}}}catch(e){}})()`
 
 // After the body: theme switch, reading progress, and the
 // fade-in for cards below the fold. No dependencies, ~1.5 KB.
