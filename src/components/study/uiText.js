@@ -155,6 +155,7 @@ export const UI_DEFAULTS = {
   source_all: 'All sources',
   checked_against: 'Checked against',
   gl_label: 'What this means',
+  gl_more: 'More about this term',
   act_follow: 'Follow',
   act_following: 'Following',
   act_save: 'Save',

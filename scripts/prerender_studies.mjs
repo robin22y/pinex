@@ -232,7 +232,7 @@ var mid=tn.splitText(best.m.index),rest=mid.splitText(best.m[0].length),b=d.crea
 d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.px-gl');if(!b)return;var same=spA===b;spClose(false);if(same)return;var g=GL[+b.getAttribute('data-i')];if(!g)return;
 window.pxEv('glossary_open',g.t);spA=b;sp_=d.createElement('div');sp_.className='px-srcpop px-glpop';sp_.setAttribute('role','dialog');sp_.setAttribute('aria-label',g.t);sp_.tabIndex=-1;
 var bd=d.createElement('div');bd.className='px-srcpop-b';var k=d.createElement('p');k.className='px-glk';k.textContent=glL;var h=d.createElement('b');h.textContent=g.t.charAt(0).toUpperCase()+g.t.slice(1);var x=d.createElement('p');x.appendChild(h);x.appendChild(d.createTextNode(': '+g.d));bd.appendChild(k);bd.appendChild(x);
-var ft=d.createElement('p');ft.className='px-srcpop-f';var cb=d.createElement('button');cb.type='button';cb.textContent=lcl;ft.appendChild(d.createElement('span'));ft.appendChild(cb);sp_.appendChild(bd);sp_.appendChild(ft);d.body.appendChild(sp_);
+var ft=d.createElement('p');ft.className='px-srcpop-f';var cb=d.createElement('button');cb.type='button';cb.textContent=lcl;var mo=d.createElement(g.u?'a':'span');if(g.u){mo.href=g.u;mo.textContent=gd.getAttribute('data-more')||'More';mo.setAttribute('data-ev','cta_click');mo.setAttribute('data-x','glossary_more')}ft.appendChild(mo);ft.appendChild(cb);sp_.appendChild(bd);sp_.appendChild(ft);d.body.appendChild(sp_);
 var r=b.getBoundingClientRect(),w=Math.min(360,innerWidth-24);if(innerWidth>=640){sp_.style.width=w+'px';sp_.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+scrollX-w/2))+'px';sp_.style.top=(r.bottom+scrollY+8)+'px'}else sp_.classList.add('is-sheet');
 cb.addEventListener('click',function(){spClose(true)});sp_.focus({preventScroll:true})})}catch(_){}}
 var nf=d.querySelector('.px-nl-f');if(nf&&window.fetch){nf.addEventListener('submit',function(e){e.preventDefault();var sec=nf.parentNode,ok=sec.querySelector('.px-nl-ok'),er=sec.querySelector('.px-nl-err'),bt=nf.querySelector('button'),em=nf.elements.email;
@@ -249,11 +249,13 @@ if(!(navigator.sendBeacon&&navigator.sendBeacon(TV,new Blob([bd],{type:'text/pla
 // Reader glossary (English study pages): the terms that appear in the
 // page's text, as JSON for the page script, which marks each term's first
 // mention. '<' is escaped so the data can't end the script element.
-function glossaryScript(glossaryFor, html, site, label) {
+// Each term carries u, its /glossary/<term>/ page (built below for every
+// term a study uses). Returns { script, terms }.
+function glossaryScript(C, html, site, label, more) {
   const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'")
-  const terms = glossaryFor(text, site)
-  if (!terms.length) return ''
-  return `<script type="application/json" id="px-gl" data-label="${esc(label)}">${JSON.stringify(terms).replace(/</g, '\\u003c')}</script>`
+  const terms = C.glossaryFor(text, site).map((g) => ({ ...g, u: `/glossary/${C.termSlug(g.t)}/` }))
+  if (!terms.length) return { script: '', terms }
+  return { script: `<script type="application/json" id="px-gl" data-label="${esc(label)}" data-more="${esc(more)}">${JSON.stringify(terms).replace(/</g, '\\u003c')}</script>`, terms }
 }
 
 // Set once the study components are loaded (ThemeButton.jsx rendered to
@@ -900,6 +902,8 @@ try {
     return [{ hreflang: 'en', href: `${SITE}${path}` }, ...others.map((L) => ({ hreflang: L.code, href: `${SITE}/${L.code}${path}` })), { hreflang: 'x-default', href: `${SITE}${path}` }]
   }
 
+  // term → [{ slug, name, headline }]: which English studies use each glossary term.
+  const glossaryUsage = new Map()
   // ── study pages ──
   for (const s of studies) {
     const c = s.company
@@ -910,7 +914,12 @@ try {
       const pageProps = { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw, path: `/company/${encodeURIComponent(slug)}`, related: C.relatedStudies(studies, c) }
       // The whole study, open to everyone (guests included).
       html = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'all' })))
-      html += glossaryScript(C.glossaryFor, html, site['study.glossary'], C.withUi({ lang: 'en', labels: enLabels }, () => C.t('gl_label')))
+      const gl = glossaryScript(C, html, site['study.glossary'], C.withUi({ lang: 'en', labels: enLabels }, () => C.t('gl_label')), C.withUi({ lang: 'en', labels: enLabels }, () => C.t('gl_more')))
+      html += gl.script
+      for (const g of gl.terms) {
+        if (!glossaryUsage.has(g.t)) glossaryUsage.set(g.t, [])
+        glossaryUsage.get(g.t).push({ slug, name: c.name, headline: c.headline })
+      }
     } catch (e) {
       fatal.push(`${slug || c.id}: render threw — ${e?.stack || e}`)
       continue
@@ -1143,6 +1152,69 @@ try {
     } catch (e) {
       warn(`${code}/company: translated directory skipped — ${e?.message || e}`)
     }
+  }
+
+  // ── glossary (/glossary/ and /glossary/<term>/) ──
+  // Every reader-glossary term on the index; a page per term a study uses.
+  {
+    const allTerms = C.resolveGlossary(site['study.glossary'])
+    const glCss = css + homeCss
+    const glSet = `${SITE}/glossary/`
+    const idxBody = renderToStaticMarkup(createElement(C.StudyLayout, { lang: 'en' }, createElement(C.GlossaryIndex, { terms: allTerms, usage: glossaryUsage })))
+    const idxPage = documentHtml({
+      title: `Finance terms in plain English | ${BRAND.name}`,
+      description: 'EBITDA, ROCE, promoter pledges and other terms from our company studies, explained in plain English, with the studies that use each one.',
+      canonical: glSet,
+      fontsHead: fonts.head,
+      css: glCss,
+      barOpts: {},
+      og: { type: 'website', title: 'Finance terms in plain English' },
+      jsonld: {
+        '@context': 'https://schema.org',
+        '@type': 'DefinedTermSet',
+        name: `${BRAND.name} glossary`,
+        url: glSet,
+        hasDefinedTerm: allTerms.map((g) => ({ '@type': 'DefinedTerm', name: g.term, description: g.def, ...(glossaryUsage.has(g.term) ? { url: `${SITE}/glossary/${C.termSlug(g.term)}/` } : {}) })),
+      },
+      body: idxBody,
+    })
+    mkdirSync(resolve(OUT, 'glossary'), { recursive: true })
+    writeFileSync(resolve(OUT, 'glossary/index.html'), idxPage, 'utf8')
+    sizes.push(['glossary/index.html', Buffer.byteLength(idxPage)])
+    sitemap.push({ loc: glSet, lastmod: newestUpdated.slice(0, 10) || null, changefreq: 'monthly', priority: '0.5' })
+    for (const g of allTerms) {
+      const used = glossaryUsage.get(g.term)
+      if (!used?.length) continue
+      const tslug = C.termSlug(g.term)
+      if (!tslug) continue
+      const url = `${SITE}/glossary/${tslug}/`
+      const label = /^[A-Z]{2,}$/.test(g.term) ? g.term : g.term.toLowerCase()
+      const body = renderToStaticMarkup(createElement(C.StudyLayout, { lang: 'en' }, createElement(C.GlossaryTerm, { entry: g, studies: used })))
+      const page = documentHtml({
+        title: `What is ${label}? Meaning in plain English | ${BRAND.name}`,
+        description: clip(g.def),
+        canonical: url,
+        fontsHead: fonts.head,
+        css: glCss,
+        barOpts: {},
+        og: { type: 'article', title: `What is ${label}?` },
+        jsonld: {
+          '@context': 'https://schema.org',
+          '@type': 'DefinedTerm',
+          name: g.term,
+          description: g.def,
+          url,
+          ...(g.also?.length ? { alternateName: g.also } : {}),
+          inDefinedTermSet: glSet,
+        },
+        body,
+      })
+      mkdirSync(resolve(OUT, 'glossary', tslug), { recursive: true })
+      writeFileSync(resolve(OUT, 'glossary', tslug, 'index.html'), page, 'utf8')
+      sizes.push([`glossary/${tslug}/index.html`, Buffer.byteLength(page)])
+      sitemap.push({ loc: url, lastmod: newestUpdated.slice(0, 10) || null, changefreq: 'monthly', priority: '0.4' })
+    }
+    log(`glossary: ${allTerms.length} terms, ${[...glossaryUsage.keys()].length} with their own page`)
   }
 
   // ── 404 ──

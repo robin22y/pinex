@@ -81,3 +81,11 @@ export function glossaryFor(text, site) {
   }
   return out.sort((a, b) => b.n - a.n).map(({ n, ...g }) => g) // eslint-disable-line no-unused-vars
 }
+
+/** URL slug for a term: "EBITDA margin" → "ebitda-margin". */
+export function termSlug(term) {
+  return String(term || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
