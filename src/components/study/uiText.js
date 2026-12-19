@@ -167,6 +167,12 @@ export const UI_DEFAULTS = {
   cont_label: 'Continue reading',
   cont_read: '{n}% read',
   cont_back: 'Pick up where you left off',
+  log_title: 'Update history ({n})',
+  log_results: 'Results for {label} added',
+  log_results_plain: 'New results added',
+  log_updated: 'Study updated',
+  log_published: 'Study first published',
+  new_results: 'New results',
   // weekly email sign-up (WeeklyEmail.jsx)
   nl_title: 'Get the weekly email',
   nl_text: 'New and updated studies once a week, in plain English. No tips.',

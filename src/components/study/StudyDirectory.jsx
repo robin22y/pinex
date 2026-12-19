@@ -23,7 +23,7 @@
  * studies: full study objects (company + data), so each card's figure is
  * the same first dial the study page shows.
  */
-import { hasText } from './data.js'
+import { hasText, newResults } from './data.js'
 import { studyDials } from './charts/dials.js'
 import DirCard from './DirCard.jsx'
 import { MyStudiesLabels } from './MyStudiesLabels.jsx'
@@ -149,7 +149,7 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
         {lead ? (
           <>
             <div className="dlead" {...itemData(lead.company)}>
-              <DirCard company={lead.company} dial={dialOf(lead)} labels={labels} lead />
+              <DirCard company={lead.company} dial={dialOf(lead)} labels={labels} fresh={newResults(lead)} lead />
               <SaveButton company={lead.company} />
             </div>
             <MyStudiesLabels />
@@ -160,12 +160,12 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
                   {/* The lead again, as a grid card: shown only while a
                       filter, search or sort is on (study.css). */}
                   <li className="dlead-dup" {...itemData(lead.company)}>
-                    <DirCard company={lead.company} dial={dialOf(lead)} labels={labels} />
+                    <DirCard company={lead.company} dial={dialOf(lead)} labels={labels} fresh={newResults(lead)} />
                     <SaveButton company={lead.company} />
                   </li>
                   {rest.map((s) => (
                     <li key={s.company.slug} {...itemData(s.company)}>
-                      <DirCard company={s.company} dial={dialOf(s)} labels={labels} />
+                      <DirCard company={s.company} dial={dialOf(s)} labels={labels} fresh={newResults(s)} />
                       <SaveButton company={s.company} />
                     </li>
                   ))}

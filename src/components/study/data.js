@@ -245,3 +245,43 @@ export function newestFiling(sources) {
   }
   return best
 }
+
+const RESULT_KINDS = new Set(['quarterly_result', 'annual_report'])
+const DAY = 86400000
+const tms = (v) => (v ? new Date(v).getTime() || 0 : 0)
+
+/**
+ * The study's change history, newest first, from data it already has:
+ * results notes added (study_period_notes.created_at), the last update
+ * and first publication. Entries: { kind: 'results'|'updated'|'published', date, label }.
+ */
+export function updateLog(study) {
+  const s = study || {}
+  const c = s.company || {}
+  const out = []
+  for (const n of arr(s.period_notes)) {
+    if (!n?.created_at) continue
+    out.push({ kind: 'results', date: n.created_at, label: hasText(n.fiscal_label) ? n.fiscal_label : null })
+  }
+  const pub = tms(c.published_at)
+  const upd = tms(c.updated_at)
+  // An update on the same day as a results note or the first publication says nothing new.
+  if (upd && upd - pub > DAY && !out.some((e) => Math.abs(tms(e.date) - upd) < DAY)) out.push({ kind: 'updated', date: c.updated_at, label: null })
+  if (pub) out.push({ kind: 'published', date: c.published_at, label: null })
+  return out.sort((a, b) => tms(b.date) - tms(a.date))
+}
+
+/**
+ * "New results" for a card: the fiscal label (or true) when, within `days`
+ * of `now`, a results note was added, or a results filing dated in that
+ * window is in the sources and the study was updated after it. Else null.
+ */
+export function newResults(study, now = Date.now(), days = 30) {
+  const s = study || {}
+  const since = now - days * DAY
+  const notes = arr(s.period_notes).filter((n) => tms(n?.created_at) >= since).sort((a, b) => tms(b.created_at) - tms(a.created_at))
+  if (notes.length) return hasText(notes[0].fiscal_label) ? notes[0].fiscal_label : true
+  const upd = tms(s.company?.updated_at)
+  const filed = arr(s.sources).some((x) => RESULT_KINDS.has(x?.kind) && tms(x.document_date) >= since && tms(x.document_date) <= upd)
+  return filed ? true : null
+}
