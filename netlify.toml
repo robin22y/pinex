@@ -12,16 +12,19 @@
   node_bundler = "esbuild"
   included_files = ["node_modules/ws/**"]
 
-# Members-only content (signed-in users): the study fragments the studies
-# prerender writes to private_build/ (outside dist, so never served as a
-# file) and the screener rows the daily workflow commits to netlify/data/.
+# Members-only content (signed-in users): the screener rows the daily
+# workflow commits to netlify/data/ (never served as a file).
 [functions."member-content"]
-  included_files = ["private_build/**", "netlify/data/**"]
+  included_files = ["netlify/data/**"]
 
 # One site build for any number of study publishes: starts a build ~5 min
 # after the last queued publish (netlify/lib/site-rebuild.cjs).
 [functions."studies-rebuild-scheduled"]
   schedule = "*/5 * * * *"
+
+# Results alerts for followed companies (off until RESULTS_ALERTS=on).
+[functions."results-alerts-scheduled"]
+  schedule = "17 * * * *"
 
 [dev]
   command = "npm run dev"

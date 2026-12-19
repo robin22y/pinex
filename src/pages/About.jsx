@@ -161,7 +161,7 @@ export default function About() {
         </div>
 
         <p style={{ fontSize: 12, color: C.faint, marginTop: 24, textAlign: 'center' }}>
-          © 2025 {BRAND.name} · For educational purposes only
+          © {new Date().getFullYear()} {BRAND.name} · For educational purposes only
         </p>
       </div>
     </div>

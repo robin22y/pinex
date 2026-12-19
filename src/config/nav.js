@@ -11,10 +11,12 @@
 //               link hidden and their page script reveals it when a
 //               Supabase session is cached).
 // card: true  → also a homepage section card.
+// short       → the label on the mobile tab bars (where width is tight).
 // external    → a page outside React (static file or a hash on one), so
 //               links do a full document load, never navigate().
 //
-// Old labels: "Studies" is now Companies, "Series" is now Insights.
+// Old labels: "Studies" is now Companies, "Series" is now Insights,
+// "Screener" is now Market Tools (18 Dec 2026; the key stays 'screener').
 // /studies and /series redirect (netlify.toml).
 
 export const NAV_HOME = { key: 'home', label: 'Home', path: '/', external: true }
@@ -23,7 +25,7 @@ export const NAV = [
   { key: 'companies', label: 'Companies', path: '/company', external: true, card: true },
   { key: 'sectors', label: 'Sectors', path: '/company#sectors', external: true, card: true },
   { key: 'insights', label: 'Insights', path: '/learn', card: true },
-  { key: 'screener', label: 'Screener', path: '/quickscanner', external: true, auth: true },
+  { key: 'screener', label: 'Market Tools', path: '/quickscanner', external: true, auth: true, short: 'Tools' },
   { key: 'about', label: 'About', path: '/about' },
 ]
 

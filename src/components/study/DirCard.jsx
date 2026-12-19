@@ -17,13 +17,13 @@
  * Layout: image 16:9 with the title on a soft gradient (a DataTile, and
  * the title below it, when there is no image) · sector chip + ticker ·
  * one-line hook (lead: the summary) · one figure · updated date + read
- * time. The whole card lifts 2px on hover (study.css).
+ * time. fresh: newResults() — a "New results" tag. The whole card lifts 2px on hover (study.css).
  */
 import { hasText } from './data.js'
 import { formatDate, isoDate } from './format.js'
 import { fillTemplate, hasCardMedia, mediaSources, objectPosition, studyHref } from './media.js'
 import DataTile from './DataTile.jsx'
-import { enAttr, uiPrefix } from './uiText.js'
+import { enAttr, t, uiPrefix } from './uiText.js'
 
 const pick = (...vals) => vals.find((v) => hasText(v)) ?? null
 
@@ -65,7 +65,7 @@ function cardImage(company) {
   return [c.card_image, c.hero_image].find((m) => hasCardMedia(m, c.name)) || null
 }
 
-export default function DirCard({ company, dial, labels, lead = false, sizes, headingLevel }) {
+export default function DirCard({ company, dial, labels, lead = false, sizes, headingLevel, fresh }) {
   const c = company || {}
   const href = c.slug ? `${uiPrefix()}${studyHref(c.slug)}` : null
   if (!href || !hasText(c.name)) return null
@@ -95,8 +95,9 @@ export default function DirCard({ company, dial, labels, lead = false, sizes, he
         {image && <div className="dc-over">{heading}</div>}
       </div>
       <div className="dc-body">
-        {(sector || code) && (
+        {(sector || code || fresh) && (
           <p className="dc-sm">
+            {fresh && <span className="dc-new">{typeof fresh === 'string' ? `${t('new_results')}: ${fresh}` : t('new_results')}</span>}
             {sector && <span className="dc-chip">{sector}</span>}
             {code && <span className="k">{code}</span>}
           </p>

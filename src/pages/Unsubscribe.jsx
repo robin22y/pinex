@@ -5,7 +5,8 @@ import { BRAND } from '../brand.js'
 
 /**
  * Unsubscribe — token-based opt-out page reached from the
- * "Unsubscribe" link in every re-engagement email.
+ * "Unsubscribe" link in every re-engagement email, and (with
+ * ?list=weekly) in every weekly email.
  *
  * The email puts a per-user token on the link; this page reads it
  * and flips profiles.email_notifications to false. The user never
@@ -23,6 +24,18 @@ export default function Unsubscribe() {
       return
     }
     let cancelled = false
+    // Weekly email (newsletter_subscribers): ?list=weekly&token=<uuid>,
+    // handled by the newsletter function (browsers can't write that table).
+    if (params.get('list') === 'weekly') {
+      fetch('/.netlify/functions/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ unsubscribe: token }),
+      })
+        .then((r) => { if (!cancelled) setStatus(r.ok ? 'done' : r.status === 404 || r.status === 400 ? 'invalid' : 'error') })
+        .catch(() => { if (!cancelled) setStatus('error') })
+      return () => { cancelled = true }
+    }
 
     supabase
       .from('profiles')
@@ -89,9 +102,11 @@ export default function Unsubscribe() {
                 marginBottom: 24,
               }}
             >
-              You will no longer receive market update emails from
+              {params.get('list') === 'weekly'
+                ? `You won\u2019t get the weekly ${BRAND.name} email any more. You can sign up again anytime from the homepage.`
+                : <>You will no longer receive market update emails from
               {BRAND.name}. You can re-enable them anytime from your
-              profile settings.
+              profile settings.</>}
             </div>
             <a
               href="/"

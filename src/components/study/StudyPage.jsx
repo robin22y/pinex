@@ -55,9 +55,14 @@ import WatchList from './WatchList.jsx'
 import CentralQuestion from './CentralQuestion.jsx'
 import SourcesList from './SourcesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
+import WeeklyEmail from './WeeklyEmail.jsx'
+import RelatedStudies from './RelatedStudies.jsx'
+import Byline from './Byline.jsx'
+import StudyActions from './StudyActions.jsx'
+import UpdateLog from './UpdateLog.jsx'
 import { t } from './uiText.js'
 
-export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice, part = 'all', path }) {
+export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice, part = 'all', path, related }) {
   const s = study || {}
   const c = s.company || {}
   const numbered = numberSources(s.sources)
@@ -74,7 +79,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
     <>
       <StoryCards story={m.story} dials={m.dials} />
       <DataGrid items={m.items} p={p} />
-      <FullStory story={m.story} company={c} readingMinutes={readingMinutes(s)} labels={labels} />
+      <FullStory story={m.story} company={c} readingMinutes={readingMinutes(s)} labels={labels} byline={<Byline study={s} labels={labels} refs={refs} className="fs-meta" />} />
       <div className="wrap secs" id="sections">
         <ThenNowNext card title={T['then-now-next']} then_text={c.then_text} now_text={c.now_text} next_text={c.next_text} />
         <FoundersSection card title={T['founders']} founders={s.founders} sourceNumbers={refs} />
@@ -84,7 +89,10 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
         <RisksList card title={T['risks']} risks={s.risks} sourceNumbers={refs} />
         <WatchList card title={T['watching']} watch_items={s.watch_items} />
         <CentralQuestion card title={T['central-question']} central_question={c.central_question} />
+        {/* Not on an empty study: nothing to follow up on. */}
+        {(m.items?.length || m.story?.length) ? <WeeklyEmail src={path || `/company/${c.slug || ''}`} /> : null}
         <SourcesList card title={T['sources']} numbered={numbered} />
+        <RelatedStudies studies={related} />
         {part === 'all' ? <StudyDisclaimer text={disclaimer} /> : null}
       </div>
     </>
@@ -95,7 +103,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
     <StudyLayout lang={lang}>
       <TermBar company={c} study={s} switcher={<LangSwitch links={languages} />} />
       <LangNotice text={notice} />
-      <TermHead company={c} tape={m.tape} />
+      <TermHead company={c} tape={m.tape} byline={<><Byline study={s} labels={labels} refs={refs} /><StudyActions company={c} /><UpdateLog study={s} /></>} />
       <Glance company={c} dials={m.dials} ctx={ctx} />
       {part === 'preview' ? (
         <>

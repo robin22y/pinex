@@ -919,3 +919,16 @@ export function saveSiteLabels(lang, value) {
   const clean_ = Object.fromEntries(Object.entries(value || {}).map(([k, v]) => [k, String(v ?? '').trim()]).filter(([, v]) => v))
   return wrap('Saving site text', supabase.from('site_content').upsert({ key: `i18n.${lang}.site.labels`, value: clean_, status: 'published', draft_value: null }, { onConflict: 'key' }).select('value').single())
 }
+
+// ── Reader glossary (site_content 'study.glossary') ─────────────────────
+
+/** The stored { terms: [...] } value, or {} when nothing is saved yet. */
+export async function loadReaderGlossary() {
+  const r = await wrap('Loading glossary', supabase.from('site_content').select('value').eq('key', 'study.glossary').maybeSingle())
+  return { data: r.data?.value || {}, error: r.error }
+}
+
+/** Save (published: used at the next build). */
+export function saveReaderGlossary(value) {
+  return wrap('Saving glossary', supabase.from('site_content').upsert({ key: 'study.glossary', value, status: 'published', draft_value: null }, { onConflict: 'key' }).select('value').single())
+}

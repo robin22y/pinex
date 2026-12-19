@@ -50,6 +50,7 @@ import {
 import { blockedHits } from './contentCheck.js'
 import MediaField from './MediaPicker.jsx'
 import SiteTextSection from './SiteTextSection.jsx'
+import ReaderGlossarySection from './ReaderGlossarySection.jsx'
 import { Button, ErrorBox, Field, Modal, Notice, Spinner } from './ui.jsx'
 
 const MAX_VALUE_PROPS = 4
@@ -73,8 +74,12 @@ function shape(key, v) {
       const h = obj(v)
       return {
         ...h,
+        kicker: str(h.kicker),
         headline: str(h.headline),
         supporting: str(h.supporting),
+        cta_primary: str(h.cta_primary),
+        cta_secondary: str(h.cta_secondary),
+        trust_line: str(h.trust_line),
         search_placeholder: str(h.search_placeholder),
         study_company_id: h.study_company_id || null,
         eyebrow: str(h.eyebrow),
@@ -140,8 +145,12 @@ function stored(key, v) {
     case 'home.hero':
       return {
         ...v,
+        kicker: orNull(v.kicker),
         headline: orNull(v.headline),
         supporting: orNull(v.supporting),
+        cta_primary: orNull(v.cta_primary),
+        cta_secondary: orNull(v.cta_secondary),
+        trust_line: orNull(v.trust_line),
         search_placeholder: orNull(v.search_placeholder),
         study_company_id: v.study_company_id || null,
         eyebrow: t(v.eyebrow),
@@ -238,7 +247,7 @@ function textFields(form) {
   out.push(['Brand · name', b.name], ['Brand · tagline', b.tagline])
   form['site.nav'].forEach((n, i) => out.push([`Navigation ${i + 1} · label`, n.label]))
   const h = form['home.hero']
-  out.push(['Intro · headline', h.headline], ['Intro · supporting line', h.supporting], ['Intro · search placeholder', h.search_placeholder])
+  out.push(['Intro · line above headline', h.kicker], ['Intro · headline', h.headline], ['Intro · supporting line', h.supporting], ['Intro · main button', h.cta_primary], ['Intro · second button', h.cta_secondary], ['Intro · line under buttons', h.trust_line], ['Intro · search placeholder', h.search_placeholder])
   form['home.nav_cards'].forEach((c, i) => out.push([`Section card ${i + 1} · title`, c.title], [`Section card ${i + 1} · subtitle`, c.subtitle]))
   const lib = form['home.library']
   out.push(['Library · title', lib.title], ['Library · text', lib.text], ['Library · button', lib.button_label])
@@ -598,7 +607,7 @@ export default function HomepageTab() {
             </div>
           </Panel>
 
-          <Panel title="Navigation" help="Not used on the site any more: the header links come from src/config/nav.js in the code (Companies, Sectors, Insights, About; Screener when signed in).">
+          <Panel title="Navigation" help="Not used on the site any more: the header links come from src/config/nav.js in the code (Companies, Sectors, Insights, About; Market Tools when signed in).">
             {err('nav') && <p className="sa-field-error">{err('nav')}</p>}
             <ol className="sa-hp-list">
               {nav.map((n, i) => (
@@ -631,12 +640,24 @@ export default function HomepageTab() {
             </div>
           </Panel>
 
-          <Panel title="Intro" help="The top of the homepage: headline, supporting line and the search box. Empty fields use the defaults shown.">
+          <Panel title="Intro" help="The top of the homepage: headline, supporting line, the two buttons and the search box. Empty fields use the defaults shown. {minutes} in the headline becomes the typical read time of the published studies.">
+            <Field label="Line above the headline">
+              <input className="sa-input" value={hero.kicker} placeholder={HERO_DEFAULTS.kicker} onChange={(e) => set('home.hero', { kicker: e.target.value })} />
+            </Field>
             <Field label="Headline">
               <input className="sa-input" value={hero.headline} placeholder={HERO_DEFAULTS.headline} onChange={(e) => set('home.hero', { headline: e.target.value })} />
             </Field>
             <Field label="Supporting line">
               <textarea className="sa-input" rows={2} value={hero.supporting} placeholder={HERO_DEFAULTS.supporting} onChange={(e) => set('home.hero', { supporting: e.target.value })} />
+            </Field>
+            <Field label="Main button" help="Opens the featured study.">
+              <input className="sa-input" value={hero.cta_primary} placeholder={HERO_DEFAULTS.cta_primary} onChange={(e) => set('home.hero', { cta_primary: e.target.value })} />
+            </Field>
+            <Field label="Second button" help="Opens Create account.">
+              <input className="sa-input" value={hero.cta_secondary} placeholder={HERO_DEFAULTS.cta_secondary} onChange={(e) => set('home.hero', { cta_secondary: e.target.value })} />
+            </Field>
+            <Field label="Line under the buttons">
+              <input className="sa-input" value={hero.trust_line} placeholder={HERO_DEFAULTS.trust_line} onChange={(e) => set('home.hero', { trust_line: e.target.value })} />
             </Field>
             <Field label="Search placeholder">
               <input className="sa-input" value={hero.search_placeholder} placeholder={HERO_DEFAULTS.search_placeholder} onChange={(e) => set('home.hero', { search_placeholder: e.target.value })} />
@@ -1039,6 +1060,7 @@ export default function HomepageTab() {
         </aside>
       </div>
 
+      <ReaderGlossarySection />
       <SiteTextSection />
 
       {confirmDiscard && (
