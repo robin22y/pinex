@@ -154,15 +154,15 @@ function FeatureCard({ hero, study }) {
 }
 
 /** The two hero buttons and the reassurance line under them. */
-function HeroCtas({ primary, primaryHref, secondary, trust }) {
+function HeroCtas({ primary, primaryHref, secondary, trust, where = 'hero' }) {
   const p = hasText(primary) && primaryHref
   const s = hasText(secondary)
   if (!p && !s) return null
   return (
     <>
       <p className="hp-ctas">
-        {p && <a className="hp-btn hp-btn-p" href={primaryHref}>{primary}</a>}
-        {s && <a className="hp-btn hp-btn-s" href="/register">{secondary}</a>}
+        {p && <a className="hp-btn hp-btn-p" href={primaryHref} data-ev="cta_click" data-x={`${where}_read`}>{primary}</a>}
+        {s && <a className="hp-btn hp-btn-s" href="/register" data-ev="signup_click" data-x={`${where}_cta`}>{secondary}</a>}
       </p>
       {hasText(trust) && <p className="hp-trust">{trust}</p>}
     </>
@@ -263,6 +263,7 @@ function FinalCta({ sec, hero, featured }) {
       <h2 id="hp-final-h">{sec.title}</h2>
       {hasText(sec.text) && <p className="hp-final-t">{sec.text}</p>}
       <HeroCtas
+        where="final"
         primary={hero.cta_primary}
         primaryHref={featured ? studyHref(featured.company.slug) : '/company'}
         secondary={hero.cta_secondary}

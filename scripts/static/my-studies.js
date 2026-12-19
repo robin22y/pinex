@@ -89,7 +89,7 @@
     toastEl = d.createElement('div'); toastEl.className = 'px-toast'; toastEl.setAttribute('role', 'status')
     var p = d.createElement('p'); p.textContent = l.getAttribute(guest ? 'data-guest' : 'data-member'); toastEl.appendChild(p)
     var a = d.createElement('a')
-    if (guest) { a.href = '/register?next=' + encodeURIComponent(location.pathname); a.textContent = l.getAttribute('data-join') }
+    if (guest) { a.href = '/register?next=' + encodeURIComponent(location.pathname); a.textContent = l.getAttribute('data-join'); a.setAttribute('data-ev', 'signup_click'); a.setAttribute('data-x', 'follow_toast') }
     else { a.href = '/my-studies'; a.textContent = l.getAttribute('data-my') }
     toastEl.appendChild(a)
     var x = d.createElement('button'); x.type = 'button'; x.className = 'px-toast-x'; x.setAttribute('aria-label', l.getAttribute('data-close') || 'Close'); x.textContent = '\u00d7'
@@ -102,6 +102,7 @@
     var j = load(), it = j.items[slug] || { n: name, f: 0, s: 0, c: 0 }, now = Date.now()
     it[k] = it[k] ? 0 : now; it.c = now; if (name) it.n = name
     j.items[slug] = it; store(j); paint(); sync()
+    if (it[k] && window.pxEv) window.pxEv(k === 'f' ? 'follow' : 'save', slug)
     if (it[k]) toast()
   }
   d.addEventListener('click', function (e) {
@@ -146,6 +147,7 @@
         go.textContent = lb.getAttribute('data-label') + (prev.t ? ': ' + prev.t : '')
         var bx = d.createElement('button'); bx.type = 'button'; bx.className = 'px-toast-x'; bx.setAttribute('aria-label', (d.querySelector('.px-my-l') || lb).getAttribute('data-close') || 'Close'); bx.textContent = '\u00d7'
         var shut = function () { if (bk.parentNode) bk.parentNode.removeChild(bk) }
+        go.setAttribute('data-ev', 'continue_click'); go.setAttribute('data-x', 'back')
         go.addEventListener('click', function () { if (tgt.tagName === 'DETAILS') tgt.open = true; tgt.scrollIntoView({ block: 'start' }); shut() })
         bx.addEventListener('click', shut)
         bk.appendChild(go); bk.appendChild(bx); d.body.appendChild(bk)
@@ -161,7 +163,7 @@
     if (best) for (var ci = 0; ci < cont.length; ci++) {
       var cel = cont[ci], la = d.createElement('span'), lk = d.createElement('a'), pc = d.createElement('span')
       la.className = 'px-cont-l'; la.textContent = cel.getAttribute('data-label')
-      lk.href = best.u; lk.textContent = best.n
+      lk.href = best.u; lk.textContent = best.n; lk.setAttribute('data-ev', 'continue_click'); lk.setAttribute('data-x', 'strip')
       pc.className = 'px-cont-p'; pc.textContent = (cel.getAttribute('data-read') || '{n}%').replace('{n}', best.p)
       cel.appendChild(la); cel.appendChild(lk); cel.appendChild(pc); cel.hidden = false
     }

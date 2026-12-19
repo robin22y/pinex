@@ -56,7 +56,7 @@
       '<button type="button" class="px-su-x" aria-label="Close">\u00d7</button>' +
       '<b>Create your free account</b>' +
       '<p>Sign up free to use the stock screener and get unlimited access to every company study.</p>' +
-      '<a class="px-su-go" href="/register?next=' + n + '">Create free account</a>' +
+      '<a class="px-su-go" data-ev="signup_click" data-x="reminder" href="/register?next=' + n + '">Create free account</a>' +
       '<a class="px-su-in" href="/login?next=' + n + '">Log in</a>'
     card.querySelector('.px-su-x').addEventListener('click', close)
     d.body.appendChild(card)

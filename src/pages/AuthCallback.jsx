@@ -21,6 +21,7 @@ import { goReturnTo } from '../lib/returnTo'
 import { applyPendingConsent, forgetConsent } from '../lib/auth'
 import { syncMyStudies } from '../lib/myStudies'
 import { needsWelcome } from '../lib/welcome'
+import { trackSiteEvent } from '../lib/trackVisit'
 
 export default function AuthCallback() {
   const navigate = useNavigate()
@@ -74,6 +75,7 @@ export default function AuthCallback() {
       if (cancelled) return
       // A brand-new account gets the 3-step start first; it keeps the return path.
       if (session && needsWelcome(session.user)) {
+        trackSiteEvent('signup_complete', session.user.app_metadata?.provider || 'email')
         if (consented) window.location.replace('/start')
         else navigate('/start', { replace: true })
       } else if (session) goReturnTo(consented ? (p) => window.location.replace(p) : navigate, '/home')

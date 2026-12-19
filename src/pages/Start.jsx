@@ -12,6 +12,7 @@ import { useAuth } from '../context'
 import { readMyStudies, setMyStudy, syncMyStudies } from '../lib/myStudies'
 import { goReturnTo } from '../lib/returnTo'
 import { MARKETS_KEY, marketOf, markWelcomed } from '../lib/welcome'
+import { trackSiteEvent } from '../lib/trackVisit'
 import '../styles/auth.css'
 
 const MARKETS = [
@@ -81,7 +82,8 @@ export default function Start() {
   // Never ask for more than the list offers.
   const GOAL = Math.max(1, Math.min(GOAL_MAX, companies.length || GOAL_MAX))
 
-  const finish = () => {
+  const finish = (how = 'skip') => {
+    trackSiteEvent('welcome_step', how)
     markWelcomed()
     goReturnTo(navigate, '/my-studies')
   }
@@ -106,6 +108,7 @@ export default function Start() {
 
   const toStep3 = async () => {
     setStep(3)
+    trackSiteEvent('welcome_step', 'step3')
     // Keep the follows in the account (no-op until my_studies_v1.sql is run).
     if (user) syncMyStudies()
     if (user && markets.length) {
@@ -128,7 +131,7 @@ export default function Start() {
         return
       }
     }
-    finish()
+    finish('done')
   }
 
   return (
@@ -156,10 +159,10 @@ export default function Start() {
                 ))}
               </div>
               <div className="st0-nav">
-                <button type="button" className="st0-skip" onClick={finish}>
+                <button type="button" className="st0-skip" onClick={() => finish('skip')}>
                   Skip for now
                 </button>
-                <button type="button" className="auth-btn auth-btn-primary" onClick={() => setStep(2)}>
+                <button type="button" className="auth-btn auth-btn-primary" onClick={() => { trackSiteEvent('welcome_step', 'step2'); setStep(2) }}>
                   Next
                 </button>
               </div>
