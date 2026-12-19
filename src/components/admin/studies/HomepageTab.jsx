@@ -50,6 +50,7 @@ import {
 import { blockedHits } from './contentCheck.js'
 import MediaField from './MediaPicker.jsx'
 import SiteTextSection from './SiteTextSection.jsx'
+import ReaderGlossarySection from './ReaderGlossarySection.jsx'
 import { Button, ErrorBox, Field, Modal, Notice, Spinner } from './ui.jsx'
 
 const MAX_VALUE_PROPS = 4
@@ -1059,6 +1060,7 @@ export default function HomepageTab() {
         </aside>
       </div>
 
+      <ReaderGlossarySection />
       <SiteTextSection />
 
       {confirmDiscard && (

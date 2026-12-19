@@ -235,3 +235,13 @@ export function readingMinutes(s) {
   for (const o of ownershipRows(s)) total += words(o.profile)
   return Math.max(1, Math.round(total / 230))
 }
+
+/** The source with the newest document_date, or null. */
+export function newestFiling(sources) {
+  let best = null
+  for (const s of Array.isArray(sources) ? sources : []) {
+    if (!s?.document_date || !hasText(s.title)) continue
+    if (!best || String(s.document_date) > String(best.document_date)) best = s
+  }
+  return best
+}

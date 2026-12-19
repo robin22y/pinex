@@ -217,8 +217,19 @@ var r=a.getBoundingClientRect(),w=Math.min(380,innerWidth-24);if(innerWidth>=640
 foot.querySelector('button').addEventListener('click',function(){spClose(true)});
 foot.querySelector('a').addEventListener('click',function(){var dt=li.closest('details');if(dt)dt.open=true;spClose(false)});
 sp_.focus({preventScroll:true});return}
-if(sp_&&!(e.target.closest&&e.target.closest('.px-srcpop')))spClose(false)});
+if(sp_&&!(e.target.closest&&e.target.closest('.px-srcpop,.px-gl')))spClose(false)});
 d.addEventListener('keydown',function(e){if(e.key==='Escape')spClose(true)});
+var gd=d.getElementById('px-gl');if(gd){try{var GL=JSON.parse(gd.textContent),glL=gd.getAttribute('data-label')||'',lcl=(d.querySelector('.px-srcpop-l')||gd).getAttribute('data-close')||'Close',GS='a,button,h1,h2,h3,h4,summary,cite,code,table,figcaption,label,nav,footer,script,.st-sources,.px-rel,.px-nl,.st-disclaimer,.st-ref,.px-srcpop,.st-by,.fs-meta,.bar,.chip,.px-gl',left=GL.map(function(g,i){g.r=g.p.map(function(x){return new RegExp(x[0],x[1])});return i});
+var gEls=d.querySelectorAll('.study-surface p,.study-surface li,.study-surface dd');
+for(var gi=0;gi<gEls.length&&left.length;gi++){if(gEls[gi].closest(GS))continue;var gw=d.createTreeWalker(gEls[gi],4),gt,gn=[];while((gt=gw.nextNode()))if(!gt.parentNode.closest(GS))gn.push(gt);
+gn.forEach(function(tn){while(tn&&left.length){var best=null;left.forEach(function(i){GL[i].r.forEach(function(re){var m=re.exec(tn.nodeValue);if(m&&(!best||m.index<best.m.index))best={i:i,m:m}})});if(!best)break;
+var mid=tn.splitText(best.m.index),rest=mid.splitText(best.m[0].length),b=d.createElement('button');b.type='button';b.className='px-gl';b.setAttribute('data-i',best.i);b.setAttribute('aria-haspopup','dialog');b.textContent=mid.nodeValue;mid.parentNode.replaceChild(b,mid);left.splice(left.indexOf(best.i),1);tn=rest}})}
+d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.px-gl');if(!b)return;var same=spA===b;spClose(false);if(same)return;var g=GL[+b.getAttribute('data-i')];if(!g)return;
+spA=b;sp_=d.createElement('div');sp_.className='px-srcpop px-glpop';sp_.setAttribute('role','dialog');sp_.setAttribute('aria-label',g.t);sp_.tabIndex=-1;
+var bd=d.createElement('div');bd.className='px-srcpop-b';var k=d.createElement('p');k.className='px-glk';k.textContent=glL;var h=d.createElement('b');h.textContent=g.t.charAt(0).toUpperCase()+g.t.slice(1);var x=d.createElement('p');x.appendChild(h);x.appendChild(d.createTextNode(': '+g.d));bd.appendChild(k);bd.appendChild(x);
+var ft=d.createElement('p');ft.className='px-srcpop-f';var cb=d.createElement('button');cb.type='button';cb.textContent=lcl;ft.appendChild(d.createElement('span'));ft.appendChild(cb);sp_.appendChild(bd);sp_.appendChild(ft);d.body.appendChild(sp_);
+var r=b.getBoundingClientRect(),w=Math.min(360,innerWidth-24);if(innerWidth>=640){sp_.style.width=w+'px';sp_.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+scrollX-w/2))+'px';sp_.style.top=(r.bottom+scrollY+8)+'px'}else sp_.classList.add('is-sheet');
+cb.addEventListener('click',function(){spClose(true)});sp_.focus({preventScroll:true})})}catch(_){}}
 var nf=d.querySelector('.px-nl-f');if(nf&&window.fetch){nf.addEventListener('submit',function(e){e.preventDefault();var sec=nf.parentNode,ok=sec.querySelector('.px-nl-ok'),er=sec.querySelector('.px-nl-err'),bt=nf.querySelector('button'),em=nf.elements.email;
 if(!em.value.trim()||!em.checkValidity()){er.hidden=false;em.focus();return}er.hidden=true;bt.disabled=true;
 fetch(nf.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em.value.trim(),src:nf.elements.src.value,website:nf.elements.website.value})}).then(function(r){if(!r.ok)throw 0;nf.hidden=true;ok.hidden=false}).catch(function(){er.hidden=false}).then(function(){bt.disabled=false})})}
@@ -229,6 +240,16 @@ for(var i=0;i<ls.length;i++){if(/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(ls.k
 var bd=JSON.stringify({p:location.pathname+location.search,r:d.referrer,v:vid(ls,'${VISITOR_KEY}'),s:vid(ss,'${SESSION_KEY}'),t:tk,a:'static'});
 if(!(navigator.sendBeacon&&navigator.sendBeacon(TV,new Blob([bd],{type:'text/plain'}))))fetch(TV,{method:'POST',body:bd,keepalive:true}).catch(function(){})}}catch(_){}
 })()`
+
+// Reader glossary (English study pages): the terms that appear in the
+// page's text, as JSON for the page script, which marks each term's first
+// mention. '<' is escaped so the data can't end the script element.
+function glossaryScript(glossaryFor, html, site, label) {
+  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'")
+  const terms = glossaryFor(text, site)
+  if (!terms.length) return ''
+  return `<script type="application/json" id="px-gl" data-label="${esc(label)}">${JSON.stringify(terms).replace(/</g, '\\u003c')}</script>`
+}
 
 // Set once the study components are loaded (ThemeButton.jsx rendered to
 // a string), so the string header and the React homepage header share it.
@@ -467,7 +488,7 @@ async function loadLive(withMediaBase) {
       body: JSON.stringify({
         p_keys: [
           'site.labels', 'study.sections', 'site.disclaimer', 'home.sections', 'company.directory', 'home.hero', 'home.value_props', 'site.brand', 'site.nav', 'site.footer',
-          'home.popular', 'home.nav_cards', 'home.library',
+          'home.popular', 'home.nav_cards', 'home.library', 'study.glossary',
           // Translations: the published 'i18n.*' keys (one set per supported language).
           'i18n.languages', ...I18N_SITE_KEYS,
         ],
@@ -875,6 +896,7 @@ try {
       const pageProps = { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw, path: `/company/${encodeURIComponent(slug)}`, related: C.relatedStudies(studies, c) }
       // The whole study, open to everyone (guests included).
       html = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'all' })))
+      html += glossaryScript(C.glossaryFor, html, site['study.glossary'], C.withUi({ lang: 'en', labels: enLabels }, () => C.t('gl_label')))
     } catch (e) {
       fatal.push(`${slug || c.id}: render threw — ${e?.stack || e}`)
       continue

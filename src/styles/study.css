@@ -1492,3 +1492,15 @@
 .study-surface .px-rel-s { font: 600 12px var(--st-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--amb); }
 .study-surface .px-rel-n { font: 500 19px/1.25 var(--st-head); }
 .study-surface .px-rel-h { font: 14.5px/1.5 var(--st-sans); color: var(--st-text-2); }
+
+/* Glossary terms (page script wraps the first mention of each). */
+.study-surface .px-gl { display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline dotted; text-decoration-color: var(--amb); text-underline-offset: 3px; cursor: help; }
+.study-surface .px-gl:hover { color: var(--amb); }
+.study-surface .px-gl:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; border-radius: 2px; }
+.px-glpop .px-glk { margin: 0 0 4px; font: 600 12px var(--st-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--amb); }
+.px-glpop .px-srcpop-b p:last-child { margin: 0; }
+/* Byline under the headline: smaller than the lede it follows. */
+.study-surface .hd > .st-by { margin: 10px 0 0; font: 14px/1.5 var(--st-sans); color: var(--mute); }
+.study-surface .st-by strong { color: var(--ink); font-weight: 600; }
+.study-surface .st-by cite, .study-surface .fs-meta cite { font-style: normal; }
+.study-surface .st-nw { white-space: nowrap; }

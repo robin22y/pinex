@@ -153,6 +153,8 @@ export const UI_DEFAULTS = {
   read_next: 'Read next',
   source_close: 'Close',
   source_all: 'All sources',
+  checked_against: 'Checked against',
+  gl_label: 'What this means',
   // weekly email sign-up (WeeklyEmail.jsx)
   nl_title: 'Get the weekly email',
   nl_text: 'New and updated studies once a week, in plain English. No tips.',

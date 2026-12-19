@@ -57,6 +57,7 @@ import SourcesList from './SourcesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
 import WeeklyEmail from './WeeklyEmail.jsx'
 import RelatedStudies from './RelatedStudies.jsx'
+import Byline from './Byline.jsx'
 import { t } from './uiText.js'
 
 export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice, part = 'all', path, related }) {
@@ -76,7 +77,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
     <>
       <StoryCards story={m.story} dials={m.dials} />
       <DataGrid items={m.items} p={p} />
-      <FullStory story={m.story} company={c} readingMinutes={readingMinutes(s)} labels={labels} />
+      <FullStory story={m.story} company={c} readingMinutes={readingMinutes(s)} labels={labels} byline={<Byline study={s} labels={labels} refs={refs} className="fs-meta" />} />
       <div className="wrap secs" id="sections">
         <ThenNowNext card title={T['then-now-next']} then_text={c.then_text} now_text={c.now_text} next_text={c.next_text} />
         <FoundersSection card title={T['founders']} founders={s.founders} sourceNumbers={refs} />
@@ -100,7 +101,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
     <StudyLayout lang={lang}>
       <TermBar company={c} study={s} switcher={<LangSwitch links={languages} />} />
       <LangNotice text={notice} />
-      <TermHead company={c} tape={m.tape} />
+      <TermHead company={c} tape={m.tape} byline={<Byline study={s} labels={labels} refs={refs} />} />
       <Glance company={c} dials={m.dials} ctx={ctx} />
       {part === 'preview' ? (
         <>

@@ -98,13 +98,14 @@ export function TermBar({ company, study, switcher }) {
   )
 }
 
-export function TermHead({ company, tape }) {
+export function TermHead({ company, tape, byline }) {
   const c = company || {}
   const lede = hasText(c.summary) ? c.summary : hasText(c.story_hook) ? c.story_hook : null
   return (
     <header className="wrap hd">
       <h1>{hasText(c.headline) ? c.headline : c.name}</h1>
       {lede && <p>{lede}</p>}
+      {byline}
       {tape && <Tape m={tape.model} />}
     </header>
   )
