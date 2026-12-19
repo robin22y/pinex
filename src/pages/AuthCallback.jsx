@@ -20,6 +20,7 @@ import { supabase } from '../lib/supabase'
 import { goReturnTo } from '../lib/returnTo'
 import { applyPendingConsent, forgetConsent } from '../lib/auth'
 import { syncMyStudies } from '../lib/myStudies'
+import { needsWelcome } from '../lib/welcome'
 
 export default function AuthCallback() {
   const navigate = useNavigate()
@@ -71,7 +72,11 @@ export default function AuthCallback() {
       // Guest follows / saves from this browser go into the account now.
       if (session) await Promise.race([syncMyStudies(), new Promise((r) => setTimeout(r, 2500))])
       if (cancelled) return
-      if (session) goReturnTo(consented ? (p) => window.location.replace(p) : navigate, '/home')
+      // A brand-new account gets the 3-step start first; it keeps the return path.
+      if (session && needsWelcome(session.user)) {
+        if (consented) window.location.replace('/start')
+        else navigate('/start', { replace: true })
+      } else if (session) goReturnTo(consented ? (p) => window.location.replace(p) : navigate, '/home')
       else navigate('/login?error=auth_failed', { replace: true })
     })()
     return () => { cancelled = true }

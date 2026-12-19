@@ -16,7 +16,7 @@ import {
   forgetConsent, rememberConsent, sendMagicLink, signInWithGoogle, signUpWithEmail,
 } from '../lib/auth'
 import { BRAND } from '../brand.js'
-import { goReturnTo, rememberReturnTo } from '../lib/returnTo'
+import { rememberReturnTo } from '../lib/returnTo'
 import AuthShell from '../components/auth/AuthShell'
 import useStudyContext from '../hooks/useStudyContext'
 import { EmailField, GoogleButton, MailIcon, PasswordField } from '../components/auth/fields'
@@ -97,7 +97,7 @@ export default function Register() {
       setError(err.message)
       return
     }
-    if (data?.session) { goReturnTo(navigate, '/dashboard'); return }
+    if (data?.session) { navigate('/start', { replace: true }); return }
     setSent('confirm')
   }
 

@@ -126,6 +126,7 @@ const Privacy      = lazy(() => import('./pages/Privacy'))
 const Methodology  = lazy(() => import('./pages/Methodology'))
 const Pricing      = lazy(() => import('./pages/Pricing'))
 const MyStudies    = lazy(() => import('./pages/MyStudies'))
+const Start        = lazy(() => import('./pages/Start'))
 
 const TosAcceptance        = lazy(() => import('./pages/TosAcceptance'))
 const Welcome              = lazy(() => import('./pages/Welcome'))
@@ -420,6 +421,7 @@ const router = createBrowserRouter([
       // /terms BEFORE any price goes on it.
       { path: '/pricing', element: <Pricing /> },
       { path: '/my-studies', element: <MyStudies /> },
+      { path: '/start', element: <Start /> },
       // Token-based one-click unsubscribe — reached from every
       // re-engagement email's footer link. Anonymous-friendly so
       // users don't need to remember a password to opt out.
