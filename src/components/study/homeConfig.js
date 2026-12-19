@@ -231,6 +231,19 @@ export function studySectors(studies) {
   return [...m.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
+/**
+ * Up to `max` other studies to read next: same sector first (newest
+ * first), then the newest of the rest. Plain company rows.
+ */
+export function relatedStudies(studies, company, max = 3) {
+  const others = published(studies).filter((s) => s.company.slug !== company?.slug).sort(byNewest)
+  const sec = sectorOf(company || {})
+  const key = sec ? sectorKey(sec) : null
+  const same = key ? others.filter((s) => sectorOf(s.company) && sectorKey(sectorOf(s.company)) === key) : []
+  const rest = others.filter((s) => !same.includes(s))
+  return [...same, ...rest].slice(0, max).map((s) => s.company)
+}
+
 /** The search index the prerender writes to /studies-index.json. */
 export function searchIndex(studies) {
   return published(studies).map((s) => {

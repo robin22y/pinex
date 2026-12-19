@@ -206,6 +206,19 @@ lis.forEach(function(li){var dup=li.classList.contains('dlead-dup'),ok=(!dup||on
 var ld=ds.querySelector('.dlead');if(ld)ld.hidden=on;if(!on)n++;
 dc.textContent=on?ofT.replace('{n}',n).replace('{total}',tot):allTxt;if(dn)dn.hidden=n>0};
 dt.hidden=false;dq.addEventListener('input',run);so.addEventListener('change',run);ds.addEventListener('change',function(e){if(e.target.classList.contains('dsec'))run()});if(sp)run()}}
+var sp_=null,spA=null,spClose=function(back){if(!sp_)return;sp_.parentNode.removeChild(sp_);sp_=null;if(back&&spA)spA.focus();spA=null};
+d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.st-ref a');
+if(a&&!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)){var id=decodeURIComponent(a.getAttribute('href').slice(1)),li=d.getElementById(id);if(!li)return;e.preventDefault();var same=spA===a;spClose(false);if(same)return;
+spA=a;sp_=d.createElement('div');sp_.className='px-srcpop';sp_.setAttribute('role','dialog');sp_.setAttribute('aria-label',a.getAttribute('aria-label')||'Source');sp_.tabIndex=-1;
+var body=d.createElement('div');body.className='px-srcpop-b';body.innerHTML='<b>['+(li.getAttribute('value')||'')+']</b> '+li.innerHTML;body.removeAttribute('id');
+var lb=d.querySelector('.px-srcpop-l'),la=lb&&lb.getAttribute('data-all')||'All sources',lc=lb&&lb.getAttribute('data-close')||'Close',foot=d.createElement('p');foot.className='px-srcpop-f';foot.innerHTML='<a href="#'+id+'"></a><button type="button"></button>';foot.firstChild.textContent=la;foot.lastChild.textContent=lc;
+sp_.appendChild(body);sp_.appendChild(foot);d.body.appendChild(sp_);
+var r=a.getBoundingClientRect(),w=Math.min(380,innerWidth-24);if(innerWidth>=640){sp_.style.width=w+'px';sp_.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+scrollX-w/2))+'px';sp_.style.top=(r.bottom+scrollY+8)+'px'}else sp_.classList.add('is-sheet');
+foot.querySelector('button').addEventListener('click',function(){spClose(true)});
+foot.querySelector('a').addEventListener('click',function(){var dt=li.closest('details');if(dt)dt.open=true;spClose(false)});
+sp_.focus({preventScroll:true});return}
+if(sp_&&!(e.target.closest&&e.target.closest('.px-srcpop')))spClose(false)});
+d.addEventListener('keydown',function(e){if(e.key==='Escape')spClose(true)});
 var nf=d.querySelector('.px-nl-f');if(nf&&window.fetch){nf.addEventListener('submit',function(e){e.preventDefault();var sec=nf.parentNode,ok=sec.querySelector('.px-nl-ok'),er=sec.querySelector('.px-nl-err'),bt=nf.querySelector('button'),em=nf.elements.email;
 if(!em.value.trim()||!em.checkValidity()){er.hidden=false;em.focus();return}er.hidden=true;bt.disabled=true;
 fetch(nf.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em.value.trim(),src:nf.elements.src.value,website:nf.elements.website.value})}).then(function(r){if(!r.ok)throw 0;nf.hidden=true;ok.hidden=false}).catch(function(){er.hidden=false}).then(function(){bt.disabled=false})})}
@@ -781,7 +794,7 @@ try {
           { lang: 'en', name: 'English', href: `/company/${encodeURIComponent(slug)}` },
           { lang: code, name: L.name || code, href: `${prefix}/company/${encodeURIComponent(slug)}`, current: true },
         ]
-        const pageProps = { study: tr, labels: labelsL, sectionTitles: sectionsL, disclaimer: labelsL.disclaimer || disclaimer, lang: code, languages: links, notice, path: `${prefix}/company/${encodeURIComponent(slug)}` }
+        const pageProps = { study: tr, labels: labelsL, sectionTitles: sectionsL, disclaimer: labelsL.disclaimer || disclaimer, lang: code, languages: links, notice, path: `${prefix}/company/${encodeURIComponent(slug)}`, related: C.relatedStudies(studies, c) }
         // The whole study, open to everyone (guests included).
         const body = C.withUi({ lang: code, labels: labelsL, prefix }, () =>
           renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'all' })),
@@ -859,7 +872,7 @@ try {
     let html
     try {
       const sw = enSwitch((pre) => `${pre}/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
-      const pageProps = { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw, path: `/company/${encodeURIComponent(slug)}` }
+      const pageProps = { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw, path: `/company/${encodeURIComponent(slug)}`, related: C.relatedStudies(studies, c) }
       // The whole study, open to everyone (guests included).
       html = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'all' })))
     } catch (e) {

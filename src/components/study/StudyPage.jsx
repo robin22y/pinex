@@ -56,9 +56,10 @@ import CentralQuestion from './CentralQuestion.jsx'
 import SourcesList from './SourcesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
 import WeeklyEmail from './WeeklyEmail.jsx'
+import RelatedStudies from './RelatedStudies.jsx'
 import { t } from './uiText.js'
 
-export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice, part = 'all', path }) {
+export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice, part = 'all', path, related }) {
   const s = study || {}
   const c = s.company || {}
   const numbered = numberSources(s.sources)
@@ -88,6 +89,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
         {/* Not on an empty study: nothing to follow up on. */}
         {(m.items?.length || m.story?.length) ? <WeeklyEmail src={path || `/company/${c.slug || ''}`} /> : null}
         <SourcesList card title={T['sources']} numbered={numbered} />
+        <RelatedStudies studies={related} />
         {part === 'all' ? <StudyDisclaimer text={disclaimer} /> : null}
       </div>
     </>

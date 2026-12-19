@@ -1468,3 +1468,27 @@
 .study-surface .px-nl-err { color: var(--dn); }
 .study-surface .px-nl-fine { margin: 12px 0 0; font: 13px var(--st-sans); color: var(--mute); }
 .study-surface .px-nl-fine a { color: var(--amb); }
+
+/* Source pop-up (page script): a [n] marker shows its source in place. */
+.px-srcpop { position: absolute; z-index: 9000; box-sizing: border-box; max-width: calc(100vw - 24px); padding: 14px 16px 10px; border: 1px solid var(--st-border-strong); border-radius: 12px; background: var(--pn); color: var(--ink); box-shadow: var(--st-shadow); font: 14.5px/1.55 var(--st-sans); }
+.px-srcpop:focus { outline: 2px solid var(--amb); outline-offset: 2px; }
+.px-srcpop.is-sheet { position: fixed; left: 12px; right: 12px; bottom: 76px; }
+.px-srcpop-b { overflow-wrap: anywhere; }
+.px-srcpop-b cite { font-style: normal; font-weight: 600; }
+.px-srcpop-b a { color: var(--amb); }
+.px-srcpop-f { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); }
+.px-srcpop-f a { color: var(--amb); font-weight: 600; }
+.px-srcpop-f button { min-height: 40px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: var(--ink); font: 600 14px var(--st-sans); cursor: pointer; }
+
+/* Read next (RelatedStudies.jsx) */
+.study-surface .px-rel { margin: 32px 0; }
+.study-surface .px-rel h2 { margin: 0 0 12px; font: 500 24px/1.2 var(--st-head); color: var(--ink); }
+.study-surface .px-rel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.study-surface .px-rel li { margin: 0; padding: 0; }
+@media (min-width: 760px) { .study-surface .px-rel ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.study-surface .px-rel a { display: flex; flex-direction: column; gap: 4px; height: 100%; box-sizing: border-box; padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--pn); color: var(--ink); text-decoration: none; }
+.study-surface .px-rel a:hover { border-color: var(--st-border-strong); }
+.study-surface .px-rel a:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .px-rel-s { font: 600 12px var(--st-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--amb); }
+.study-surface .px-rel-n { font: 500 19px/1.25 var(--st-head); }
+.study-surface .px-rel-h { font: 14.5px/1.5 var(--st-sans); color: var(--st-text-2); }

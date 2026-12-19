@@ -49,6 +49,8 @@ export default function SourcesList({ title, sources, numbered, card }) {
   if (!groups.length) return null
   return (
     <Section id="sources" title={title} className="st-sources" card={card ? { count: tCount('count_sources', groups.reduce((a, g) => a + g.items.length, 0)), top: groups[0].items[0].source.title } : null}>
+      {/* Labels for the source pop-up (page script): one place, translated. */}
+      <span className="px-srcpop-l" hidden data-all={t('source_all')} data-close={t('source_close')} />
       {groups.map((g) => (
         <div key={g.kind}>
           <h3>{g.label}</h3>

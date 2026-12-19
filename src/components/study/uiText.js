@@ -150,6 +150,9 @@ export const UI_DEFAULTS = {
   dir_sort_az: 'A to Z',
   dir_count_of: '{n} of {total} studies',
   dir_no_match: 'No study matches that yet.',
+  read_next: 'Read next',
+  source_close: 'Close',
+  source_all: 'All sources',
   // weekly email sign-up (WeeklyEmail.jsx)
   nl_title: 'Get the weekly email',
   nl_text: 'New and updated studies once a week, in plain English. No tips.',
