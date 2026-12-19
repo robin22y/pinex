@@ -366,3 +366,26 @@
 .study-surface .hp-btn-my { display: none; }
 .px-in .study-surface .hp-btn-my, html.px-in .hp-btn-my { display: inline-flex; }
 html.px-in .study-surface [data-ev="signup_click"], html.px-in .study-surface .hp-trust { display: none; }
+
+/* Glossary pages (GlossaryPages.jsx). */
+.study-surface .gl-page { max-width: 760px; padding-top: 32px; padding-bottom: 64px; }
+.study-surface .gl-kicker { margin: 0 0 8px; font: 600 12px var(--st-sans); letter-spacing: .06em; text-transform: uppercase; color: var(--amb); }
+.study-surface .gl-kicker a { color: inherit; }
+.study-surface .gl-page h1 { margin: 0 0 12px; font: 500 clamp(30px, 5vw, 44px)/1.1 var(--st-head); color: var(--ink); }
+.study-surface .gl-lede, .study-surface .gl-def { font: 18px/1.6 var(--st-sans); color: var(--st-text-2); margin: 0 0 16px; }
+.study-surface .gl-def { font-size: 20px; color: var(--ink); }
+.study-surface .gl-also { color: var(--mute); margin: 0 0 24px; }
+.study-surface .gl-page h2 { margin: 32px 0 12px; font: 500 24px/1.2 var(--st-head); }
+.study-surface .gl-list { margin: 24px 0 0; display: grid; gap: 0; }
+.study-surface .gl-list > div { padding: 14px 0; border-top: 1px solid var(--rule); scroll-margin-top: 80px; }
+.study-surface .gl-list dt { font: 600 17px var(--st-sans); color: var(--ink); }
+.study-surface .gl-list dt a { color: var(--amb); }
+.study-surface .gl-list dd { margin: 4px 0 0; color: var(--st-text-2); line-height: 1.55; }
+.study-surface .gl-n { color: var(--mute); font-size: 14px; }
+.study-surface .gl-studies { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.study-surface .gl-studies a { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--pn); color: var(--ink); text-decoration: none; }
+.study-surface .gl-studies a:hover { border-color: var(--amb); }
+.study-surface .gl-studies b { font: 500 19px var(--st-head); }
+.study-surface .gl-studies span { color: var(--st-text-2); font-size: 15px; }
+.study-surface .gl-back { margin-top: 32px; }
+.study-surface .gl-back a { color: var(--amb); }
