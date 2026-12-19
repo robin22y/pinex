@@ -255,6 +255,7 @@ export function searchIndex(studies) {
       s: sectorOf(c) || '',
       u: `/company/${encodeURIComponent(c.slug)}`,
       d: String(c.card_summary || c.card_title || c.story_hook || '').slice(0, 160),
+      up: String(c.updated_at || c.reviewed_at || c.published_at || '').slice(0, 10),
     }
   })
 }

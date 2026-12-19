@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { goReturnTo } from '../lib/returnTo'
 import { applyPendingConsent, forgetConsent } from '../lib/auth'
+import { syncMyStudies } from '../lib/myStudies'
 
 export default function AuthCallback() {
   const navigate = useNavigate()
@@ -67,6 +68,8 @@ export default function AuthCallback() {
       // redirect: record it now so TosGate doesn't ask again. A full page
       // load then re-reads the profile with the consent on it.
       const consented = session ? await applyPendingConsent(session.user) : (forgetConsent(), false)
+      // Guest follows / saves from this browser go into the account now.
+      if (session) await Promise.race([syncMyStudies(), new Promise((r) => setTimeout(r, 2500))])
       if (cancelled) return
       if (session) goReturnTo(consented ? (p) => window.location.replace(p) : navigate, '/home')
       else navigate('/login?error=auth_failed', { replace: true })

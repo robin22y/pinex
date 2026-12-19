@@ -26,6 +26,8 @@
 import { hasText } from './data.js'
 import { studyDials } from './charts/dials.js'
 import DirCard from './DirCard.jsx'
+import { MyStudiesLabels } from './MyStudiesLabels.jsx'
+import SaveButton from './SaveButton.jsx'
 import { sectorKey, sectorOf, studySectors } from './homeConfig.js'
 import { studyHref } from './media.js'
 import { t } from './uiText.js'
@@ -146,7 +148,9 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
           <>
             <div className="dlead" {...itemData(lead.company)}>
               <DirCard company={lead.company} dial={dialOf(lead)} labels={labels} lead />
+              <SaveButton company={lead.company} />
             </div>
+            <MyStudiesLabels />
             {rest.length > 0 && (
               <div className="dfilter">
                 {sectors.length > 1 && hasText(allLabel) && <SectorFilter sectors={sectors} allLabel={allLabel} />}
@@ -155,10 +159,12 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
                       filter, search or sort is on (study.css). */}
                   <li className="dlead-dup" {...itemData(lead.company)}>
                     <DirCard company={lead.company} dial={dialOf(lead)} labels={labels} />
+                    <SaveButton company={lead.company} />
                   </li>
                   {rest.map((s) => (
                     <li key={s.company.slug} {...itemData(s.company)}>
                       <DirCard company={s.company} dial={dialOf(s)} labels={labels} />
+                      <SaveButton company={s.company} />
                     </li>
                   ))}
                 </ul>

@@ -1504,3 +1504,25 @@
 .study-surface .st-by strong { color: var(--ink); font-weight: 600; }
 .study-surface .st-by cite, .study-surface .fs-meta cite { font-style: normal; }
 .study-surface .st-nw { white-space: nowrap; }
+
+/* Follow / Save (scripts/static/my-studies.js shows these). */
+.study-surface .px-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 4px; }
+.study-surface .px-act[hidden], .study-surface .dc-save[hidden] { display: none; }
+.study-surface .px-act-b { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--st-border-strong); border-radius: 999px; background: var(--pn); color: var(--ink); font: 600 14px var(--st-sans); cursor: pointer; }
+.study-surface .px-act-b:hover { border-color: var(--amb); }
+.study-surface .px-act-b[aria-pressed="true"] { border-color: var(--amb); background: var(--amb); color: #fff; }
+.study-surface .px-act-b[aria-pressed="true"] path { fill: currentColor; }
+.study-surface .px-act-b[data-k="f"][aria-pressed="true"] path { fill: none; }
+.study-surface .px-act-b:focus-visible, .study-surface .dc-save:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .px-act-my { margin-left: 4px; color: var(--amb); font: 600 14px var(--st-sans); }
+.study-surface .dgrid > li, .study-surface .dlead { position: relative; }
+.study-surface .dc-save { position: absolute; top: 10px; right: 10px; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--rule); border-radius: 999px; background: var(--pn); color: var(--ink); box-shadow: var(--st-shadow); cursor: pointer; }
+.study-surface .dlead > .dc-save { top: 18px; }
+.study-surface .dc-save:hover { color: var(--amb); }
+.study-surface .dc-save[aria-pressed="true"] { color: var(--amb); }
+.study-surface .dc-save[aria-pressed="true"] path { fill: currentColor; }
+.px-toast { position: fixed; z-index: 9001; left: 50%; bottom: 88px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); padding: 12px 44px 12px 16px; border: 1px solid var(--st-border-strong); border-radius: 12px; background: var(--pn); color: var(--ink); box-shadow: var(--st-shadow); font: 14.5px/1.5 var(--st-sans); }
+.px-toast p { margin: 0; max-width: 46ch; }
+.px-toast a { color: var(--amb); font-weight: 600; }
+.px-toast-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; background: none; color: var(--mute); font-size: 20px; cursor: pointer; }
+@media (min-width: 1024px) { .px-toast { bottom: 24px; } }

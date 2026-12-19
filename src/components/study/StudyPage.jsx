@@ -58,6 +58,7 @@ import StudyDisclaimer from './StudyDisclaimer.jsx'
 import WeeklyEmail from './WeeklyEmail.jsx'
 import RelatedStudies from './RelatedStudies.jsx'
 import Byline from './Byline.jsx'
+import StudyActions from './StudyActions.jsx'
 import { t } from './uiText.js'
 
 export default function StudyPage({ study, labels, sectionTitles, disclaimer, lang, languages, notice, part = 'all', path, related }) {
@@ -101,7 +102,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
     <StudyLayout lang={lang}>
       <TermBar company={c} study={s} switcher={<LangSwitch links={languages} />} />
       <LangNotice text={notice} />
-      <TermHead company={c} tape={m.tape} byline={<Byline study={s} labels={labels} refs={refs} />} />
+      <TermHead company={c} tape={m.tape} byline={<><Byline study={s} labels={labels} refs={refs} /><StudyActions company={c} /></>} />
       <Glance company={c} dials={m.dials} ctx={ctx} />
       {part === 'preview' ? (
         <>

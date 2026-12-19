@@ -353,7 +353,7 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
     extraHead +
     `<style>${CHROME_CSS}${css}</style>` +
     `</head><body class="study-surface">${progress ? '<div class="px-progress" aria-hidden="true"><span></span></div>' : ''}${bar ? topBar(barOpts) : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>${bar ? tabBar(tab) : ''}` +
-    `<script>${script ? `${script};` : ''}${PAGE_JS};${SIGNUP_REMINDER_JS};${COOKIE_BANNER_JS}</script></body></html>`
+    `<script>${script ? `${script};` : ''}${PAGE_JS};${MY_STUDIES_JS};${SIGNUP_REMINDER_JS};${COOKIE_BANNER_JS}</script></body></html>`
   )
 }
 
@@ -675,6 +675,14 @@ const COOKIE_BANNER_JS = readFileSync(resolve(ROOT, 'scripts/static/cookie-banne
   .replace(/^\s*\/\/.*$/gm, '')
   .replace(/\n\s*/g, '\n')
   .replace('__PX_COOKIE_KEY__', storageKey('cookies_accepted', '_'))
+  .trim()
+
+// scripts/static/my-studies.js, same treatment: Follow / Save on study
+// pages and directory cards, synced to the account when signed in.
+const MY_STUDIES_JS = readFileSync(resolve(ROOT, 'scripts/static/my-studies.js'), 'utf8')
+  .replace(/^\s*\/\/.*$/gm, '')
+  .replace(/\n\s*/g, '\n')
+  .replace('__PX_MY_KEY__', storageKey('mystudies', '-'))
   .trim()
 
 /** The inline script of a study page: terminal.js as pxTerm(). */
