@@ -48,6 +48,7 @@ import DataTile from './DataTile.jsx'
 import { CardImage } from './DirCard.jsx'
 import ContinueReading from './ContinueReading.jsx'
 import { countryName } from './labels.js'
+import { t } from './uiText.js'
 
 const pick = (...vals) => vals.find((v) => hasText(v)) ?? null
 
@@ -163,6 +164,8 @@ function HeroCtas({ primary, primaryHref, secondary, trust, where = 'hero' }) {
       <p className="hp-ctas">
         {p && <a className="hp-btn hp-btn-p" href={primaryHref} data-ev="cta_click" data-x={`${where}_read`}>{primary}</a>}
         {s && <a className="hp-btn hp-btn-s" href="/register" data-ev="signup_click" data-x={`${where}_cta`}>{secondary}</a>}
+        {/* Signed in (html.px-in, set in the page head): My studies instead of sign-up. */}
+        {s && <a className="hp-btn hp-btn-s hp-btn-my" href="/my-studies" data-ev="cta_click" data-x={`${where}_my`}>{t('act_my')}</a>}
       </p>
       {hasText(trust) && <p className="hp-trust">{trust}</p>}
     </>

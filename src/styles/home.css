@@ -359,3 +359,10 @@
      sits alone, so give it the row too instead of leaving half empty. */
   .study-surface .hp-slot-market:has(.hp-markets:not(.n1)) + .hp-slot-whats_new { grid-column: 1 / -1; }
 }
+
+/* Signed-in readers (html.px-in, set in the static page head) don't need
+   sign-up buttons: show My studies instead, and drop the "Free account"
+   line. */
+.study-surface .hp-btn-my { display: none; }
+.px-in .study-surface .hp-btn-my, html.px-in .hp-btn-my { display: inline-flex; }
+html.px-in .study-surface [data-ev="signup_click"], html.px-in .study-surface .hp-trust { display: none; }
