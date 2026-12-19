@@ -125,6 +125,8 @@ const Terms        = lazy(() => import('./pages/Terms'))
 const Privacy      = lazy(() => import('./pages/Privacy'))
 const Methodology  = lazy(() => import('./pages/Methodology'))
 const Pricing      = lazy(() => import('./pages/Pricing'))
+const MyStudies    = lazy(() => import('./pages/MyStudies'))
+const Start        = lazy(() => import('./pages/Start'))
 
 const TosAcceptance        = lazy(() => import('./pages/TosAcceptance'))
 const Welcome              = lazy(() => import('./pages/Welcome'))
@@ -414,13 +416,12 @@ const router = createBrowserRouter([
       { path: '/learn/companies',         element: <GoToStaticStudies /> },
       { path: '/learn/company/:symbol',   element: <GoToStaticStudies /> },
       { path: '/methodology', element: <Methodology /> },
-      // /pricing is intentionally a "coming soon" page — no prices are
-      // displayed. Every Pro-gate / "Unlock Pro" CTA in the app links
-      // here so users never hit a 404. Publish refund + cancellation
-      // terms in /terms BEFORE flipping any numeric price on.
-      // While monetisation is off there is nothing to price: /pricing
-      // redirects home. The Pricing page file stays for when it's back.
-      { path: '/pricing', element: CONFIG.features.monetisation ? <Pricing /> : <Navigate to="/" replace /> },
+      // /pricing says plainly that PineX is free and what an account adds
+      // (redesign brief §5.8). Publish refund + cancellation terms in
+      // /terms BEFORE any price goes on it.
+      { path: '/pricing', element: <Pricing /> },
+      { path: '/my-studies', element: <MyStudies /> },
+      { path: '/start', element: <Start /> },
       // Token-based one-click unsubscribe — reached from every
       // re-engagement email's footer link. Anonymous-friendly so
       // users don't need to remember a password to opt out.

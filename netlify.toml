@@ -22,6 +22,10 @@
 [functions."studies-rebuild-scheduled"]
   schedule = "*/5 * * * *"
 
+# Results alerts for followed companies (off until RESULTS_ALERTS=on).
+[functions."results-alerts-scheduled"]
+  schedule = "17 * * * *"
+
 [dev]
   command = "npm run dev"
   targetPort = 5173

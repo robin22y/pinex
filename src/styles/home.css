@@ -309,3 +309,53 @@
 .study-surface .hp-credits .st-credit { display: inline; margin: 0; padding: 0; color: inherit; font-size: inherit; }
 .study-surface .hp-lib .hp-credits { grid-column: 1 / -1; padding: 0 20px 12px; margin: 0; }
 .study-surface .hp-feature .hp-credits { padding: 0 2px; }
+
+/* ── Redesign (Dec 2026): hero promise, buttons, proof, how, FAQ, final CTA ── */
+.study-surface .hp-hero h1 { font-family: var(--st-head); font-weight: 500; letter-spacing: -.01em; line-height: 1.12; }
+.study-surface .hp-brandline { color: var(--amb); text-transform: uppercase; letter-spacing: .08em; }
+.study-surface .hp-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; }
+.study-surface .hp-btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px;
+  border-radius: 10px; font: 600 15px/1 var(--st-sans); text-decoration: none; border: 1px solid var(--amb);
+}
+.study-surface .hp-btn-p { background: var(--amb); color: var(--on-acc); }
+.study-surface .hp-btn-p:hover { background: color-mix(in srgb, var(--amb) 88%, var(--ink)); }
+.study-surface .hp-btn-s { background: transparent; color: var(--amb); }
+.study-surface .hp-btn-s:hover { background: var(--st-accent-dim); }
+.study-surface .hp-trust { margin: 10px 0 0; font: 13.5px/1.5 var(--st-sans); color: var(--st-text-2); }
+.study-surface .hp-hero .hp-search { margin-top: 24px; }
+@media (max-width: 479px) { .study-surface .hp-btn { flex: 1 1 100%; } }
+
+.study-surface .hp-proof ul {
+  list-style: none; margin: 0; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 8px 24px;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--pn);
+  font: 600 14px/1.4 var(--st-sans); color: var(--ink);
+}
+.study-surface .hp-proof li { display: flex; align-items: center; gap: 8px; }
+.study-surface .hp-proof li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--amb); flex: none; }
+
+.study-surface .hp-how ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.study-surface .hp-how li { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--pn); }
+.study-surface .hp-how-n { grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--st-accent-dim); color: var(--amb); font: 600 15px var(--st-sans); }
+.study-surface .hp-how-t { font: 500 19px/1.3 var(--st-head); color: var(--ink); }
+.study-surface .hp-how-d { margin-top: 4px; font: 15px/1.55 var(--st-sans); color: var(--st-text-2); }
+@media (min-width: 900px) { .study-surface .hp-how ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.study-surface .hp-faq details { border-top: 1px solid var(--rule); }
+.study-surface .hp-faq details:last-of-type { border-bottom: 1px solid var(--rule); }
+.study-surface .hp-faq summary { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 52px; padding: 8px 0; cursor: pointer; list-style: none; font: 600 16px/1.4 var(--st-sans); color: var(--ink); }
+.study-surface .hp-faq summary::-webkit-details-marker { display: none; }
+.study-surface .hp-faq summary::after { content: '+'; font: 400 22px/1 var(--st-sans); color: var(--amb); }
+.study-surface .hp-faq details[open] summary::after { content: '\2212'; }
+.study-surface .hp-faq summary:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .hp-faq p { margin: 0 0 16px; max-width: 70ch; font: 15.5px/1.6 var(--st-sans); color: var(--st-text-2); }
+
+.study-surface .hp-final { padding: 32px 24px; border-radius: 16px; text-align: center; background: color-mix(in srgb, var(--amb) 8%, var(--pn)); border: 1px solid color-mix(in srgb, var(--amb) 25%, var(--rule)); }
+.study-surface .hp-final h2 { margin: 0; font: 500 30px/1.2 var(--st-head); color: var(--ink); }
+.study-surface .hp-final-t { margin: 8px auto 0; max-width: 52ch; font: 16px/1.55 var(--st-sans); color: var(--st-text-2); }
+.study-surface .hp-final .hp-ctas { justify-content: center; }
+@media (min-width: 1024px) {
+  /* Market Overview takes the full row when it has 2+ panels; Updates then
+     sits alone, so give it the row too instead of leaving half empty. */
+  .study-surface .hp-slot-market:has(.hp-markets:not(.n1)) + .hp-slot-whats_new { grid-column: 1 / -1; }
+}

@@ -217,7 +217,7 @@ function Chips({ chips }) {
 }
 
 /** Each chapter a <details>: summary row = number, heading, ">>" line. */
-export function FullStory({ story, company, readingMinutes, labels }) {
+export function FullStory({ story, company, readingMinutes, labels, byline }) {
   if (!story) return null
   const c = company || {}
   const L = labels || {}
@@ -235,7 +235,7 @@ export function FullStory({ story, company, readingMinutes, labels }) {
           </button>
         )}
       </div>
-      <p className="fs-meta">{meta.join(' · ')}</p>
+      {byline || <p className="fs-meta">{meta.join(' · ')}</p>}
       {story.lead && (story.lead.body || story.lead.chips?.length) && (
         <div className="fs-lead">
           <Markdown source={story.lead.body} keyPrefix="lead" />

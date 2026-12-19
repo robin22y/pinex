@@ -421,8 +421,10 @@ try {
   hpx(`no banned words (${banned?.join(', ')})`, !banned)
   hpx('no price, market cap or valuation words', !/share price|target price|market cap|valuation/i.test(hp))
   // Hero: intro copy (defaults fill missing keys) and the brand tagline.
-  hpx('hero: default headline + supporting line', hp.includes('>Explore companies. Understand businesses. Follow the data.</h1>') && hp.includes('Company research, financial analysis'))
-  hpx('hero: brand tagline line', hp.includes(BRAND.tagline.replace(/&/g, '&amp;')))
+  // Redesign (Dec 2026): {minutes} = median read time of the studies.
+  hpx('hero: default headline with real read time + supporting line', /Understand a company in \d+ minutes\. From its filings, not headlines\.<\/h1>/.test(hp) && hp.includes('reads annual reports, quarterly results'))
+  hpx('hero: line above the headline', hp.includes('Company studies from primary filings'))
+  hpx('hero: read-a-study + create-account buttons', /class="hp-btn hp-btn-p" href="\/company\/[a-z0-9-]+"/.test(hp) && hp.includes('class="hp-btn hp-btn-s" href="/register"'))
   // Search: a real GET form to /search, so it works with no JS.
   const search = sect(hp, /<form[^>]*id="search"[\s\S]*?<\/form>/)
   hpx('search: GET form to /search with q', /action="\/search"/.test(search) && /method="get"/i.test(search) && /name="q"/.test(search))
@@ -431,9 +433,14 @@ try {
   const pop = sect(hp, /<div class="hp-popular"[\s\S]*?<\/ul>/)
   const popLinks = [...pop.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
   hpx('popular: home.popular first, ≤ 6, studies only', popLinks[0] === '/company/example-materials' && popLinks.length <= 6 && popLinks.every((h) => h.startsWith('/company/')))
-  // Nav cards: the five defaults.
-  const cards = sect(hp, /<ul class="hp-cards"[\s\S]*?<\/ul>/)
-  hpx('nav cards: five default links', ['/company', '/company#sectors', '/quickscanner', '/pulse', '/learn'].every((h) => cards.includes(`href="${h}"`)) && (cards.match(/<li/g) || []).length === 5)
+  // Nav cards and the library banner left the default order (Dec 2026).
+  hpx('nav cards + library: not in the default order', !hp.includes('class="hp-cards"') && !hp.includes('hp-lib'))
+  // Proof strip: real counts only.
+  const proof = sect(hp, /<section class="hp-sec hp-proof"[\s\S]*?<\/section>/)
+  hpx('proof: real study count and markets', proof.includes('3 studies') && /markets?: /.test(proof))
+  hpx('how it works: three steps', (sect(hp, /<section class="hp-sec hp-how"[\s\S]*?<\/section>/).match(/<li/g) || []).length === 3)
+  hpx('faq: five questions', (sect(hp, /<section class="hp-sec hp-faq"[\s\S]*?<\/section>/).match(/<details/g) || []).length === 5)
+  hpx('final cta: register link', sect(hp, /<section class="hp-sec hp-final"[\s\S]*?<\/section>/).includes('href="/register"'))
   // Latest: rows of real studies, no financial figures.
   const latest = sect(hp, /<section class="hp-sec hp-latest-sec"[\s\S]*?<\/section>/)
   hpx('latest: one row per study, linked', (latest.match(/<li/g) || []).length === 3 && latest.includes('href="/company/example-instruments"'))
@@ -486,7 +493,6 @@ try {
   hpx('market: latestBreadth keys every market', JSON.stringify(Object.keys(breadthLib.latestBreadth([]))) === JSON.stringify(['US_SP500', 'US_NYSE', 'US_NASDAQ', 'UK_FTSE350']))
   hpx('market: India keeps Indian grouping', mkOf({ ...H.market, advances: 123456 }, []).includes('1,23,456'))
   // Library with the live count; sectors link to ?sector=.
-  hpx('library: live study count', /hp-lib[\s\S]*?3 studies/.test(hp))
   const secs = sect(hp, /<ul class="hp-sectors[\s\S]*?<\/ul>/)
   hpx('sectors: ?sector= links + More', /href="\/company\?sector=[a-z0-9-]+"/.test(secs) && secs.includes('href="/company#sectors"'))
   // Updates: site_content title, safe links only.

@@ -1245,6 +1245,28 @@
 .study-surface #dsec-all:checked ~ .dchips label[for="dsec-all"] { color: var(--ink); border-color: var(--amb); background: var(--st-accent-dim); }
 @media (pointer: coarse) { .study-surface .dchips label { min-height: 44px; } }
 
+/* Directory: the lead panel steps aside while a sector, search or sort is
+   on, and its grid copy (.dlead-dup) takes part instead. Sector without JS
+   uses :has(); search and sort set .is-filtering (page script). */
+.study-surface .dgrid > li.dlead-dup { display: none; }
+.study-surface .dir-sec:has(.dsec:not(#dsec-all):checked) .dlead,
+.study-surface .dir-sec.is-filtering .dlead { display: none; }
+.study-surface .dir-sec:has(.dsec:not(#dsec-all):checked) .dgrid > li.dlead-dup,
+.study-surface .dir-sec.is-filtering .dgrid > li.dlead-dup { display: block; }
+.study-surface .dgrid > li[hidden] { display: none !important; }
+.study-surface .dtools { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 0 0 20px; }
+.study-surface .dtools[hidden] { display: none; }
+.study-surface .dtools label { display: grid; gap: 6px; }
+.study-surface .dtools-q { flex: 1 1 280px; }
+.study-surface .dtools-s { flex: 0 1 220px; }
+.study-surface .dtools-l { font: 600 13px var(--st-sans); color: var(--st-text-2); }
+.study-surface .dtools input,
+.study-surface .dtools select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--st-border-strong); border-radius: 10px; background: var(--pn); color: var(--ink); font: 16px var(--st-sans); }
+.study-surface .dtools input:focus-visible,
+.study-surface .dtools select:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .dnone { margin: 8px 0 0; font: 15px var(--st-sans); color: var(--st-text-2); }
+.study-surface .dnone a { color: var(--amb); }
+
 /* DataTile (no image): quiet panel, the figure in the headline serif */
 .study-surface .st-datatile { background-color: var(--pn2); background-image: none; border-color: var(--rule); }
 .study-surface .dt-code { font: 600 13px var(--st-mono); color: var(--mute); }
@@ -1430,3 +1452,96 @@
   pointer-events: none;
 }
 .study-surface .st-gated:not(.is-open) .st-gate { position: relative; box-shadow: var(--st-shadow); }
+
+/* Weekly email sign-up (WeeklyEmail.jsx) */
+.study-surface .px-nl { margin: 32px 0; padding: 24px; border: 1px solid var(--rule); border-radius: var(--st-radius-lg); background: var(--pn); }
+.study-surface .px-nl h2 { margin: 0 0 6px; font: 500 24px/1.2 var(--st-head); color: var(--ink); }
+.study-surface .px-nl-text { margin: 0 0 16px; font: 16px/1.55 var(--st-sans); color: var(--st-text-2); max-width: 60ch; }
+.study-surface .px-nl-l { display: block; margin: 0 0 6px; font: 600 14px var(--st-sans); color: var(--ink); }
+.study-surface .px-nl-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.study-surface .px-nl-row input { flex: 1 1 240px; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 1px solid var(--st-border-strong); border-radius: 10px; background: var(--bg); color: var(--ink); font: 16px var(--st-sans); }
+.study-surface .px-nl-row button { flex: 0 0 auto; min-height: 48px; padding: 0 20px; border: 1px solid var(--amb); border-radius: 10px; background: var(--amb); color: var(--on-acc); font: 600 15px var(--st-sans); cursor: pointer; }
+.study-surface .px-nl-row button[disabled] { opacity: .65; cursor: progress; }
+.study-surface .px-nl-row :is(input, button):focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .px-nl-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.study-surface .px-nl-ok, .study-surface .px-nl-err { margin: 12px 0 0; font: 15px var(--st-sans); color: var(--ink); }
+.study-surface .px-nl-err { color: var(--dn); }
+.study-surface .px-nl-fine { margin: 12px 0 0; font: 13px var(--st-sans); color: var(--mute); }
+.study-surface .px-nl-fine a { color: var(--amb); }
+
+/* Source pop-up (page script): a [n] marker shows its source in place. */
+.px-srcpop { position: absolute; z-index: 9000; box-sizing: border-box; max-width: calc(100vw - 24px); padding: 14px 16px 10px; border: 1px solid var(--st-border-strong); border-radius: 12px; background: var(--pn); color: var(--ink); box-shadow: var(--st-shadow); font: 14.5px/1.55 var(--st-sans); }
+.px-srcpop:focus { outline: 2px solid var(--amb); outline-offset: 2px; }
+.px-srcpop.is-sheet { position: fixed; left: 12px; right: 12px; bottom: 76px; }
+.px-srcpop-b { overflow-wrap: anywhere; }
+.px-srcpop-b cite { font-style: normal; font-weight: 600; }
+.px-srcpop-b a { color: var(--amb); }
+.px-srcpop-f { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); }
+.px-srcpop-f a { color: var(--amb); font-weight: 600; }
+.px-srcpop-f button { min-height: 40px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: var(--ink); font: 600 14px var(--st-sans); cursor: pointer; }
+
+/* Read next (RelatedStudies.jsx) */
+.study-surface .px-rel { margin: 32px 0; }
+.study-surface .px-rel h2 { margin: 0 0 12px; font: 500 24px/1.2 var(--st-head); color: var(--ink); }
+.study-surface .px-rel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.study-surface .px-rel li { margin: 0; padding: 0; }
+@media (min-width: 760px) { .study-surface .px-rel ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.study-surface .px-rel a { display: flex; flex-direction: column; gap: 4px; height: 100%; box-sizing: border-box; padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--pn); color: var(--ink); text-decoration: none; }
+.study-surface .px-rel a:hover { border-color: var(--st-border-strong); }
+.study-surface .px-rel a:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .px-rel-s { font: 600 12px var(--st-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--amb); }
+.study-surface .px-rel-n { font: 500 19px/1.25 var(--st-head); }
+.study-surface .px-rel-h { font: 14.5px/1.5 var(--st-sans); color: var(--st-text-2); }
+
+/* Glossary terms (page script wraps the first mention of each). */
+.study-surface .px-gl { display: inline; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline dotted; text-decoration-color: var(--amb); text-underline-offset: 3px; cursor: help; }
+.study-surface .px-gl:hover { color: var(--amb); }
+.study-surface .px-gl:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; border-radius: 2px; }
+.px-glpop .px-glk { margin: 0 0 4px; font: 600 12px var(--st-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--amb); }
+.px-glpop .px-srcpop-b p:last-child { margin: 0; }
+/* Byline under the headline: smaller than the lede it follows. */
+.study-surface .hd > .st-by { margin: 10px 0 0; font: 14px/1.5 var(--st-sans); color: var(--mute); }
+.study-surface .st-by strong { color: var(--ink); font-weight: 600; }
+.study-surface .st-by cite, .study-surface .fs-meta cite { font-style: normal; }
+.study-surface .st-nw { white-space: nowrap; }
+
+/* Follow / Save (scripts/static/my-studies.js shows these). */
+.study-surface .px-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 4px; }
+.study-surface .px-act[hidden], .study-surface .dc-save[hidden] { display: none; }
+.study-surface .px-act-b { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--st-border-strong); border-radius: 999px; background: var(--pn); color: var(--ink); font: 600 14px var(--st-sans); cursor: pointer; }
+.study-surface .px-act-b:hover { border-color: var(--amb); }
+.study-surface .px-act-b[aria-pressed="true"] { border-color: var(--amb); background: var(--amb); color: #fff; }
+.study-surface .px-act-b[aria-pressed="true"] path { fill: currentColor; }
+.study-surface .px-act-b[data-k="f"][aria-pressed="true"] path { fill: none; }
+.study-surface .px-act-b:focus-visible, .study-surface .dc-save:focus-visible { outline: 2px solid var(--amb); outline-offset: 2px; }
+.study-surface .px-act-my { margin-left: 4px; color: var(--amb); font: 600 14px var(--st-sans); }
+.study-surface .dgrid > li, .study-surface .dlead { position: relative; }
+.study-surface .dc-save { position: absolute; top: 10px; right: 10px; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--rule); border-radius: 999px; background: var(--pn); color: var(--ink); box-shadow: var(--st-shadow); cursor: pointer; }
+.study-surface .dlead > .dc-save { top: 18px; }
+.study-surface .dc-save:hover { color: var(--amb); }
+.study-surface .dc-save[aria-pressed="true"] { color: var(--amb); }
+.study-surface .dc-save[aria-pressed="true"] path { fill: currentColor; }
+.px-toast { position: fixed; z-index: 9001; left: 50%; bottom: 88px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); padding: 12px 44px 12px 16px; border: 1px solid var(--st-border-strong); border-radius: 12px; background: var(--pn); color: var(--ink); box-shadow: var(--st-shadow); font: 14.5px/1.5 var(--st-sans); }
+.px-toast p { margin: 0; max-width: 46ch; }
+.px-toast a { color: var(--amb); font-weight: 600; }
+.px-toast-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; background: none; color: var(--mute); font-size: 20px; cursor: pointer; }
+@media (min-width: 1024px) { .px-toast { bottom: 24px; } }
+
+/* Continue reading (my-studies.js fills .px-cont; .px-back is its toast). */
+.study-surface .px-cont { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 16px 0 0; padding: 12px 16px; border: 1px solid var(--st-border-strong); border-left: 3px solid var(--amb); border-radius: 10px; background: var(--pn); font: 15px/1.45 var(--st-sans); max-width: 640px; box-sizing: border-box; }
+.study-surface .px-cont[hidden] { display: none; }
+.study-surface .px-cont-l { font: 600 12px var(--st-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--amb); }
+.study-surface .px-cont a { color: var(--ink); font-weight: 600; }
+.study-surface .px-cont-p { color: var(--mute); font-size: 14px; }
+.study-surface .hp-cont { margin: 20px 0 4px; }
+.px-back { padding: 6px 44px 6px 6px; }
+.px-back-go { min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--amb); font: 600 14.5px var(--st-sans); text-align: left; cursor: pointer; }
+.px-back-go:hover { text-decoration: underline; }
+
+/* "New results" on a directory card; update history under the byline. */
+.study-surface .dc-new { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 999px; background: var(--amb); color: #fff; font: 600 11.5px/1.6 var(--st-sans); letter-spacing: .02em; }
+.study-surface .px-log { margin: 8px 0 0; font: 14px/1.5 var(--st-sans); color: var(--mute); }
+.study-surface .px-log summary { cursor: pointer; width: max-content; max-width: 100%; color: var(--mute); }
+.study-surface .px-log summary:hover { color: var(--ink); }
+.study-surface .px-log ol { list-style: none; margin: 6px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--rule); display: grid; gap: 4px; }
+.study-surface .px-log time { display: inline-block; min-width: 92px; color: var(--ink); font-variant-numeric: tabular-nums; }

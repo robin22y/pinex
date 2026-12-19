@@ -39,7 +39,7 @@ export default function BottomNav() {
             }}
           >
             <NavIcon name={tab.key} />
-            <span>{tab.label}</span>
+            <span>{tab.short || tab.label}</span>
           </a>
         )
       })}

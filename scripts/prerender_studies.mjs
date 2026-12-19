@@ -150,14 +150,14 @@ body{min-height:100vh}
 const THEME_KEY = storageKey('theme', '-')
 
 // Reader's language choice ('ml' | 'en'), set by clicking the switcher.
-// Malayalam is the default: an English study page that has a Malayalam
-// version sends the reader there unless they picked English. Crawlers are
-// left alone so both versions stay indexed (hreflang links).
+// English is the default (robin, 17 Dec 2026): an English study page sends
+// the reader to its Malayalam version only when they picked Malayalam
+// before. Crawlers are left alone so both versions stay indexed (hreflang).
 const LANG_KEY = storageKey('lang', '-')
 const DEFAULT_LANG = 'ml'
 const LANG_PREF_JS = `document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-lang-pref]');if(a)try{localStorage.setItem('${LANG_KEY}',a.getAttribute('data-lang-pref'))}catch(x){}})`
 const langRedirectJs = (href) =>
-  `(function(){try{if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var p=localStorage.getItem('${LANG_KEY}');if(p==='en'||/[?&]lang=en\\b/.test(location.search))return;location.replace(${JSON.stringify(href)}+location.hash)}catch(e){}})();${LANG_PREF_JS}`
+  `(function(){try{if(/bot|crawl|spider|slurp|preview|lighthouse/i.test(navigator.userAgent))return;var p=localStorage.getItem('${LANG_KEY}');if(p!=='ml'||/[?&]lang=en\\b/.test(location.search))return;location.replace(${JSON.stringify(href)}+location.hash)}catch(e){}})();${LANG_PREF_JS}`
 // Visit beacon ids — the same keys as src/lib/trackVisit.js (the app).
 const VISITOR_KEY = storageKey('vid')
 const SESSION_KEY = storageKey('sid')
@@ -197,6 +197,42 @@ if(g){var rd=d.getElementById('dsec-'+sp),nt=d.querySelector('.dsx-note');if(rd)
 d.querySelectorAll('.dlead,.dgrid>li').forEach(function(el){if(el.getAttribute('data-sec')!==sp)el.hidden=true});
 g.classList.add('is-on');if(nt){var nm=g.querySelector('h3 a');nt.querySelector('b').textContent=nm?nm.textContent:sp;nt.hidden=false}
 var top=d.querySelector('.dir-sec');if(top)top.scrollIntoView()}
+var dt=d.querySelector('.dtools');if(dt){var ds=d.querySelector('.dir-sec'),dg=ds&&ds.querySelector('.dgrid'),dq=d.getElementById('dq'),so=d.getElementById('dsort'),dc=ds.querySelector('.dcount'),dn=ds.querySelector('.dnone');
+if(dg&&dq&&so&&dc){var lis=[].slice.call(dg.children),tot=+dc.getAttribute('data-n'),allTxt=dc.textContent,ofT=dc.getAttribute('data-of')||'{n} of {total}',ga=function(el,k){return el.getAttribute(k)||''};
+var cmp={new:function(a,b){return ga(b,'data-up').localeCompare(ga(a,'data-up'))},short:function(a,b){var x=+ga(a,'data-min')||1e9,y=+ga(b,'data-min')||1e9;return x-y||ga(a,'data-name').localeCompare(ga(b,'data-name'))},az:function(a,b){return ga(a,'data-name').localeCompare(ga(b,'data-name'))}};
+var run=function(){var v=dq.value.trim().toLowerCase(),s=so.value,ck=ds.querySelector('.dsec:checked'),k=ck&&ck.id!=='dsec-all'?ck.id.slice(5):'',on=!!(v||k||s!=='lead'),n=0;
+ds.classList.toggle('is-filtering',on);(cmp[s]?lis.slice().sort(cmp[s]):lis).forEach(function(li){dg.appendChild(li)});
+lis.forEach(function(li){var dup=li.classList.contains('dlead-dup'),ok=(!dup||on)&&(!v||ga(li,'data-q').indexOf(v)>=0)&&(!k||ga(li,'data-sec')===k);li.hidden=!ok;if(ok)n++});
+var ld=ds.querySelector('.dlead');if(ld)ld.hidden=on;if(!on)n++;
+dc.textContent=on?ofT.replace('{n}',n).replace('{total}',tot):allTxt;if(dn)dn.hidden=n>0};
+dt.hidden=false;dq.addEventListener('input',run);so.addEventListener('change',run);ds.addEventListener('change',function(e){if(e.target.classList.contains('dsec'))run()});if(sp)run()}}
+var sp_=null,spA=null,spClose=function(back){if(!sp_)return;sp_.parentNode.removeChild(sp_);sp_=null;if(back&&spA)spA.focus();spA=null};
+d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('.st-ref a');
+if(a&&!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)){var id=decodeURIComponent(a.getAttribute('href').slice(1)),li=d.getElementById(id);if(!li)return;e.preventDefault();var same=spA===a;spClose(false);if(same)return;
+spA=a;sp_=d.createElement('div');sp_.className='px-srcpop';sp_.setAttribute('role','dialog');sp_.setAttribute('aria-label',a.getAttribute('aria-label')||'Source');sp_.tabIndex=-1;
+var body=d.createElement('div');body.className='px-srcpop-b';body.innerHTML='<b>['+(li.getAttribute('value')||'')+']</b> '+li.innerHTML;body.removeAttribute('id');
+var lb=d.querySelector('.px-srcpop-l'),la=lb&&lb.getAttribute('data-all')||'All sources',lc=lb&&lb.getAttribute('data-close')||'Close',foot=d.createElement('p');foot.className='px-srcpop-f';foot.innerHTML='<a href="#'+id+'"></a><button type="button"></button>';foot.firstChild.textContent=la;foot.lastChild.textContent=lc;
+sp_.appendChild(body);sp_.appendChild(foot);d.body.appendChild(sp_);
+var r=a.getBoundingClientRect(),w=Math.min(380,innerWidth-24);if(innerWidth>=640){sp_.style.width=w+'px';sp_.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+scrollX-w/2))+'px';sp_.style.top=(r.bottom+scrollY+8)+'px'}else sp_.classList.add('is-sheet');
+foot.querySelector('button').addEventListener('click',function(){spClose(true)});
+foot.querySelector('a').addEventListener('click',function(){var dt=li.closest('details');if(dt)dt.open=true;spClose(false)});
+sp_.focus({preventScroll:true});return}
+if(sp_&&!(e.target.closest&&e.target.closest('.px-srcpop,.px-gl')))spClose(false)});
+d.addEventListener('keydown',function(e){if(e.key==='Escape')spClose(true)});
+var gd=d.getElementById('px-gl');if(gd){try{var GL=JSON.parse(gd.textContent),glL=gd.getAttribute('data-label')||'',lcl=(d.querySelector('.px-srcpop-l')||gd).getAttribute('data-close')||'Close',GS='a,button,h1,h2,h3,h4,summary,cite,code,table,figcaption,label,nav,footer,script,.st-sources,.px-rel,.px-nl,.st-disclaimer,.st-ref,.px-srcpop,.st-by,.fs-meta,.bar,.chip,.px-gl',left=GL.map(function(g,i){g.r=g.p.map(function(x){return new RegExp(x[0],x[1])});return i});
+var gEls=d.querySelectorAll('.study-surface p,.study-surface li,.study-surface dd');
+for(var gi=0;gi<gEls.length&&left.length;gi++){if(gEls[gi].closest(GS))continue;var gw=d.createTreeWalker(gEls[gi],4),gt,gn=[];while((gt=gw.nextNode()))if(!gt.parentNode.closest(GS))gn.push(gt);
+gn.forEach(function(tn){while(tn&&left.length){var best=null;left.forEach(function(i){GL[i].r.forEach(function(re){var m=re.exec(tn.nodeValue);if(m&&(!best||m.index<best.m.index))best={i:i,m:m}})});if(!best)break;
+var mid=tn.splitText(best.m.index),rest=mid.splitText(best.m[0].length),b=d.createElement('button');b.type='button';b.className='px-gl';b.setAttribute('data-i',best.i);b.setAttribute('aria-haspopup','dialog');b.textContent=mid.nodeValue;mid.parentNode.replaceChild(b,mid);left.splice(left.indexOf(best.i),1);tn=rest}})}
+d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.px-gl');if(!b)return;var same=spA===b;spClose(false);if(same)return;var g=GL[+b.getAttribute('data-i')];if(!g)return;
+spA=b;sp_=d.createElement('div');sp_.className='px-srcpop px-glpop';sp_.setAttribute('role','dialog');sp_.setAttribute('aria-label',g.t);sp_.tabIndex=-1;
+var bd=d.createElement('div');bd.className='px-srcpop-b';var k=d.createElement('p');k.className='px-glk';k.textContent=glL;var h=d.createElement('b');h.textContent=g.t.charAt(0).toUpperCase()+g.t.slice(1);var x=d.createElement('p');x.appendChild(h);x.appendChild(d.createTextNode(': '+g.d));bd.appendChild(k);bd.appendChild(x);
+var ft=d.createElement('p');ft.className='px-srcpop-f';var cb=d.createElement('button');cb.type='button';cb.textContent=lcl;ft.appendChild(d.createElement('span'));ft.appendChild(cb);sp_.appendChild(bd);sp_.appendChild(ft);d.body.appendChild(sp_);
+var r=b.getBoundingClientRect(),w=Math.min(360,innerWidth-24);if(innerWidth>=640){sp_.style.width=w+'px';sp_.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+scrollX-w/2))+'px';sp_.style.top=(r.bottom+scrollY+8)+'px'}else sp_.classList.add('is-sheet');
+cb.addEventListener('click',function(){spClose(true)});sp_.focus({preventScroll:true})})}catch(_){}}
+var nf=d.querySelector('.px-nl-f');if(nf&&window.fetch){nf.addEventListener('submit',function(e){e.preventDefault();var sec=nf.parentNode,ok=sec.querySelector('.px-nl-ok'),er=sec.querySelector('.px-nl-err'),bt=nf.querySelector('button'),em=nf.elements.email;
+if(!em.value.trim()||!em.checkValidity()){er.hidden=false;em.focus();return}er.hidden=true;bt.disabled=true;
+fetch(nf.action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em.value.trim(),src:nf.elements.src.value,website:nf.elements.website.value})}).then(function(r){if(!r.ok)throw 0;nf.hidden=true;ok.hidden=false}).catch(function(){er.hidden=false}).then(function(){bt.disabled=false})})}
 try{var ls=localStorage,ss=sessionStorage,TV='/.netlify/functions/track-visit';if(!navigator.webdriver&&!/^(localhost|127\\.|\\[::1\\])/.test(location.hostname)){
 var rid=function(){var a=new Uint8Array(12);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(x){return x.toString(36).padStart(2,'0')}).join('').slice(0,20)},
 vid=function(s,k){try{var v=s.getItem(k);if(!v){v=rid();s.setItem(k,v)}return v}catch(_){return null}},tk;
@@ -204,6 +240,16 @@ for(var i=0;i<ls.length;i++){if(/^sb-.*-auth-token$|^[a-z0-9_]+-auth$/.test(ls.k
 var bd=JSON.stringify({p:location.pathname+location.search,r:d.referrer,v:vid(ls,'${VISITOR_KEY}'),s:vid(ss,'${SESSION_KEY}'),t:tk,a:'static'});
 if(!(navigator.sendBeacon&&navigator.sendBeacon(TV,new Blob([bd],{type:'text/plain'}))))fetch(TV,{method:'POST',body:bd,keepalive:true}).catch(function(){})}}catch(_){}
 })()`
+
+// Reader glossary (English study pages): the terms that appear in the
+// page's text, as JSON for the page script, which marks each term's first
+// mention. '<' is escaped so the data can't end the script element.
+function glossaryScript(glossaryFor, html, site, label) {
+  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;|&#39;/g, "'")
+  const terms = glossaryFor(text, site)
+  if (!terms.length) return ''
+  return `<script type="application/json" id="px-gl" data-label="${esc(label)}">${JSON.stringify(terms).replace(/</g, '\\u003c')}</script>`
+}
 
 // Set once the study components are loaded (ThemeButton.jsx rendered to
 // a string), so the string header and the React homepage header share it.
@@ -249,7 +295,7 @@ function topBar(o = {}) {
 function tabBar(tab) {
   return (
     '<nav class="px-tabs" aria-label="Main">' +
-    BOTTOM_NAV.map((t) => `<a href="${t.path}"${authAttr(t)}${t.key === tab ? ' aria-current="page"' : ''}>${navIconSvg(t.key)}<span>${esc(t.label)}</span></a>`).join('') +
+    BOTTOM_NAV.map((t) => `<a href="${t.path}"${authAttr(t)}${t.key === tab ? ' aria-current="page"' : ''}>${navIconSvg(t.key)}<span>${esc(t.short || t.label)}</span></a>`).join('') +
     '</nav>'
   )
 }
@@ -307,7 +353,7 @@ function documentHtml({ title, description, canonical, robots, og, jsonld, fonts
     extraHead +
     `<style>${CHROME_CSS}${css}</style>` +
     `</head><body class="study-surface">${progress ? '<div class="px-progress" aria-hidden="true"><span></span></div>' : ''}${bar ? topBar(barOpts) : '<a class="px-skip" href="#main">Skip to content</a>'}<main id="main">${body}</main>${bar ? tabBar(tab) : ''}` +
-    `<script>${script ? `${script};` : ''}${PAGE_JS};${SIGNUP_REMINDER_JS}</script></body></html>`
+    `<script>${script ? `${script};` : ''}${PAGE_JS};${MY_STUDIES_JS};${SIGNUP_REMINDER_JS};${COOKIE_BANNER_JS}</script></body></html>`
   )
 }
 
@@ -442,7 +488,7 @@ async function loadLive(withMediaBase) {
       body: JSON.stringify({
         p_keys: [
           'site.labels', 'study.sections', 'site.disclaimer', 'home.sections', 'company.directory', 'home.hero', 'home.value_props', 'site.brand', 'site.nav', 'site.footer',
-          'home.popular', 'home.nav_cards', 'home.library',
+          'home.popular', 'home.nav_cards', 'home.library', 'study.glossary',
           // Translations: the published 'i18n.*' keys (one set per supported language).
           'i18n.languages', ...I18N_SITE_KEYS,
         ],
@@ -623,6 +669,23 @@ const SIGNUP_REMINDER_JS = readFileSync(resolve(ROOT, 'scripts/static/signup-rem
   .replace('__PX_SIGNUP_KEY__', storageKey('signup-next', '-'))
   .trim()
 
+// scripts/static/cookie-banner.js, same treatment: "Accept all" /
+// "Necessary only", the same key as the app's CookieBanner.jsx.
+const COOKIE_BANNER_JS = readFileSync(resolve(ROOT, 'scripts/static/cookie-banner.js'), 'utf8')
+  .replace(/^\s*\/\/.*$/gm, '')
+  .replace(/\n\s*/g, '\n')
+  .replace('__PX_COOKIE_KEY__', storageKey('cookies_accepted', '_'))
+  .trim()
+
+// scripts/static/my-studies.js, same treatment: Follow / Save on study
+// pages and directory cards, synced to the account when signed in.
+const MY_STUDIES_JS = readFileSync(resolve(ROOT, 'scripts/static/my-studies.js'), 'utf8')
+  .replace(/^\s*\/\/.*$/gm, '')
+  .replace(/\n\s*/g, '\n')
+  .replace('__PX_MY_KEY__', storageKey('mystudies', '-'))
+  .replace('__PX_READ_KEY__', storageKey('reading', '-'))
+  .trim()
+
 /** The inline script of a study page: terminal.js as pxTerm(). */
 function studyScript(terminalJs) {
   return `window.pxTerm=function(){${terminalJs}};pxTerm()`
@@ -761,7 +824,7 @@ try {
           { lang: 'en', name: 'English', href: `/company/${encodeURIComponent(slug)}` },
           { lang: code, name: L.name || code, href: `${prefix}/company/${encodeURIComponent(slug)}`, current: true },
         ]
-        const pageProps = { study: tr, labels: labelsL, sectionTitles: sectionsL, disclaimer: labelsL.disclaimer || disclaimer, lang: code, languages: links, notice, path: `${prefix}/company/${encodeURIComponent(slug)}` }
+        const pageProps = { study: tr, labels: labelsL, sectionTitles: sectionsL, disclaimer: labelsL.disclaimer || disclaimer, lang: code, languages: links, notice, path: `${prefix}/company/${encodeURIComponent(slug)}`, related: C.relatedStudies(studies, c) }
         // The whole study, open to everyone (guests included).
         const body = C.withUi({ lang: code, labels: labelsL, prefix }, () =>
           renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'all' })),
@@ -839,9 +902,10 @@ try {
     let html
     try {
       const sw = enSwitch((pre) => `${pre}/company/${encodeURIComponent(slug)}`, (code) => builtLang.get(code)?.has(slug))
-      const pageProps = { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw, path: `/company/${encodeURIComponent(slug)}` }
+      const pageProps = { study: s, labels, sectionTitles, disclaimer, lang: 'en', languages: sw, path: `/company/${encodeURIComponent(slug)}`, related: C.relatedStudies(studies, c) }
       // The whole study, open to everyone (guests included).
       html = C.withUi({ lang: 'en', labels: enLabels }, () => renderToStaticMarkup(createElement(C.StudyPage, { ...pageProps, part: 'all' })))
+      html += glossaryScript(C.glossaryFor, html, site['study.glossary'], C.withUi({ lang: 'en', labels: enLabels }, () => C.t('gl_label')))
     } catch (e) {
       fatal.push(`${slug || c.id}: render threw — ${e?.stack || e}`)
       continue

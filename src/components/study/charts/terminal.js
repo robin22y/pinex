@@ -27,7 +27,7 @@ function chs(){return q('.fs details.chap')}
 function lab(){var o=chs().some(function(c){return!c.open});q('.fs-all').forEach(function(b){b.textContent=o?b.dataset.open:b.dataset.close;b.setAttribute('aria-expanded',o?'false':'true')})}
 function step(L){var c=L.children;return c.length>1?c[1].offsetLeft-c[0].offsetLeft:L.clientWidth}
 if(!d.pxT){d.pxT=1;d.addEventListener('click',function(e){var t=e.target,a=t.closest&&t.closest('a[href^="#"]');
-if(a){var x=el(a.getAttribute('href').slice(1));if(x&&shut(x)){e.preventDefault();show(x,1);history.replaceState(null,'','#'+x.id)}return}
+if(a){if(a.closest('.st-ref'))return;var x=el(a.getAttribute('href').slice(1));if(x&&shut(x)){e.preventDefault();show(x,1);history.replaceState(null,'','#'+x.id)}return}
 var b=t.closest&&t.closest('.fs-all,.cs-btn');if(!b)return;
 if(b.classList.contains('fs-all')){var o=chs().some(function(c){return!c.open});chs().forEach(function(c){c.open=o});lab()}
 else{var L=b.closest('.cards').querySelector('.cs');L.scrollBy({left:+b.dataset.dir*step(L),behavior:B})}});

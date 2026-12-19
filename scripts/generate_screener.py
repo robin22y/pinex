@@ -52,7 +52,8 @@ _NAV_RE = r"\{\s*key:\s*'([^']+)',\s*label:\s*'([^']+)',\s*path:\s*'([^']+)'([^}
 
 
 def _nav_items(block):
-    return [{"key": k, "label": l, "path": p, "auth": bool(re.search(r"\bauth:\s*true", rest))}
+    return [{"key": k, "label": l, "path": p, "auth": bool(re.search(r"\bauth:\s*true", rest)),
+             "short": (re.search(r"\bshort:\s*'([^']+)'", rest) or [None, None])[1]}
             for k, l, p, rest in re.findall(_NAV_RE, block)]
 
 
@@ -135,7 +136,7 @@ def tab_bar():
         '<nav class="tabs" aria-label="Main">'
         + "".join(
             f'<a href="{t["path"]}"{auth_attr(t)}{CUR if t["key"] == "screener" else ""}>'
-            f'{nav_icon(t["key"])}<span>{esc(t["label"])}</span></a>'
+            f'{nav_icon(t["key"])}<span>{esc(t["short"] or t["label"])}</span></a>'
             for t in BOTTOM_NAV)
         + "</nav>\n"
     )
@@ -512,6 +513,14 @@ SIGNUP_JS = "\n".join(
     if ln.strip() and not ln.strip().startswith("//")
 ).replace("__PX_SIGNUP_KEY__", f"{brand.STORAGE_PREFIX}-signup-next")
 
+# scripts/static/cookie-banner.js, shared with the study pages: the
+# "Accept all" / "Necessary only" choice (same key as the app's banner).
+COOKIE_JS = "\n".join(
+    ln.strip() for ln in (Path(__file__).resolve().parent / "static" / "cookie-banner.js")
+    .read_text(encoding="utf-8").splitlines()
+    if ln.strip() and not ln.strip().startswith("//")
+).replace("__PX_COOKIE_KEY__", f"{brand.STORAGE_PREFIX}_cookies_accepted")
+
 JS = """(function(){
 var $=function(i){return document.getElementById(i)};
 var list=$('list'),msg=$('msg'),bar=$('n'),chain=$('chain'),
@@ -686,7 +695,7 @@ def build_html(as_of, c):
         f"<script>{THEME_HEAD_JS}</script>\n"
         f'<meta name="theme-color" content="{esc(brand.THEME_COLOR)}">\n'
         f'<link rel="canonical" href="{esc(brand.URL)}/quickscanner">\n'
-        f"<title>Screener · {esc(brand.NAME)}</title>\n"
+        f"<title>Screener · Market Tools · {esc(brand.NAME)}</title>\n"
         '<meta name="description" content="Filter every NSE-listed stock by market-cycle stage, '
         'price against its moving averages and 52-week range, and trading volume.">\n'
         '<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>\n'
@@ -722,7 +731,7 @@ def build_html(as_of, c):
         "</main>\n"
         f"<footer>{disclaimer}</footer>\n"
         f"{tab_bar()}"
-        f"<script>{MEMBER_JS}</script>\n<script>{script}</script>\n<script>{THEME_JS}</script>\n<script>{SIGNUP_JS}</script>\n</body>\n</html>\n"
+        f"<script>{MEMBER_JS}</script>\n<script>{script}</script>\n<script>{THEME_JS}</script>\n<script>{SIGNUP_JS}</script>\n<script>{COOKIE_JS}</script>\n</body>\n</html>\n"
     )
 
 
