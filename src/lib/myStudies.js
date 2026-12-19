@@ -74,3 +74,19 @@ export async function syncMyStudies() {
     return null
   }
 }
+
+export const READING_KEY = storageKey('reading', '-')
+
+/** Studies left part-way (5–89% read, last 30 days), newest first. Kept in this browser only. */
+export function readInProgress() {
+  try {
+    const r = JSON.parse(localStorage.getItem(READING_KEY) || '{}') || {}
+    const month = 30 * 24 * 60 * 60 * 1000
+    return Object.entries(r)
+      .map(([slug, x]) => ({ slug, ...x }))
+      .filter((x) => x.p >= 5 && x.p < 90 && Date.now() - x.at < month && typeof x.u === 'string' && x.u.startsWith('/') && !x.u.startsWith('//'))
+      .sort((a, b) => b.at - a.at)
+  } catch {
+    return []
+  }
+}

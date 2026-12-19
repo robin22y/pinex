@@ -164,6 +164,9 @@ export const UI_DEFAULTS = {
   act_toast_guest: 'Saved in this browser. Create a free account to keep your studies on every device.',
   act_toast_join: 'Create a free account',
   act_toast_member: 'Added to My studies.',
+  cont_label: 'Continue reading',
+  cont_read: '{n}% read',
+  cont_back: 'Pick up where you left off',
   // weekly email sign-up (WeeklyEmail.jsx)
   nl_title: 'Get the weekly email',
   nl_text: 'New and updated studies once a week, in plain English. No tips.',

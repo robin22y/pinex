@@ -683,6 +683,7 @@ const MY_STUDIES_JS = readFileSync(resolve(ROOT, 'scripts/static/my-studies.js')
   .replace(/^\s*\/\/.*$/gm, '')
   .replace(/\n\s*/g, '\n')
   .replace('__PX_MY_KEY__', storageKey('mystudies', '-'))
+  .replace('__PX_READ_KEY__', storageKey('reading', '-'))
   .trim()
 
 /** The inline script of a study page: terminal.js as pxTerm(). */

@@ -1526,3 +1526,14 @@
 .px-toast a { color: var(--amb); font-weight: 600; }
 .px-toast-x { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border: 0; background: none; color: var(--mute); font-size: 20px; cursor: pointer; }
 @media (min-width: 1024px) { .px-toast { bottom: 24px; } }
+
+/* Continue reading (my-studies.js fills .px-cont; .px-back is its toast). */
+.study-surface .px-cont { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 16px 0 0; padding: 12px 16px; border: 1px solid var(--st-border-strong); border-left: 3px solid var(--amb); border-radius: 10px; background: var(--pn); font: 15px/1.45 var(--st-sans); max-width: 640px; box-sizing: border-box; }
+.study-surface .px-cont[hidden] { display: none; }
+.study-surface .px-cont-l { font: 600 12px var(--st-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--amb); }
+.study-surface .px-cont a { color: var(--ink); font-weight: 600; }
+.study-surface .px-cont-p { color: var(--mute); font-size: 14px; }
+.study-surface .hp-cont { margin: 20px 0 4px; }
+.px-back { padding: 6px 44px 6px 6px; }
+.px-back-go { min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--amb); font: 600 14.5px var(--st-sans); text-align: left; cursor: pointer; }
+.px-back-go:hover { text-decoration: underline; }

@@ -28,6 +28,7 @@ import { studyDials } from './charts/dials.js'
 import DirCard from './DirCard.jsx'
 import { MyStudiesLabels } from './MyStudiesLabels.jsx'
 import SaveButton from './SaveButton.jsx'
+import ContinueReading from './ContinueReading.jsx'
 import { sectorKey, sectorOf, studySectors } from './homeConfig.js'
 import { studyHref } from './media.js'
 import { t } from './uiText.js'
@@ -110,6 +111,7 @@ export default function StudyDirectory({ title, intro, listTitle, empty, allLabe
       <header className="wrap hd">
         <h1>{title}</h1>
         {hasText(intro) && <p>{intro}</p>}
+        <ContinueReading />
       </header>
       <section className="wrap data dir-sec" aria-labelledby="dir-h">
         <div className="sh">

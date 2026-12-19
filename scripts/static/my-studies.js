@@ -17,6 +17,13 @@
 //   button.dc-save[data-slug][data-name]   save on a directory card
 //   .px-my-l                        toast text: data-guest, data-join,
 //                                   data-member, data-my
+//
+// Reading progress, browser only: localStorage['__PX_READ_KEY__'] =
+//   { <slug>: { n: name, u: path, p: furthest % scrolled, h: section id,
+//               t: section title, at: ms } }   (12 most recent kept)
+// On a study page it records where the reader is; coming back to a study
+// left part-way offers "Pick up where you left off". .px-cont (homepage,
+// directory) is filled with the newest study left between 5% and 90%.
 // Keep it small and old-browser friendly (ES5 plus optional catch binding).
 (function () {
   var KEY = '__PX_MY_KEY__', F = '/.netlify/functions/my-studies', d = document
@@ -105,6 +112,60 @@
     flip(host.getAttribute('data-slug'), host.getAttribute('data-name'), b.classList.contains('dc-save') ? 's' : b.getAttribute('data-k'))
   })
   window.addEventListener('storage', function (e) { if (e.key === KEY) paint() })
+  // ── Reading progress ──
+  var RK = '__PX_READ_KEY__'
+  function rload() { try { return JSON.parse(localStorage.getItem(RK) || '{}') || {} } catch { return {} } }
+  function rstore(r) {
+    var ks = Object.keys(r).sort(function (a, b) { return r[b].at - r[a].at })
+    for (var i = 12; i < ks.length; i++) delete r[ks[i]]
+    try { localStorage.setItem(RK, JSON.stringify(r)) } catch { /* ignore */ }
+  }
+  var act = d.querySelector('.px-act'), MONTH = 2592000000
+  if (act) {
+    var slug = act.getAttribute('data-slug'), name = act.getAttribute('data-name'), prev = rload()[slug], rt = 0
+    var marks = function () { return d.querySelectorAll('#glance,#cards,#data,#story,details.chap,#sections > section[id],#sections > div[id]') }
+    var titleOf = function (el) { var h = el.querySelector('summary h3, summary h2, h2, h3'); return h ? h.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '' }
+    var save = function () {
+      rt = 0
+      var max = Math.max(1, d.documentElement.scrollHeight - innerHeight), p = Math.round(Math.min(100, Math.max(0, scrollY / max * 100)))
+      var ms = marks(), cur = null
+      for (var i = 0; i < ms.length; i++) if (ms[i].getBoundingClientRect().top < innerHeight * 0.4 && ms[i].offsetParent !== null) cur = ms[i]
+      var r = rload(), o = r[slug] || { p: 0 }
+      if (p < 3 && !o.p) return
+      r[slug] = { n: name, u: location.pathname, p: Math.max(o.p || 0, p), h: cur ? cur.id : o.h, t: cur ? titleOf(cur) : o.t, at: Date.now() }
+      rstore(r)
+    }
+    addEventListener('scroll', function () { if (!rt) rt = setTimeout(save, 1200) }, { passive: true })
+    addEventListener('pagehide', save)
+    // Back on a study left part-way, at the top, with no #link: offer to jump.
+    if (prev && prev.h && prev.p >= 5 && prev.p < 95 && !location.hash && scrollY < 200 && Date.now() - prev.at < MONTH) {
+      var tgt = d.getElementById(prev.h), lb = d.querySelector('.px-back-l')
+      if (tgt && lb) {
+        var bk = d.createElement('div'); bk.className = 'px-toast px-back'; bk.setAttribute('role', 'status')
+        var go = d.createElement('button'); go.type = 'button'; go.className = 'px-back-go'
+        go.textContent = lb.getAttribute('data-label') + (prev.t ? ': ' + prev.t : '')
+        var bx = d.createElement('button'); bx.type = 'button'; bx.className = 'px-toast-x'; bx.setAttribute('aria-label', (d.querySelector('.px-my-l') || lb).getAttribute('data-close') || 'Close'); bx.textContent = '\u00d7'
+        var shut = function () { if (bk.parentNode) bk.parentNode.removeChild(bk) }
+        go.addEventListener('click', function () { if (tgt.tagName === 'DETAILS') tgt.open = true; tgt.scrollIntoView({ block: 'start' }); shut() })
+        bx.addEventListener('click', shut)
+        bk.appendChild(go); bk.appendChild(bx); d.body.appendChild(bk)
+        setTimeout(shut, 15000)
+        addEventListener('scroll', function () { if (scrollY > 600) shut() }, { passive: true })
+      }
+    }
+  }
+  var cont = d.querySelectorAll('.px-cont')
+  if (cont.length) {
+    var rr = rload(), best = null
+    for (var k2 in rr) { var x2 = rr[k2]; if (x2.p >= 5 && x2.p < 90 && Date.now() - x2.at < MONTH && x2.u && x2.u.charAt(0) === '/' && x2.u.charAt(1) !== '/' && (!best || x2.at > best.at)) best = x2 }
+    if (best) for (var ci = 0; ci < cont.length; ci++) {
+      var cel = cont[ci], la = d.createElement('span'), lk = d.createElement('a'), pc = d.createElement('span')
+      la.className = 'px-cont-l'; la.textContent = cel.getAttribute('data-label')
+      lk.href = best.u; lk.textContent = best.n
+      pc.className = 'px-cont-p'; pc.textContent = (cel.getAttribute('data-read') || '{n}%').replace('{n}', best.p)
+      cel.appendChild(la); cel.appendChild(lk); cel.appendChild(pc); cel.hidden = false
+    }
+  }
   paint()
   // On page load, sync at most every 10 minutes; a change syncs at once.
   if (signedIn()) { try { var last = Number(sessionStorage.getItem(KEY + '-s')) || 0; if (Date.now() - last > 600000) { sessionStorage.setItem(KEY + '-s', String(Date.now())); sync() } } catch { sync() } }

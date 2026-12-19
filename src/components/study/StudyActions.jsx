@@ -29,6 +29,7 @@ export default function StudyActions({ company }) {
         {t('act_my')}
       </a>
       <MyStudiesLabels />
+      <span className="px-back-l" hidden data-label={t('cont_back')} />
     </div>
   )
 }

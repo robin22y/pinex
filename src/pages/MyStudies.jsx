@@ -8,7 +8,7 @@ import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
 import { BRAND } from '../brand.js'
 import { useAuth } from '../context'
-import { readMyStudies, setMyStudy, syncMyStudies } from '../lib/myStudies'
+import { readInProgress, readMyStudies, setMyStudy, syncMyStudies } from '../lib/myStudies'
 import '../styles/auth.css'
 
 const fmt = (msOrIso) => new Date(msOrIso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -43,6 +43,7 @@ export default function MyStudies() {
   const [list, setList] = useState(() => readMyStudies())
   const [index, setIndex] = useState(null)
   const [synced, setSynced] = useState(false)
+  const [reading] = useState(() => readInProgress().slice(0, 3))
 
   useEffect(() => {
     let live = true
@@ -80,7 +81,7 @@ export default function MyStudies() {
     const by = (k) => rows.filter(([, it]) => it[k]).sort((a, b) => b[1][k] - a[1][k])
     return [by('f'), by('s')]
   }, [list])
-  const empty = !following.length && !saved.length
+  const empty = !following.length && !saved.length && !reading.length
 
   return (
     <>
@@ -89,7 +90,7 @@ export default function MyStudies() {
         <meta name="robots" content="noindex" />
       </Helmet>
       <div className="auth-page" style={{ minHeight: 0 }}>
-        <main className="my-body">
+        <div className="my-body">
           <p className="auth-eyebrow">Your reading</p>
           <h1 className="auth-title">My studies</h1>
           {!loading && !user && (
@@ -108,6 +109,30 @@ export default function MyStudies() {
             </div>
           ) : (
             <>
+              {reading.length > 0 && (
+                <section aria-labelledby="my-r">
+                  <h2 id="my-r">Continue reading</h2>
+                  <ul className="my-list">
+                    {reading.map((x) => (
+                      <li className="my-item" key={x.slug}>
+                        <div className="my-main">
+                          <a className="my-name" href={x.h ? `${x.u}#${encodeURIComponent(x.h)}` : x.u}>
+                            {index?.get(x.slug)?.n || x.n || x.slug}
+                          </a>
+                          {x.t && <p className="my-d">You were at: {x.t}</p>}
+                          <div className="my-bar" role="img" aria-label={`${x.p}% read`}>
+                            <span style={{ width: `${x.p}%` }} />
+                          </div>
+                          <p className="my-meta">
+                            <span>{x.p}% read</span>
+                            <span>Last read {fmt(x.at)}</span>
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               {following.length > 0 && (
                 <section aria-labelledby="my-f">
                   <h2 id="my-f">Following</h2>
@@ -130,7 +155,7 @@ export default function MyStudies() {
               )}
             </>
           )}
-        </main>
+        </div>
       </div>
       <style>{`
         .my-body { width: 100%; max-width: 760px; margin: 0 auto; padding: 48px 20px 64px; box-sizing: border-box; }
@@ -147,6 +172,8 @@ export default function MyStudies() {
         .my-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: 13px; color: var(--text-muted); }
         .my-new { color: var(--accent); font-weight: 600; }
         .my-rm { flex: none; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; font-size: 14px; cursor: pointer; }
+        .my-bar { height: 4px; margin: 10px 0 0; border-radius: 999px; background: var(--border); overflow: hidden; }
+        .my-bar span { display: block; height: 100%; background: var(--accent); }
         .my-empty { margin-top: 24px; display: grid; gap: 16px; justify-items: start; }
         .my-empty .auth-btn { width: auto; padding: 0 20px; text-decoration: none; }
       `}</style>

@@ -138,7 +138,7 @@ export default function Start() {
         <meta name="robots" content="noindex" />
       </Helmet>
       <div className="auth-page" style={{ minHeight: 0 }}>
-        <main className="st0">
+        <div className="st0">
           <Progress step={step} />
 
           {step === 1 && (
@@ -239,7 +239,7 @@ export default function Start() {
               </div>
             </section>
           )}
-        </main>
+        </div>
       </div>
       <style>{`
         .st0 { width: 100%; max-width: 640px; margin: 0 auto; padding: 40px 20px 64px; box-sizing: border-box; }

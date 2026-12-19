@@ -46,6 +46,7 @@ import WeeklyEmail from './WeeklyEmail.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
 import DataTile from './DataTile.jsx'
 import { CardImage } from './DirCard.jsx'
+import ContinueReading from './ContinueReading.jsx'
 import { countryName } from './labels.js'
 
 const pick = (...vals) => vals.find((v) => hasText(v)) ?? null
@@ -181,6 +182,7 @@ function Hero({ hero, headline, featured, popular, showPopular, popularTitle }) 
           secondary={hero.cta_secondary}
           trust={hero.trust_line}
         />
+        <ContinueReading className="hp-cont" />
         <Search placeholder={hero.search_placeholder} />
         {showPopular && <Popular title={popularTitle} companies={popular} />}
       </div>
