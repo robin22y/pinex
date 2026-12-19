@@ -99,7 +99,7 @@ export default function MyStudies() {
               <Link to="/login?next=/my-studies">log in</Link>.
             </p>
           )}
-          {user && synced && <p className="my-note my-ok">Saved to your account, so they show on every device where you log in.</p>}
+          {user && synced && <p className="my-note my-ok">Saved to your account, so they show on every device where you log in. We email you when a company you follow has new results.</p>}
           {empty ? (
             <div className="my-empty">
               <p>Nothing here yet. On any study, tap Follow to keep an eye on the company, or Save to read it later.</p>

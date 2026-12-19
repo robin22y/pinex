@@ -172,7 +172,7 @@ export default function Start() {
                 {GOAL === 1 ? 'Follow a company' : `Follow ${GOAL} companies`}
               </h1>
               <p className="auth-lede">
-                Following keeps them in My studies and marks them when their study is updated.{' '}
+                Following keeps them in My studies, and we email you when they have new results.{' '}
                 <span className="st0-count" aria-live="polite">
                   {Math.min(followed, GOAL)} of {GOAL} followed
                 </span>
