@@ -9,7 +9,7 @@ import { stashReferralCode } from '../lib/userBootstrap'
 // route-side-effect component.
 //
 // Flow:
-//   1. User clicks pinex.in/join/ROBIN2847
+//   1. User clicks pinex.uk/join/ROBIN2847
 //   2. Join mounts, calls stashReferralCode("ROBIN2847")
 //   3. <Navigate to="/register" replace /> bounces them to signup
 //   4. After successful signup, downstream code (auth.js or a server-side
@@ -17,7 +17,7 @@ import { stashReferralCode } from '../lib/userBootstrap'
 //      is not in this file — Join just captures.
 //
 // Why a route + redirect rather than a query-param on /register:
-//   - Shorter, shareable URLs (pinex.in/join/CODE)
+//   - Shorter, shareable URLs (pinex.uk/join/CODE)
 //   - The code lives in one canonical place (localStorage), so a user can
 //     browse around before signing up and still get credited correctly.
 //   - SEO: the marketing landing page can deep-link to /register without

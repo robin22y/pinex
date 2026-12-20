@@ -134,7 +134,7 @@ export default function IQjetAccessGate({ children }) {
 // ── Styles ────────────────────────────────────────────────────────
 // Inline so the gate has no external CSS dependency and renders
 // identically across themes (uses CSS variables that the rest of
-// pinex.in defines globally).
+// pinex.uk defines globally).
 
 const pageStyle = {
   minHeight:      '100vh',

@@ -76,21 +76,49 @@
   [headers.values]
     Content-Type = "text/plain; charset=utf-8"
 
+# ── Canonical host: https://pinex.uk ───────────────────────────────
+# pinex.in was the old domain. Keep pinex.in and www.pinex.in attached
+# to this Netlify site as domain aliases so these 301s fire and old
+# links / search results land on the same path at pinex.uk.
 [[redirects]]
-  from = "https://www.pinex.in/*"
-  to = "https://pinex.in/:splat"
+  from = "https://www.pinex.uk/*"
+  to = "https://pinex.uk/:splat"
   status = 301
   force = true
 
 [[redirects]]
-  from = "http://www.pinex.in/*"
-  to = "https://pinex.in/:splat"
+  from = "http://www.pinex.uk/*"
+  to = "https://pinex.uk/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://pinex.uk/*"
+  to = "https://pinex.uk/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://pinex.in/*"
+  to = "https://pinex.uk/:splat"
   status = 301
   force = true
 
 [[redirects]]
   from = "http://pinex.in/*"
-  to = "https://pinex.in/:splat"
+  to = "https://pinex.uk/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.pinex.in/*"
+  to = "https://pinex.uk/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://www.pinex.in/*"
+  to = "https://pinex.uk/:splat"
   status = 301
   force = true
 

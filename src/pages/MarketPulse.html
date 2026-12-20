@@ -1071,7 +1071,7 @@
             <div class="mp-logo-section">
               <div class="mp-logo-box">PX</div>
               <div class="mp-logo-text">
-                <div class="mp-logo-name">pinex.in</div>
+                <div class="mp-logo-name">pinex.uk</div>
                 <div class="mp-logo-subtitle">Market Pulse</div>
               </div>
             </div>
@@ -1233,7 +1233,7 @@
             <span>•</span>
             <span>Not SEBI registered</span>
             <span>•</span>
-            <span>Visit <a href="https://www.pinex.in" target="_blank">www.pinex.in</a></span>
+            <span>Visit <a href="https://www.pinex.uk" target="_blank">www.pinex.uk</a></span>
           </div>
         `;
       }
@@ -1275,19 +1275,19 @@
       }
 
       shareX() {
-        const text = `Market Pulse Report - ${this.data.date}\n\nBreadth: ${this.data.breadth}%\nAdvances: ${this.data.advances}\nDeclines: ${this.data.declines}\n\n📊 View full report on PineX\nhttps://pinex.in`;
+        const text = `Market Pulse Report - ${this.data.date}\n\nBreadth: ${this.data.breadth}%\nAdvances: ${this.data.advances}\nDeclines: ${this.data.declines}\n\n📊 View full report on PineX\nhttps://pinex.uk`;
         const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
         window.open(url, '_blank');
       }
 
       shareTelegram() {
-        const text = `Market Pulse Report - ${this.data.date}\n\nBreadth: ${this.data.breadth}%\nAdvances: ${this.data.advances}\nDeclines: ${this.data.declines}\n\nView on pinex.in`;
-        const url = `https://t.me/share/url?url=${encodeURIComponent('https://pinex.in')}&text=${encodeURIComponent(text)}`;
+        const text = `Market Pulse Report - ${this.data.date}\n\nBreadth: ${this.data.breadth}%\nAdvances: ${this.data.advances}\nDeclines: ${this.data.declines}\n\nView on pinex.uk`;
+        const url = `https://t.me/share/url?url=${encodeURIComponent('https://pinex.uk')}&text=${encodeURIComponent(text)}`;
         window.open(url, '_blank');
       }
 
       shareWhatsApp() {
-        const text = `Market Pulse Report - ${this.data.date}%0A%0ABreadth: ${this.data.breadth}%25%0AAdvances: ${this.data.advances}%0ADeclines: ${this.data.declines}%0A%0AView on pinex.in`;
+        const text = `Market Pulse Report - ${this.data.date}%0A%0ABreadth: ${this.data.breadth}%25%0AAdvances: ${this.data.advances}%0ADeclines: ${this.data.declines}%0A%0AView on pinex.uk`;
         const url = `https://wa.me/?text=${text}`;
         window.open(url, '_blank');
       }

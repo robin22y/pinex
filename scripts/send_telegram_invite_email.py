@@ -3,7 +3,7 @@ send_telegram_invite_email.py
 
 ONE-TIME outreach: email existing PineX users who haven't linked their
 Telegram account yet, inviting them to do so. Personal tone, from
-robin@pinex.in, plain-text feel.
+robin@pinex.uk, plain-text feel.
 
 Targets: profiles WHERE telegram_chat_id IS NULL.
 Skips:   anyone already emailed in a prior run of this script
@@ -62,8 +62,8 @@ TELEGRAM_BOT_HANDLE = f"@{TELEGRAM_BOT_USERNAME}"
 # Personal "from" — distinct from the noreply@ used by the daily
 # re-engagement emails so this lands in personal inbox tone, not
 # in a transactional folder rule.
-FROM_EMAIL = "Robin from PineX <robin@pinex.in>"
-REPLY_TO = "robin@pinex.in"
+FROM_EMAIL = "Robin from PineX <robin@pinex.uk>"
+REPLY_TO = "robin@pinex.uk"
 SUBJECT = "A better way to follow your stocks"
 
 # Local dedup log — one email per line. Created on first --send run.
@@ -196,7 +196,7 @@ Robin
 PineX
 
 ---
-pinex.in · Educational tool · Not investment advice
+pinex.uk · Educational tool · Not investment advice
 """
 
 

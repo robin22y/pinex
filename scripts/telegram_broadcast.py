@@ -61,7 +61,7 @@ def _today_question_block() -> str:
         📚 Today's Question
         {question_text}
 
-        Answer at pinex.in
+        Answer at pinex.uk
 
     Used by _build_daily_pulse so the Telegram channel message and the
     on-site Daily Question component show the same prompt.
@@ -89,7 +89,7 @@ def _today_question_block() -> str:
             "\n\n"
             "📚 Today's Question\n"
             f"{question_text}\n\n"
-            "Answer at pinex.in"
+            "Answer at pinex.uk"
         )
     except Exception as exc:
         # Never block the broadcast just because the question fetch
@@ -103,7 +103,7 @@ def _stock_line(idx: int, s: dict) -> str:
     daily-pulse fallback that goes to the PUBLIC channel.
 
     ⚠ POLICY: stock NAMES never go to the public channel. The user
-    has to visit pinex.in (or be on the admin DM allowlist via
+    has to visit pinex.uk (or be on the admin DM allowlist via
     audit_swingx_changes.py) to learn which stocks matched. This
     function therefore emits an anonymous "Setup N · 4/4 criteria ·
     Sector" line — sector is fine because it's aggregate, the count
@@ -753,12 +753,12 @@ WRITING RULES:
 6. Max 80 words total
 7. Vocabulary: improving/weakening/stable/advancing/declining (NEVER: buy/sell/target/opportunity/entry/exit/recommend)
 8. Tone: calm researcher observing market structure, not offering ideas
-9. End: "Full analysis at pinex.in"
+9. End: "Full analysis at pinex.uk"
 
 Example:
 "Nifty 50 closed at 24,100, up 0.3% today. About 42% of NSE stocks are above their long-term average — slowly improving. Market mood is calm (VIX 16.5). Healthcare showing relative strength.
 
-Full analysis at pinex.in"
+Full analysis at pinex.uk"
 
 CRITICAL — Do not:
 - Name individual stocks ever
@@ -814,7 +814,7 @@ CRITICAL — Do not:
         f"About {breadth:.0f}% of NSE stocks are above their long-term average — {breadth_status}. "
         f"Market mood is {vix_mood} (VIX {vix:.1f}). {top_sector} showing relative strength.",
         "",
-        "Full analysis at pinex.in",
+        "Full analysis at pinex.uk",
     ]
     lines.append("")
     lines.append("Data for educational purposes only. Not investment advice.")
@@ -939,7 +939,7 @@ def _build_weekly_digest() -> str:
     lines += [
         "",
         "Have a good investing week 🇮🇳",
-        "pinex.in",
+        "pinex.uk",
         "",
         "EOD data only · Not investment advice",
     ]
@@ -1050,7 +1050,7 @@ def send_results_alert(symbol: str, company_name: str) -> dict[str, Any]:
 
     text = (
         f"📊 Results filed: {company_name} ({symbol})\n"
-        f"Analysis ready: pinex.in/stock/{symbol}\n"
+        f"Analysis ready: pinex.uk/stock/{symbol}\n"
         "(Updated within the last 30 minutes)"
     )
     return _broadcast(token, text, eligible_chat_ids, "telegram_results_alert_sent")

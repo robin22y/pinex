@@ -18,8 +18,8 @@ export const BRAND = {
   name: 'PineX', // display name
   shortName: 'PineX', // PWA short name, tight UI spots
   legalName: 'PineX', // Terms / Privacy
-  domain: 'pinex.in',
-  url: 'https://pinex.in',
+  domain: 'pinex.uk',
+  url: 'https://pinex.uk',
   research: 'PineX Research', // study byline
   calcLabel: 'PineX calculation',
   tagline: 'Company Research • Market Cycles • Business Insights', // homepage hero subtitle
@@ -30,9 +30,9 @@ export const BRAND = {
   wordmark: { lead: 'pine', accent: 'X' },
 
   email: {
-    contact: 'robin@pinex.in',
-    support: 'support@pinex.in',
-    noreply: 'noreply@pinex.in',
+    contact: 'robin@pinex.uk',
+    support: 'support@pinex.uk',
+    noreply: 'noreply@pinex.uk',
   },
 
   social: {

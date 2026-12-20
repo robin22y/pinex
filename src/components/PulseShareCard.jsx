@@ -361,7 +361,7 @@ async function drawCard(internals, sectors, marketPulse) {
   const rightBottomY = drawSectorColumn('WEAKEST SECTORS',   weakest,   COLOR_CRIMSON, PX + sec_col_w + SEC_GAP)
   Y = Math.max(leftBottomY, rightBottomY)
 
-  // ── FOOTER — centered tiny disclaimer only (no second pinex.in) ───────
+  // ── FOOTER — centered tiny disclaimer only (no second pinex.uk) ───────
   Y += p(28)
   softDivider(Y)
   Y += p(24)
@@ -372,7 +372,7 @@ async function drawCard(internals, sectors, marketPulse) {
   ctx.textBaseline = 'top'
   ctx.fillText('Data only  ·  Not investment advice  ·  Not SEBI registered', W * S / 2, Y)
 
-  // "Visit www.pinex.in" — rendered in normal-weight letters under the
+  // "Visit www.pinex.uk" — rendered in normal-weight letters under the
   // disclaimer (not the brand-accent dark used in the header) so the
   // URL reads as a plain call-back, not a logo repeat.
   ctx.font = `400 ${p(13)}px ${MONO}`

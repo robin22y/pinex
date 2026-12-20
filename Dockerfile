@@ -7,7 +7,7 @@
 #   railway.json now points Railway at THIS Dockerfile, which is
 #   Python-only — Railway skips the Node/Vite path entirely.
 #
-# Netlify (which actually serves pinex.in) ignores Dockerfiles — it
+# Netlify (which actually serves pinex.uk) ignores Dockerfiles — it
 # reads netlify.toml + package.json. So this file is Railway-only.
 # ─────────────────────────────────────────────────────────────────
 

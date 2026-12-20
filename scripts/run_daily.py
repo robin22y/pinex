@@ -20,7 +20,7 @@ def _ping_netlify_build_hook() -> None:
     """Trigger a Netlify rebuild so the prerendered /pulse HTML
     (scripts/prerender_pulse.mjs runs as part of `npm run build`)
     bakes today's freshly-landed EOD data into dist/index.html.
-    Without this, pinex.in/pulse keeps showing pre-EOD data until
+    Without this, pinex.uk/pulse keeps showing pre-EOD data until
     someone manually deploys. URL is read from NETLIFY_BUILD_HOOK_URL
     so it can be rotated without editing code. Silent no-op when the
     env var is unset — the EOD pipeline doesn't depend on the
