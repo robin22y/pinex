@@ -27,7 +27,7 @@ import { BRAND } from '../brand.js'
 // DEFINER RPC that retries server-side. Not worth the complexity until we
 // see actual 23505s in the wild.
 //
-// Example: "robin@pinex.in" → "ROBIN" + "2847" → "ROBIN2847"
+// Example: "robin@pinex.uk" → "ROBIN" + "2847" → "ROBIN2847"
 export function generateReferralCode(email) {
   const local = String(email || '').split('@')[0] || ''
   const cleaned = local.replace(/[^A-Za-z0-9]/g, '').toUpperCase()

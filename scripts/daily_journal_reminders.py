@@ -18,27 +18,27 @@ resend.api_key = os.getenv('RESEND_API_KEY')
 EMAIL_TEMPLATES = {
     '7d': {
         'subject': 'Quick check — {ticker}',
-        'body': 'You documented a decision on {ticker} 7 days ago. Has anything changed? Review your journal: https://pinex.in/journal'
+        'body': 'You documented a decision on {ticker} 7 days ago. Has anything changed? Review your journal: https://pinex.uk/journal'
     },
     '30d': {
         'subject': '{ticker} — one month in',
-        'body': '30 days since your {ticker} decision. Time for a quick review. https://pinex.in/journal'
+        'body': '30 days since your {ticker} decision. Time for a quick review. https://pinex.uk/journal'
     },
     '90d': {
         'subject': '{ticker} — quarter review due',
-        'body': '90 days in. This is the most important review. Did your thesis hold? https://pinex.in/journal'
+        'body': '90 days in. This is the most important review. Did your thesis hold? https://pinex.uk/journal'
     },
     '180d': {
         'subject': '{ticker} — six month check',
-        'body': 'Six months since your {ticker} decision. How has your thinking evolved? https://pinex.in/journal'
+        'body': 'Six months since your {ticker} decision. How has your thinking evolved? https://pinex.uk/journal'
     },
     '365d': {
         'subject': '{ticker} — one year on',
-        'body': 'One year since you documented your {ticker} decision. Was your thesis right? https://pinex.in/journal'
+        'body': 'One year since you documented your {ticker} decision. Was your thesis right? https://pinex.uk/journal'
     },
     'post_sell_90d': {
         'subject': 'Were you right about {ticker}?',
-        'body': '90 days since you sold {ticker}. Now you can judge your decision. https://pinex.in/journal'
+        'body': '90 days since you sold {ticker}. Now you can judge your decision. https://pinex.uk/journal'
     }
 }
 
@@ -78,7 +78,7 @@ def send_email(to_email, subject, body):
     """Send email via Resend"""
     try:
         resend.Emails.send({
-            "from": "PineX <noreply@pinex.in>",
+            "from": "PineX <noreply@pinex.uk>",
             "to": to_email,
             "subject": subject,
             "html": f"<p>{body}</p>"

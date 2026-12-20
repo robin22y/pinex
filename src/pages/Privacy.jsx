@@ -22,7 +22,7 @@ const C = {
 //     Indian users / Indian stock-data scope
 // Substantive additions over the prior India-only draft:
 //   • Named Data Controller (UK GDPR Art. 4(7)) / Data Fiduciary
-//     (DPDPA s.2(i)) → robin@pinex.in. ICO registration pending.
+//     (DPDPA s.2(i)) → robin@pinex.uk. ICO registration pending.
 //   • Rights mapped to BOTH UK GDPR Art. 15-22 AND DPDPA s.11-14
 //   • Supervisory authorities: ICO (UK) and Data Protection Board (India)
 //   • Lawful bases under UK GDPR Art. 6 alongside DPDPA Section 7

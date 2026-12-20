@@ -144,7 +144,7 @@ async def _send_quota_exceeded(update: Update) -> None:
     await update.message.reply_text(
         f"You've used your {LIMIT_NON_LINKED_QUERIES} free queries.\n\n"
         "To keep going, link your PineX account — it's free.\n"
-        "Tap /link to connect, or create an account at pinex.in/register\n\n"
+        "Tap /link to connect, or create an account at pinex.uk/register\n\n"
         "Daily market pulse keeps arriving either way."
     )
 
@@ -415,7 +415,7 @@ async def cmd_today(update: Update, _context: ContextTypes.DEFAULT_TYPE) -> None
             msg += f"VIX: {vix:.1f}\n"
 
         msg += f"\nPhase: {phase}\n\n"
-        msg += "Full details: pinex.in\n"
+        msg += "Full details: pinex.uk\n"
         msg += "EOD data only · Educational purposes"
 
         print(f"[cmd_today] Sending message ({len(msg)} chars)")
@@ -475,7 +475,7 @@ async def cmd_setups(update: Update, _context: ContextTypes.DEFAULT_TYPE) -> Non
         lines.append(f"{emoji} {symbol} ({met}/5) — {flag}")
     if len(rows) == 0:
         lines.append("No stocks meeting 4/4 criteria today.")
-    lines.append("Full details: pinex.in")
+    lines.append("Full details: pinex.uk")
     lines.append("EOD data only · Educational purposes")
     await update.message.reply_text("\n".join(lines))
 
@@ -867,7 +867,7 @@ async def _sector_detail(update: Update, sector_arg: str) -> None:
         "",
         strength_desc,
         "",
-        f"More: pinex.in/sectors/{canonical_name.lower()}",
+        f"More: pinex.uk/sectors/{canonical_name.lower()}",
         "",
         "EOD data only · Educational purposes only",
     ]
@@ -1038,7 +1038,7 @@ async def cmd_stock(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         lines.append(narrative)
 
     lines.append("")
-    lines.append(f"pinex.in/stock/{company['symbol']}")
+    lines.append(f"pinex.uk/stock/{company['symbol']}")
     lines.append("EOD data only · Educational purposes")
 
     await update.message.reply_text("\n".join(lines))
@@ -1096,7 +1096,7 @@ async def cmd_watchlist(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     if not watchlist_symbols:
         await update.message.reply_text(
             "Your watchlist is empty.\n"
-            "Add stocks on pinex.in to track changes."
+            "Add stocks on pinex.uk to track changes."
         )
         return
 
@@ -1175,7 +1175,7 @@ async def cmd_watchlist(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         lines.append("No major changes in your watchlist today.")
         lines.append("")
 
-    lines.append("Full details: pinex.in")
+    lines.append("Full details: pinex.uk")
     lines.append("EOD data only · Educational purposes")
 
     await update.message.reply_text("\n".join(lines))
@@ -1185,7 +1185,7 @@ async def cmd_link_start(update: Update, _context: ContextTypes.DEFAULT_TYPE) ->
     """Entry point for /link — prompt the user for their PineX email."""
     await update.message.reply_text(
         "To connect your PineX account:\n\n"
-        "Reply with the email address you used to sign up on pinex.in\n\n"
+        "Reply with the email address you used to sign up on pinex.uk\n\n"
         "Example: yourname@gmail.com"
     )
     return WAITING_EMAIL
@@ -1242,7 +1242,7 @@ async def cmd_link_email(update: Update, _context: ContextTypes.DEFAULT_TYPE) ->
     if not rows:
         await message.reply_text(
             "We couldn't find that email in PineX.\n\n"
-            "Double check the email you used to sign up at pinex.in\n\n"
+            "Double check the email you used to sign up at pinex.uk\n\n"
             "Try again with /link"
         )
         log_event("telegram_link_not_found", {

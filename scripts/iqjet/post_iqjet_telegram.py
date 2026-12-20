@@ -194,7 +194,7 @@ def build_post(
     lines.append("")
     lines.append("Paste this into your AI to understand what it means.")
     lines.append("")
-    lines.append("IQjet — pinex.in/iqjet")
+    lines.append("IQjet — pinex.uk/iqjet")
 
     return "\n".join(lines)
 

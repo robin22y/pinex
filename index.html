@@ -53,39 +53,42 @@
          headlines, Noto Sans Malayalam only when Malayalam text is on
          screen (unicode-range). No third-party font requests. -->
 
-    <title>%BRAND_NAME% — Market Structure</title>
-    <!-- Static fallback meta only. All per-page meta (description,
-         og:*, twitter:*) is rendered by the page-level <Helmet> in
-         each route so LinkedIn / X / Facebook / Slack scrapers see
-         exactly one instance per tag — the page's own. DefaultSeo
-         provides the site-wide fallbacks (keywords, robots, theme,
-         geo, og:locale/site_name, twitter:image:alt, JSON-LD). -->
+    <title data-rh="true">%BRAND_NAME% — Market Structure</title>
+    <!-- Static fallback meta for crawlers and link scrapers that don't
+         run JavaScript. Every tag that DefaultSeo or a page <Helmet>
+         also renders carries data-rh="true", and DefaultSeo removes
+         those once the app loads: under React 19, react-helmet-async
+         does not de-duplicate, so the rendered page would otherwise
+         have this static copy AND the page's own (scrapers read the
+         first). Keep data-rh on any tag added here that the app also
+         renders. -->
     <meta
+      data-rh="true"
       name="description"
       content="%BRAND_NAME% — Market structure intelligence for Indian retail traders. See what to look at before you open charts."
     />
     <meta
+      data-rh="true"
       name="keywords"
       content="indian stock screener, NSE stock analysis, stage analysis india, stage 2 stocks, swing trading india, nifty stocks screener, delivery volume NSE, stock market india, free stock screener india, nifty 500 stocks, SwingX"
     />
-    <meta name="author" content="%BRAND_NAME%" />
-    <meta name="robots" content="index, follow" />
-    <!-- Canonical is owned by the page-level <Helmet> in each route now,
-         so Lighthouse only sees one canonical per page instead of three
-         (this file + DefaultSeo + page). DefaultSeo also no longer emits
-         one so static pages without their own Helmet fall through to
-         "no canonical → use current URL" — Google's expected behaviour. -->
-    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
+    <meta data-rh="true" name="author" content="%BRAND_NAME%" />
+    <meta data-rh="true" name="robots" content="index, follow" />
+    <!-- No static canonical: this shell is served for every SPA route,
+         so a fixed one would point them all at one URL. DefaultSeo
+         emits a self-referencing canonical per route (a page's own
+         <Helmet> can override it). -->
+    <link data-rh="true" rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
 
-    <meta property="og:locale" content="en_IN" />
-    <meta property="og:site_name" content="%BRAND_NAME%" />
+    <meta data-rh="true" property="og:locale" content="en_IN" />
+    <meta data-rh="true" property="og:site_name" content="%BRAND_NAME%" />
 
-    <meta name="twitter:image" content="%BRAND_OG_IMAGE%" />
+    <meta data-rh="true" name="twitter:image" content="%BRAND_OG_IMAGE%" />
 
-    <link rel="icon" type="image/svg+xml" href="%BRAND_MARK%" />
-    <link rel="apple-touch-icon" href="%BRAND_APPLE_TOUCH%" />
+    <link data-rh="true" rel="icon" type="image/svg+xml" href="%BRAND_MARK%" />
+    <link data-rh="true" rel="apple-touch-icon" href="%BRAND_APPLE_TOUCH%" />
 
-    <script type="application/ld+json">
+    <script data-rh="true" type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
@@ -114,7 +117,7 @@
       }
     </script>
 
-    <script type="application/ld+json">
+    <script data-rh="true" type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Dataset",

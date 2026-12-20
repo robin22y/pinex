@@ -1,9 +1,20 @@
+# {{brand_url}} is filled in at build time (scripts/prerender_studies.mjs).
+# Disallow only private, signed-in areas that have nothing to index.
+# Login / register pages stay crawlable: they carry
+# <meta name="robots" content="noindex"> themselves, which a crawler can
+# only see if it is allowed to fetch the page.
 User-agent: *
 Allow: /
-Allow: /learn
-Allow: /about
 Disallow: /admin
 Disallow: /dashboard
+Disallow: /portfolio
+Disallow: /my-calls
+Disallow: /account
+Disallow: /rewards
+Disallow: /research-notes
+Disallow: /profile
+Disallow: /journal
+Disallow: /auth/
 Disallow: /api/
 
 Sitemap: {{brand_url}}/sitemap.xml

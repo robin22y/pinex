@@ -2,7 +2,7 @@
 
 Stage Analysis for the Indian stock market — 2,125 NSE stocks, daily delivery + breadth signals, BYO-Key Research Assistant, natural-language screener, multilingual learning.
 
-[**Live: pinex.in**](https://pinex.in) · React 19 · Vite · Supabase · Netlify · Python 3.11 · GitHub Actions
+[**Live: pinex.uk**](https://pinex.uk) · React 19 · Vite · Supabase · Netlify · Python 3.11 · GitHub Actions
 
 _Last refresh: 2026-06-10_
 
@@ -329,7 +329,7 @@ Multilingual learning management system. **8 modules** covering Weinstein Stage 
    - Inserts lessons + quiz questions in all 4 languages
    - Idempotent — re-runs upsert cleanly
 
-4. **Fine-tune translations** in the admin panel at `pinex.in/admin/academy`.
+4. **Fine-tune translations** in the admin panel at `pinex.uk/admin/academy`.
 
 ### Module content JSON format
 
@@ -342,13 +342,13 @@ See `scripts/academy/content/module1_core_foundation.json` for a complete annota
 PineX is **private beta — members only**.
 
 **New users — Option A: waitlist**
-- Apply at [pinex.in](https://pinex.in)
+- Apply at [pinex.uk](https://pinex.uk)
 - Admin approves at `/admin/waitlist`
 - Invite email sent via Supabase Auth (`inviteUserByEmail`)
 
 **New users — Option B: invited by existing member**
 - Every user gets **3 invite credits**
-- Share `pinex.in/invite/YOUR_CODE`
+- Share `pinex.uk/invite/YOUR_CODE`
 - Friend joins instantly — no waitlist
 
 **On first login:**
@@ -370,7 +370,7 @@ The existing 71 users are **grandfathered** — full access plus a soft prompt e
 | `VITE_SUPABASE_URL` | Frontend build | Same |
 | `VITE_SUPABASE_ANON_KEY` | Frontend build | Supabase → Settings → API |
 | `SUPABASE_SERVICE_KEY` | Netlify functions only | Supabase → Settings → API (service_role) |
-| `SITE_URL` | Invite redirect URL | `https://pinex.in` |
+| `SITE_URL` | Invite redirect URL | `https://pinex.uk` |
 
 ### GitHub Actions (scripts)
 
