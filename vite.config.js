@@ -103,7 +103,7 @@ export default defineConfig(({ mode }) => {
         const p = decodeURIComponent((req.url || '').split('?')[0])
         const m = /^(\/[a-z]{2})?\/company(?:\/([a-z0-9-]+))?\/?$/.exec(p)
         if (!m && p !== '/studies-home.html') return next()
-        const file = p === '/studies-home.html' ? path.join(dist, 'studies-home.html') : path.join(dist, (m[1] || '').slice(1), 'company', m[2] || '', 'index.html')
+        const file = p === '/studies-home.html' ? path.join(dist, 'studies-home.html') : path.join(dist, (m[1] || '').slice(1), m[2] ? path.join('company', `${m[2]}.html`) : 'company.html')
         const send = (status, body) => {
           res.statusCode = status
           res.setHeader('Content-Type', 'text/html; charset=utf-8')
@@ -236,6 +236,7 @@ export default defineConfig(({ mode }) => {
             // Static Company Study pages (scripts/prerender_studies.mjs): served from
             // the network, never from the precache (see navigateFallbackDenylist).
             '**/company/**',
+            '**/company.html',
             // Translated study pages (/ml/company/…): static, network only.
             '**/ml/**',
             // Glossary pages (/glossary/…): static, network only.

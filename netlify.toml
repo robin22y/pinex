@@ -200,8 +200,10 @@
   status = 301
 
 # ── Company Studies (static pages, Phase 5) ─────────────────────────
-# scripts/prerender_studies.mjs writes dist/company/<slug>/index.html,
-# dist/company/index.html and dist/company/404.html during the build.
+# scripts/prerender_studies.mjs writes dist/company/<slug>.html,
+# dist/company.html and dist/company/404.html during the build. Flat .html
+# files are served at /company/<slug> with a 200; a <slug>/index.html
+# folder would get a 301 to /company/<slug>/ ("Page with redirect").
 # Netlify serves real files before redirects (no force = true here), so
 # published studies are never affected by this rule. It only catches
 # unknown /company/<slug> URLs and answers them with the static 404 page
