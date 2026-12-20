@@ -210,6 +210,15 @@
 # and a real 404 status, instead of letting them fall through to the SPA
 # catch-all below (which would return the React shell with status 200).
 # MUST stay above the /* rule.
+# The directory page is dist/company.html. Netlify looks in the company/
+# folder first and then lets the /company/* rule below match "/company"
+# too (it served the study 404 page). This rewrite sends it to the file.
+[[redirects]]
+  from = "/company"
+  to = "/company.html"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/company/*"
   to = "/company/404.html"
