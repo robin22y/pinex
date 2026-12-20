@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Helmet } from 'react-helmet-async'
 import { useAcademy } from '../hooks/useAcademy'
 import { useAuth } from '../context'
 
@@ -464,6 +465,14 @@ export default function Academy() {
   const isCertReady = totalModules > 0 && completedCount >= totalModules
 
   return (
+    <>
+    <Helmet>
+      <title>{`Learn stage analysis and market cycles — free lessons | ${BRAND.name}`}</title>
+      <meta
+        name="description"
+        content={`Free, structured lessons on reading Indian stock charts: market cycles, stage analysis, relative strength, sector rotation and risk management. From ${BRAND.name}.`}
+      />
+    </Helmet>
     <div style={{
       minHeight: '100vh',
       background: S.base,
@@ -839,6 +848,7 @@ export default function Academy() {
         </>
       )}
     </div>
+    </>
   )
 }
 

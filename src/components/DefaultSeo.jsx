@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet-async'
+import { useLocation } from 'react-router-dom'
 import {
   DEFAULT_KEYWORDS,
   DEFAULT_TITLE,
@@ -9,16 +10,34 @@ import {
 } from '../lib/siteMeta'
 import { BRAND } from '../brand.js'
 
+// index.html carries static fallbacks (description, robots, og:site_name,
+// JSON-LD…) for crawlers and link scrapers that don't run JavaScript; each
+// one is marked data-rh="true". Under React 19, react-helmet-async renders
+// <Helmet> tags through React's own <head> hoisting and does NOT
+// de-duplicate them, so those static tags would sit alongside the ones
+// DefaultSeo and the page render (two descriptions, two robots, three
+// JSON-LD blocks). Remove the static copies once the app takes over.
+// Only static nodes carry data-rh; React-rendered ones never do, so this
+// cannot touch a node React owns.
+if (typeof document !== 'undefined') {
+  document.head.querySelectorAll('[data-rh="true"]').forEach((n) => n.remove())
+}
+
+// Routes whose page renders its own <link rel="canonical">. Helmet does
+// not de-duplicate (see above), so DefaultSeo must stay out of the way
+// there. Keep in step with StockDetail, SectorDetail and Pulse.
+const OWN_CANONICAL = /^\/(stock|sector|pulse)(\/|$)/
+
 /**
  * Site-wide default meta.
  *
  * Intentionally does NOT render description / og:title / og:description /
  * og:image / og:url / og:type / twitter:card / twitter:title /
  * twitter:description — those are per-page concerns and the page-level
- * <Helmet> in each route owns them. Two declarations of any of these tags
- * (one here, one in the page) produces two DOM nodes; LinkedIn / X / Slack
- * read the FIRST match and would otherwise scrape this generic fallback
- * instead of the actual page content.
+ * <Helmet> in each route owns them. Helmet does not de-duplicate under
+ * React 19, so a tag declared here AND in a page appears twice, and
+ * scrapers read the first. The canonical is the exception: DefaultSeo
+ * renders it for every route except those whose page sets its own.
  *
  * What stays here = stuff that doesn't change per page: keywords, robots,
  * theme color, geo signals, og:locale / og:site_name, supplementary
@@ -26,18 +45,21 @@ import { BRAND } from '../brand.js'
  * (the static fallback), favicons, sitemap, font preconnects, JSON-LD.
  */
 export default function DefaultSeo() {
+  // Self-referencing canonical for every other SPA route: production
+  // origin + path, without the query string (?lang=, ?tab=, tracking
+  // params) or a trailing slash, so variants of one URL consolidate.
+  const { pathname } = useLocation()
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/'
+  const canonical = OWN_CANONICAL.test(path) ? null : `${SITE_URL}${path}`
   return (
     <Helmet>
       <html lang="en-IN" />
       <title>{DEFAULT_TITLE}</title>
+      {canonical ? <link rel="canonical" href={canonical} /> : null}
       <meta name="keywords" content={DEFAULT_KEYWORDS} />
       <meta name="author" content={SITE_NAME} />
       <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
       <meta name="googlebot" content="index, follow" />
-      {/* Canonical is set per page in route-level <Helmet>. Lighthouse
-          flagged "3 conflicting canonicals" when this default + the
-          page Helmet + index.html each emitted one — now there's at
-          most one per page, sourced from the page itself. */}
 
       {/* Mobile-first viewport (already in index.html, restated here
           so per-page <Helmet> overrides don't accidentally drop it). */}
