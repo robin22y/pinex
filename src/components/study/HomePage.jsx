@@ -43,6 +43,7 @@ import StudyLayout from './StudyLayout.jsx'
 import ValuePropStrip from './ValuePropStrip.jsx'
 import SeriesList from './SeriesList.jsx'
 import WeeklyEmail from './WeeklyEmail.jsx'
+import TelegramJoin from './TelegramJoin.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
 import DataTile from './DataTile.jsx'
 import { CardImage } from './DirCard.jsx'
@@ -739,6 +740,7 @@ export default function HomePage({ site, studies, series, whatsNew, labels, disc
             ))}
         </div>
         <WeeklyEmail src="/" />
+        <TelegramJoin />
         <StudyDisclaimer text={disclaimer} />
         <SiteFooter footer={S['site.footer']} />
       </div>

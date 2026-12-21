@@ -56,6 +56,7 @@ import CentralQuestion from './CentralQuestion.jsx'
 import SourcesList from './SourcesList.jsx'
 import StudyDisclaimer from './StudyDisclaimer.jsx'
 import WeeklyEmail from './WeeklyEmail.jsx'
+import TelegramJoin from './TelegramJoin.jsx'
 import RelatedStudies from './RelatedStudies.jsx'
 import Byline from './Byline.jsx'
 import StudyActions from './StudyActions.jsx'
@@ -90,7 +91,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
         <WatchList card title={T['watching']} watch_items={s.watch_items} />
         <CentralQuestion card title={T['central-question']} central_question={c.central_question} />
         {/* Not on an empty study: nothing to follow up on. */}
-        {(m.items?.length || m.story?.length) ? <WeeklyEmail src={path || `/company/${c.slug || ''}`} /> : null}
+        {(m.items?.length || m.story?.length) ? <><WeeklyEmail src={path || `/company/${c.slug || ''}`} /><TelegramJoin /></> : null}
         <SourcesList card title={T['sources']} numbered={numbered} />
         <RelatedStudies studies={related} />
         {part === 'all' ? <StudyDisclaimer text={disclaimer} /> : null}
