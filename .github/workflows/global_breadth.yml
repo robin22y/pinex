@@ -7,6 +7,14 @@ name: Global breadth (S&P 500, NYSE, Nasdaq, FTSE 350; nightly)
 # summer) and long after London's. The script skips a day whose market has
 # not closed, and upserts on (market, trade_date), so a re-run is safe.
 #
+# WHY a second, morning run (09:00 UTC Tuesday–Saturday) and 3 days per
+# scheduled run: yfinance often has no daily bar for the session that just
+# ended until hours later (Dec 2026 logs: 0 S&P 500 / FTSE 350 closes at
+# 01:20–02:35 UTC). With --days 1 that day was skipped and never written,
+# and Friday's session had no run at all until Monday night, so the homepage
+# sat two or three sessions behind. The morning run fills the previous
+# session; writing 3 days lets any run repair a gap left by an earlier one.
+#
 # The homepage is static: the last step pings the Netlify build hook (secret
 # NETLIFY_BUILD_HOOK_URL) so the new rows appear; without the secret they
 # appear at the next build.
@@ -14,12 +22,13 @@ name: Global breadth (S&P 500, NYSE, Nasdaq, FTSE 350; nightly)
 on:
   schedule:
     - cron: "15 22 * * 1-5"
+    - cron: "0 9 * * 2-6"
   workflow_dispatch:
     inputs:
       days:
         description: "Trading days to write, newest first (1–250; 250 is about a year)"
         required: false
-        default: "1"
+        default: "3"
 
 concurrency:
   group: global-breadth
@@ -53,7 +62,7 @@ jobs:
           pip install supabase yfinance pandas requests lxml python-dotenv
 
       - name: Fetch breadth
-        run: python scripts/fetch_global_breadth.py --days "${{ github.event.inputs.days || '1' }}"
+        run: python scripts/fetch_global_breadth.py --days "${{ github.event.inputs.days || '3' }}"
 
       - name: Rebuild site (optional)
         if: success()
