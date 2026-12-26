@@ -331,6 +331,23 @@ jobs:
             echo "::warning::update_daily_closes.py failed — validate_static_data will catch the stale date."
           fi
 
+      # Back-adjusts daily_closes for every split/bonus that
+      # fetch_corporate_actions (ingest job) recorded with a ratio, BEFORE the
+      # averages are computed. Without it each split shut the publish gate on
+      # check 4 until someone ran the fix by hand (TEMBO in Aug, KAPSTON and
+      # SPAL on 2026-12-10).
+      #
+      # --recorded-only: unattended, only exchange-recorded ratios are
+      # applied. A gap with no recorded action is logged and left alone, and
+      # the gate below still catches it. Idempotent: an applied action leaves
+      # no gap, so later nights change nothing. Non-fatal for the same reason.
+      - name: "(8b) fix_split_adjustments.py — apply recorded splits/bonuses"
+        continue-on-error: true
+        run: |
+          if ! timeout -k 30 600 python scripts/fix_split_adjustments.py --apply --phase 2 --recorded-only; then
+            echo "::warning::fix_split_adjustments.py failed — an unadjusted split will fail the gate's MA check."
+          fi
+
       - name: "(9) calc_moving_averages.py — 50/150/200 DMA from daily_closes"
         continue-on-error: true
         run: |
