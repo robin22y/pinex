@@ -8,6 +8,7 @@ export const ICON_PATHS = {
   globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M16 16l5 5',
   check: 'M4 12l5 5L20 6',
+  send: 'M21 3L3 10.5l7 2.5 2.5 7z M21 3l-11 10',
   factory: 'M3 21V10l6 4V10l6 4V5h6v16z',
   leaf: 'M5 19c0-9 6-14 15-14 0 9-5 15-14 15z M5 19l7-7',
   bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',

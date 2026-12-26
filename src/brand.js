@@ -42,6 +42,9 @@ export const BRAND = {
     telegramBot: 'pinex_Alerts_bot',
     // Daily market-pulse Telegram channel.
     telegramPulse: 'pinex_market_pulse',
+    // Reader community "pineX-Learn" (t.me/pinexlearn): the Join prompt on
+    // study pages and the homepage (src/components/study/TelegramJoin.jsx).
+    telegramLearn: 'pinexlearn',
     // WhatsApp channel slug (whatsapp.com/channel/<slug>).
     whatsappChannel: 'pinex',
   },

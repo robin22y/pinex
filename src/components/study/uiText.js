@@ -183,6 +183,10 @@ export const UI_DEFAULTS = {
   nl_err: 'That didn\u2019t work. Check the address and try again.',
   nl_fine: 'We use your email only for this. Unsubscribe anytime.',
   nl_privacy: 'Privacy',
+  // Telegram community prompt (TelegramJoin.jsx)
+  tg_title: 'Learn markets together on Telegram',
+  tg_text: 'Join pineX-Learn, our free Telegram group. Ask questions about a study, share what you\u2019re reading and learn with other readers. No tips.',
+  tg_button: 'Join on Telegram',
   sector_count_one: '{n} sector',
   sector_count_many: '{n} sectors',
   // language switcher, page chrome
