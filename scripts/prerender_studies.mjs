@@ -3,15 +3,21 @@
 // Static Company Study pages (Phase 5). Runs inside the Netlify build after
 // `vite build` and prerender_pulse.mjs:
 //
-//   dist/company/<slug>/index.html   one page per published study
-//   dist/company/index.html          directory (newest updated first)
+//   dist/company/<slug>.html         one page per published study
+//   dist/company.html                directory (newest updated first)
 //   dist/company/404.html            "study not found" (netlify.toml serves it)
-//   dist/<lang>/company/<slug>/      translated study (e.g. /ml/company/<slug>/) —
+//   dist/<lang>/company/<slug>.html  translated study (e.g. /ml/company/<slug>) —
 //                                    only when every REQUIRED_FOR_PAGE unit (the
 //                                    company text fields) has a published, fresh
 //                                    translation (i18n.js); chapters and other
 //                                    texts without one show in English
-//   dist/<lang>/company/index.html   directory of the translated studies
+//   dist/<lang>/company.html         directory of the translated studies
+//
+// Flat <name>.html files, not <name>/index.html: Netlify serves foo.html at
+// /foo with a 200, but answers /foo for a foo/index.html with a 301 to /foo/.
+// Every canonical, hreflang, sitemap and in-app link uses /company/<slug>
+// (no trailing slash), so a folder layout made every study a redirect and
+// Search Console reported them as "Page with redirect".
 //   dist/sitemap.xml                 study URLs appended; existing entries kept
 //
 // Translations never break or change English output: a translated page
@@ -876,10 +882,9 @@ try {
           },
           body,
         })
-        const dir = resolve(OUT, code, 'company', slug)
-        mkdirSync(dir, { recursive: true })
-        writeFileSync(resolve(dir, 'index.html'), page, 'utf8')
-        sizes.push([`${code}/company/${slug}/index.html`, Buffer.byteLength(page)])
+        mkdirSync(resolve(OUT, code, 'company'), { recursive: true })
+        writeFileSync(resolve(OUT, code, 'company', `${slug}.html`), page, 'utf8')
+        sizes.push([`${code}/company/${slug}.html`, Buffer.byteLength(page)])
         sitemap.push({ loc: canonical, lastmod: String(c.updated_at || '').slice(0, 10) || null, changefreq: 'weekly', priority: '0.6' })
         built.add(slug)
         translated.push(tr)
@@ -963,10 +968,8 @@ try {
       },
       body: html,
     })
-    const dir = resolve(OUT, 'company', slug)
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(resolve(dir, 'index.html'), page, 'utf8')
-    sizes.push([`company/${slug}/index.html`, Buffer.byteLength(page)])
+    writeFileSync(resolve(OUT, 'company', `${slug}.html`), page, 'utf8')
+    sizes.push([`company/${slug}.html`, Buffer.byteLength(page)])
     sitemap.push({ loc: canonical, lastmod: String(c.updated_at || '').slice(0, 10) || null, changefreq: 'weekly', priority: '0.8' })
   }
 
@@ -1019,8 +1022,8 @@ try {
     },
     body: dirBody,
   })
-  writeFileSync(resolve(OUT, 'company/index.html'), dirPage, 'utf8')
-  sizes.push(['company/index.html', Buffer.byteLength(dirPage)])
+  writeFileSync(resolve(OUT, 'company.html'), dirPage, 'utf8')
+  sizes.push(['company.html', Buffer.byteLength(dirPage)])
   sitemap.unshift({ loc: `${SITE}/company`, lastmod: newestUpdated.slice(0, 10) || null, changefreq: 'weekly', priority: '0.7' })
 
   // ── homepage (served at "/" by a netlify.toml rewrite) ──
@@ -1145,9 +1148,9 @@ try {
         },
         body,
       })
-      mkdirSync(resolve(OUT, code, 'company'), { recursive: true })
-      writeFileSync(resolve(OUT, code, 'company/index.html'), page, 'utf8')
-      sizes.push([`${code}/company/index.html`, Buffer.byteLength(page)])
+      mkdirSync(resolve(OUT, code), { recursive: true })
+      writeFileSync(resolve(OUT, code, 'company.html'), page, 'utf8')
+      sizes.push([`${code}/company.html`, Buffer.byteLength(page)])
       sitemap.push({ loc: canonical, lastmod: newestUpdated.slice(0, 10) || null, changefreq: 'weekly', priority: '0.5' })
     } catch (e) {
       warn(`${code}/company: translated directory skipped — ${e?.message || e}`)
