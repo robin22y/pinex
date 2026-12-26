@@ -7,6 +7,11 @@ robots.txt and the sitemap) reads from it. `npm run build` runs
 `scripts/check-brand.mjs`, which fails the build if a hard-coded name or
 domain appears anywhere else.
 
+`src/config/brand.js` re-exports the three most-used values as
+`BRAND_NAME` (`BRAND.name`), `BRAND_LEGAL` (`BRAND.research`) and
+`BRAND_DOMAIN` (`BRAND.domain`). It holds no values of its own, so a
+rename never touches it.
+
 ## Steps
 
 1. **Edit `src/brand.js`.**
