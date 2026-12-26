@@ -7,6 +7,7 @@
  *
  * Order (visual first): header bar · headline, summary, key-figures tape ·
  * "In 30 seconds" (story hook + dial tiles that jump to their charts) ·
+ * Key numbers (latest FY: cash, debt, returns; sticky on desktop) ·
  * "The story in N cards" (scroll-snap strip) · DATA grid of charts ·
  * "Read the full study" (each chapter a <details>) · Then/Now/Next, people,
  * products, market, developments, risks, watching, central question as
@@ -44,6 +45,7 @@ import { DEFAULT_SECTION_TITLES, numberSources, readingMinutes, sourceRows } fro
 import StudyLayout from './StudyLayout.jsx'
 import { DataGrid, LangNotice, LangSwitch, TermBar, TermHead } from './Terminal.jsx'
 import { FullStory, Glance, StoryCards } from './Visual.jsx'
+import KeyNumbers from './KeyNumbers.jsx'
 import { terminalModel } from './charts/page.js'
 import FoundersSection from './Founders.jsx'
 import ProductsList from './Products.jsx'
@@ -105,6 +107,7 @@ export default function StudyPage({ study, labels, sectionTitles, disclaimer, la
       <LangNotice text={notice} />
       <TermHead company={c} tape={m.tape} byline={<><Byline study={s} labels={labels} refs={refs} /><StudyActions company={c} /><UpdateLog study={s} /></>} />
       <Glance company={c} dials={m.dials} ctx={ctx} />
+      <KeyNumbers study={s} />
       {part === 'preview' ? (
         <>
           <MemberGate slug={c.slug} lang={lang} path={path} />
